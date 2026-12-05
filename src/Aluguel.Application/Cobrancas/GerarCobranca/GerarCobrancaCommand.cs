@@ -436,9 +436,18 @@ public sealed class GerarCobrancaCommandHandler(
         var desc = MontarDescricaoServico(
             competencia, valorAluguel, condo, iptu, nfse.ValorCbs ?? 0m, nfse.ValorIbs ?? 0m);
         // PF: identifica prestador por CPF e IM null (ex.: { "prestador": { "cpf": "...", "inscricaoMunicipal": null } }).
-        var docPrest = prestadorPj ? cliente.Cnpj! : cliente.Cpf!;
-        var imPrestador = prestadorPj ? cliente.InscricaoMunicipal : null;
+        var (prestadorEhPj, docPrest) = DocumentoFiscalIdentificacao.Resolver(
+            prestadorPj,
+            prestadorPj ? cliente.Cnpj : cliente.Cpf,
+            papel: "prestador (cliente emitente)");
+        var imPrestador = prestadorEhPj ? cliente.InscricaoMunicipal : null;
         var regime = cliente.RegimeTributario?.ToString();
+
+        // Tomador: PJ → CNPJ; PF → CPF. Valida coerência tipo × documento (evita E0207 CPF inexistente).
+        var (tomadorEhPj, docTomador) = DocumentoFiscalIdentificacao.Resolver(
+            inquilino.TipoPessoa == TipoPessoa.PJ,
+            inquilino.Documento,
+            papel: "tomador (inquilino)");
 
         var pedido = new NfseEmissaoPedido(
             nfse.Id,
@@ -447,9 +456,9 @@ public sealed class GerarCobrancaCommandHandler(
             desc,
             new NfsePartePrestador(
                 Documento: docPrest,
-                PessoaJuridica: prestadorPj,
+                PessoaJuridica: prestadorEhPj,
                 InscricaoMunicipal: imPrestador,
-                RazaoSocial: prestadorPj ? cliente.RazaoSocial : cliente.Nome,
+                RazaoSocial: prestadorEhPj ? cliente.RazaoSocial : cliente.Nome,
                 Telefone: cliente.Telefone,
                 Email: cliente.Email,
                 CodigoServico: cTribNac,
@@ -463,8 +472,8 @@ public sealed class GerarCobrancaCommandHandler(
                 Complemento: cliente.Endereco.Complemento,
                 Bairro: cliente.Endereco.Bairro),
             new NfseParteTomador(
-                Documento: inquilino.Documento,
-                PessoaJuridica: inquilino.TipoPessoa == TipoPessoa.PJ,
+                Documento: docTomador,
+                PessoaJuridica: tomadorEhPj,
                 Nome: inquilino.Nome,
                 InscricaoMunicipal: inquilino.InscricaoMunicipal,
                 Telefone: inquilino.Telefone,
