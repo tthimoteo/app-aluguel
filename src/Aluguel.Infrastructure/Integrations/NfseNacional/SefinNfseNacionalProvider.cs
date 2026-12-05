@@ -120,8 +120,11 @@ public sealed class SefinNfseNacionalProvider(
                         MensagemErro: null);
                 }
 
-                var msgErro = ExtrairMensagemErro(body) ?? $"SEFIN HTTP {(int)response.StatusCode}: {TruncarLog(body)}";
-                logger.LogWarning("SEFIN rejeitou emissão NFS-e: {Erro}", msgErro);
+                var msgErro = ExtrairMensagemErro(body)
+                              ?? $"A API Nacional da NFS-e rejeitou a emissão (HTTP {(int)response.StatusCode}).";
+                msgErro = TratarMensagemErroUsuario(msgErro, TruncarLog(body));
+                logger.LogWarning("SEFIN rejeitou emissão NFS-e: {Erro}. Body={Body}",
+                    msgErro, TruncarLog(body));
                 return Falha(msgErro, xmlAssinado);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -252,6 +255,36 @@ public sealed class SefinNfseNacionalProvider(
 
     private static NfseCancelamentoResultado FalhaCancelamento(string mensagem) =>
         new(false, null, null, mensagem);
+
+    /// <summary>Prefixa erros da SEFIN com texto claro para exibição na UI.</summary>
+    private static string TratarMensagemErroUsuario(string mensagem, string? detalheHttp = null)
+    {
+        var msg = (mensagem ?? "").Trim();
+        if (msg.Length == 0)
+            msg = "Falha ao emitir a NFS-e na API Nacional.";
+
+        if (!msg.StartsWith("Não foi possível emitir", StringComparison.OrdinalIgnoreCase)
+            && !msg.StartsWith("Falha", StringComparison.OrdinalIgnoreCase)
+            && !msg.StartsWith("A API Nacional", StringComparison.OrdinalIgnoreCase)
+            && !msg.StartsWith("SEFIN", StringComparison.OrdinalIgnoreCase)
+            && !msg.StartsWith("Timeout", StringComparison.OrdinalIgnoreCase))
+        {
+            msg = $"Não foi possível emitir a NFS-e: {msg}";
+        }
+
+        // Evita devolver JSON bruto enorme na tela.
+        if (msg.Length > 500)
+            msg = msg[..497] + "...";
+
+        if (!string.IsNullOrWhiteSpace(detalheHttp)
+            && detalheHttp.Contains('{', StringComparison.Ordinal)
+            && !msg.Contains(detalheHttp, StringComparison.Ordinal))
+        {
+            // detalhe já está no log; UI fica só com a mensagem tratada
+        }
+
+        return msg;
+    }
 
     private static string? ExtrairMensagemErro(string body)
     {

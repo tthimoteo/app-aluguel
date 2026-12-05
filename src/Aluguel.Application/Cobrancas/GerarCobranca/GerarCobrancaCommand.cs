@@ -152,8 +152,12 @@ public sealed class GerarCobrancaCommandHandler(
                 request.ValorAluguel, condo, iptu, cancellationToken);
 
             if (!emissao.Sucesso || emissao.XmlNfse is null || string.IsNullOrWhiteSpace(emissao.ChaveAcesso))
-                throw new InvalidOperationException(
-                    emissao.MensagemErro ?? "Falha ao emitir NFS-e na API Nacional.");
+            {
+                var msg = string.IsNullOrWhiteSpace(emissao.MensagemErro)
+                    ? "Não foi possível emitir a NFS-e na API Nacional."
+                    : emissao.MensagemErro.Trim();
+                throw new InvalidOperationException(msg);
+            }
 
             numero = emissao.Numero ?? numeroFallback;
             nfse.MarcarEmitida(
@@ -385,9 +389,18 @@ public sealed class GerarCobrancaCommandHandler(
         var cClassTrib = NfseCodigoFiscal.NormalizarDigitos(cliente.ClassificacaoTributaria, 6)
                          ?? NfseCodigosPadrao.ClassificacaoTributaria;
 
-        if (string.IsNullOrWhiteSpace(cliente.InscricaoMunicipal))
+        var prestadorPj = cliente.TipoPessoa == TipoPessoa.PJ;
+        if (prestadorPj && string.IsNullOrWhiteSpace(cliente.InscricaoMunicipal))
             throw new InvalidOperationException(
-                "Cadastre a inscrição municipal do cliente antes de emitir a NFS-e.");
+                "Cadastre a inscrição municipal do cliente (PJ) antes de emitir a NFS-e.");
+
+        if (!prestadorPj && string.IsNullOrWhiteSpace(cliente.Cpf))
+            throw new InvalidOperationException(
+                "Cadastre o CPF do cliente (pessoa física) antes de emitir a NFS-e.");
+
+        if (prestadorPj && string.IsNullOrWhiteSpace(cliente.Cnpj))
+            throw new InvalidOperationException(
+                "Cadastre o CNPJ do cliente antes de emitir a NFS-e.");
 
         var cert = await certificados.ObterAtivoPorClienteAsync(clienteId, ct)
             ?? throw new InvalidOperationException(
@@ -422,7 +435,9 @@ public sealed class GerarCobrancaCommandHandler(
 
         var desc = MontarDescricaoServico(
             competencia, valorAluguel, condo, iptu, nfse.ValorCbs ?? 0m, nfse.ValorIbs ?? 0m);
-        var docPrest = cliente.TipoPessoa == TipoPessoa.PJ ? cliente.Cnpj! : cliente.Cpf!;
+        // PF: identifica prestador por CPF e IM null (ex.: { "prestador": { "cpf": "...", "inscricaoMunicipal": null } }).
+        var docPrest = prestadorPj ? cliente.Cnpj! : cliente.Cpf!;
+        var imPrestador = prestadorPj ? cliente.InscricaoMunicipal : null;
         var regime = cliente.RegimeTributario?.ToString();
 
         var pedido = new NfseEmissaoPedido(
@@ -432,9 +447,9 @@ public sealed class GerarCobrancaCommandHandler(
             desc,
             new NfsePartePrestador(
                 Documento: docPrest,
-                PessoaJuridica: cliente.TipoPessoa == TipoPessoa.PJ,
-                InscricaoMunicipal: cliente.InscricaoMunicipal,
-                RazaoSocial: cliente.TipoPessoa == TipoPessoa.PJ ? cliente.RazaoSocial : cliente.Nome,
+                PessoaJuridica: prestadorPj,
+                InscricaoMunicipal: imPrestador,
+                RazaoSocial: prestadorPj ? cliente.RazaoSocial : cliente.Nome,
                 Telefone: cliente.Telefone,
                 Email: cliente.Email,
                 CodigoServico: cTribNac,

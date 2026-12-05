@@ -75,6 +75,7 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
   const [diaVencimento, setDiaVencimento] = useState("10");
   const [opcaoCbs, setOpcaoCbs] = useState<OpcaoTributariaCbs | "">("");
   const [cbsParams, setCbsParams] = useState<CbsResidencialParametros>(CBS_RESIDENCIAL_PADRAO);
+  const [erroEmissao, setErroEmissao] = useState<string | null>(null);
 
   const selecionado = useMemo(
     () => imoveis.find((i) => i.id === imovelId) ?? null,
@@ -123,6 +124,7 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
     const dia = selecionado.diaVencimentoCobranca ?? selecionado.diaVencimentoContrato ?? 10;
     setDiaVencimento(String(dia));
     setOpcaoCbs("");
+    setErroEmissao(null);
   }, [selecionado]);
 
   const aluguel = parseMoeda(aluguelTxt);
@@ -193,6 +195,7 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
     }
 
     setPending(true);
+    setErroEmissao(null);
     try {
       const criada = await bff.gerarCobranca({
         imovelId: selecionado.id,
@@ -215,7 +218,14 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
       router.push(`/cobrancas/${criada.id}`);
       router.refresh();
     } catch (e) {
-      toast.error(e instanceof BffError ? e.message : "Não foi possível gerar a cobrança.");
+      const msg =
+        e instanceof BffError
+          ? e.message
+          : emitirNfse
+            ? "Não foi possível emitir a NFS-e. Tente novamente ou verifique o certificado e os dados fiscais."
+            : "Não foi possível gerar a cobrança.";
+      setErroEmissao(msg);
+      toast.error(msg);
     } finally {
       setPending(false);
     }
@@ -228,7 +238,13 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
       <Button type="button" className="h-9 rounded-[4px] px-4" onClick={() => setAberto(true)}>
         Gerar nova cobrança
       </Button>
-      <Dialog open={aberto} onOpenChange={setAberto}>
+      <Dialog
+        open={aberto}
+        onOpenChange={(open) => {
+          setAberto(open);
+          if (!open) setErroEmissao(null);
+        }}
+      >
         <DialogContent className="sm:max-w-lg">
           <div className="m-[10px] flex max-h-[80vh] flex-col gap-4 overflow-y-auto">
             <DialogHeader className="border-0 p-0 pr-10">
@@ -238,6 +254,16 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                 duas cobranças na mesma competência.
               </DialogDescription>
             </DialogHeader>
+
+            {erroEmissao ? (
+              <div
+                role="alert"
+                className="rounded-[4px] border border-[#E74C3C]/40 bg-[#E74C3C]/10 px-3 py-2 text-sm text-[#C0392B] dark:text-[#FF8A80]"
+              >
+                <p className="font-medium">Erro na emissão</p>
+                <p className="mt-1 whitespace-pre-wrap break-words">{erroEmissao}</p>
+              </div>
+            ) : null}
 
             <div className="grid gap-3">
               <div className="flex flex-col gap-1.5">

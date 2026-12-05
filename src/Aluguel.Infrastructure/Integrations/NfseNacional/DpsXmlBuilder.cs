@@ -43,8 +43,9 @@ public static class DpsXmlBuilder
         else
             prest.Add(new XElement(Ns + "CPF", docPrest));
 
-        // E0120: muitos municípios em homologação rejeitam IM sem CNC complementar.
-        if (options.EnviarImPrestador)
+        // Prestador PF: identificação por CPF; IM não é enviada (null no payload lógico).
+        // Prestador PJ: IM opcional — E0120 em homologação se CNC municipal incompleto.
+        if (pedido.Prestador.PessoaJuridica && options.EnviarImPrestador)
         {
             var im = SomenteDigitos(pedido.Prestador.InscricaoMunicipal);
             if (!string.IsNullOrEmpty(im))

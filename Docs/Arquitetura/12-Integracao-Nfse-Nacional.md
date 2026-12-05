@@ -78,6 +78,10 @@ O **valor faturado da cobrança/nota** (e o boleto) inclui `ValorCbs + ValorIbs`
 
 Cadastro do cliente (Minha Conta / Admin): `codigoServico` = cTribNac, `codigoIndicadorOperacao` = cIndOp, `classificacaoTributaria` = cClassTrib — cada um com **6 dígitos** (FluentValidation).
 
+### Prestador pessoa física
+
+Na emissão, o prestador PF é identificado por **CPF** e **sem inscrição municipal** (equivalente lógico a `{ "prestador": { "cpf": "...", "inscricaoMunicipal": null } }` no XML da DPS). PJ continua exigindo IM quando `EnviarImPrestador=true`. Erros da SEFIN/API Nacional são devolvidos como `{ "erro": "..." }` e exibidos no diálogo Gerar cobrança.
+
 Em **Development**, o padrão é `ProducaoRestrita`. Em outros ambientes, `Mock` (CI sem mTLS).
 
 ### Layout DPS (produção restrita desde 20/10/2026)
