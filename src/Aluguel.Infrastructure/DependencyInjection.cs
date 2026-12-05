@@ -123,9 +123,15 @@ public static class DependencyInjection
             if (decimal.TryParse(s["AliquotaTarifaSocialPercentual"], System.Globalization.NumberStyles.Number,
                     System.Globalization.CultureInfo.InvariantCulture, out var aliTs))
                 opts.AliquotaTarifaSocialPercentual = aliTs;
+            if (decimal.TryParse(s["AliquotaIbsTarifaSocialPercentual"], System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.InvariantCulture, out var aliIbsTs))
+                opts.AliquotaIbsTarifaSocialPercentual = aliIbsTs;
             if (decimal.TryParse(s["AliquotaSemTarifaSocialPercentual"], System.Globalization.NumberStyles.Number,
                     System.Globalization.CultureInfo.InvariantCulture, out var aliSem))
                 opts.AliquotaSemTarifaSocialPercentual = aliSem;
+            if (decimal.TryParse(s["AliquotaIbsSemTarifaSocialPercentual"], System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.InvariantCulture, out var aliIbsSem))
+                opts.AliquotaIbsSemTarifaSocialPercentual = aliIbsSem;
         });
         services.AddSingleton<ICbsResidencialConfig, CbsResidencialConfig>();
         var nfseAmbiente = configuration[$"{NfseOptions.SectionName}:Ambiente"] ?? "Mock";

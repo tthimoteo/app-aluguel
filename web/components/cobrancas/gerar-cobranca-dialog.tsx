@@ -128,7 +128,7 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
   const aluguel = parseMoeda(aluguelTxt);
   const condo = incluirCondo ? parseMoeda(condoTxt) : 0;
   const iptu = incluirIptu ? parseMoeda(iptuTxt) : 0;
-  const total =
+  const subtotal =
     (Number.isNaN(aluguel) ? 0 : aluguel) +
     (Number.isNaN(condo) ? 0 : condo) +
     (Number.isNaN(iptu) ? 0 : iptu);
@@ -143,9 +143,11 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
     "SemTarifaSocial",
     cbsParams,
   );
-  const simEfetiva = opcaoCbsEfetiva
-    ? simularCbsResidencial(Number.isNaN(aluguel) ? 0 : aluguel, opcaoCbsEfetiva, cbsParams)
-    : null;
+  const simEfetiva =
+    emitirNfse && residencial && opcaoCbsEfetiva
+      ? simularCbsResidencial(Number.isNaN(aluguel) ? 0 : aluguel, opcaoCbsEfetiva, cbsParams)
+      : null;
+  const total = subtotal + (simEfetiva?.valorTributos ?? 0);
 
   async function onGerar() {
     if (!selecionado) {
@@ -390,10 +392,11 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                         />
                         Tarifa social — desconto de {formatarMoeda(cbsParams.descontoTarifaSocial)}{" "}
                         + CBS {formatarAliquota(cbsParams.aliquotaTarifaSocialPercentual)}
+                        {" / "}IBS {formatarAliquota(cbsParams.aliquotaIbsTarifaSocialPercentual)}
                       </span>
                       <span className="pl-6 text-xs text-muted-foreground">
                         Base {formatarMoeda(simTarifa.baseCalculo)} → CBS{" "}
-                        {formatarMoeda(simTarifa.valorCbs)}
+                        {formatarMoeda(simTarifa.valorCbs)} + IBS {formatarMoeda(simTarifa.valorIbs)}
                       </span>
                     </label>
 
@@ -414,12 +417,18 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                           onChange={() => setOpcaoCbs("SemTarifaSocial")}
                         />
                         Sem tarifa social — CBS{" "}
-                        {formatarAliquota(cbsParams.aliquotaSemTarifaSocialPercentual)} sobre o
-                        aluguel
+                        {formatarAliquota(cbsParams.aliquotaSemTarifaSocialPercentual)}
+                        {cbsParams.aliquotaIbsSemTarifaSocialPercentual > 0
+                          ? ` / IBS ${formatarAliquota(cbsParams.aliquotaIbsSemTarifaSocialPercentual)}`
+                          : " (IBS+CBS)"}{" "}
+                        sobre o aluguel
                       </span>
                       <span className="pl-6 text-xs text-muted-foreground">
                         Base {formatarMoeda(simSemTarifa.baseCalculo)} → CBS{" "}
                         {formatarMoeda(simSemTarifa.valorCbs)}
+                        {simSemTarifa.valorIbs > 0
+                          ? ` + IBS ${formatarMoeda(simSemTarifa.valorIbs)}`
+                          : ""}
                       </span>
                     </label>
                   </div>
@@ -430,14 +439,23 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                         rotulo="Desconto aplicado"
                         valor={formatarMoeda(simEfetiva.descontoAplicado)}
                       />
-                      <Linha rotulo="Base de cálculo CBS" valor={formatarMoeda(simEfetiva.baseCalculo)} />
                       <Linha
-                        rotulo="Alíquota"
-                        valor={formatarAliquota(simEfetiva.aliquotaPercentual)}
+                        rotulo="Base de cálculo IBS/CBS"
+                        valor={formatarMoeda(simEfetiva.baseCalculo)}
                       />
                       <Linha
-                        rotulo="CBS estimada"
-                        valor={formatarMoeda(simEfetiva.valorCbs)}
+                        rotulo="Alíquota CBS"
+                        valor={formatarAliquota(simEfetiva.aliquotaCbsPercentual)}
+                      />
+                      <Linha
+                        rotulo="Alíquota IBS"
+                        valor={formatarAliquota(simEfetiva.aliquotaIbsPercentual)}
+                      />
+                      <Linha rotulo="CBS" valor={formatarMoeda(simEfetiva.valorCbs)} />
+                      <Linha rotulo="IBS" valor={formatarMoeda(simEfetiva.valorIbs)} />
+                      <Linha
+                        rotulo="IBS + CBS"
+                        valor={formatarMoeda(simEfetiva.valorTributos)}
                         destaque
                       />
                     </dl>
@@ -456,6 +474,12 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                 rotulo="IPTU"
                 valor={incluirIptu ? formatarMoeda(Number.isNaN(iptu) ? 0 : iptu) : "Não considerado"}
               />
+              {simEfetiva ? (
+                <>
+                  <Linha rotulo="CBS" valor={formatarMoeda(simEfetiva.valorCbs)} />
+                  <Linha rotulo="IBS" valor={formatarMoeda(simEfetiva.valorIbs)} />
+                </>
+              ) : null}
               <Linha rotulo="Total da cobrança" valor={formatarMoeda(total)} destaque />
               <Linha rotulo="NFS-e" valor={emitirNfse ? "Será emitida" : "Não emitir"} />
             </dl>

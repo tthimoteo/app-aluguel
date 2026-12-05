@@ -1,31 +1,40 @@
 namespace Aluguel.Domain.Fiscal;
 
-/// <summary>Parâmetros de CBS residencial (configuráveis via <c>Nfse:CbsResidencial</c>).</summary>
+/// <summary>Parâmetros de IBS/CBS residencial (configuráveis via <c>Nfse:CbsResidencial</c>).</summary>
 public sealed record CbsResidencialParametros(
     decimal DescontoTarifaSocial,
-    decimal AliquotaTarifaSocialPercentual,
-    decimal AliquotaSemTarifaSocialPercentual);
+    decimal AliquotaCbsTarifaSocialPercentual,
+    decimal AliquotaIbsTarifaSocialPercentual,
+    decimal AliquotaCbsSemTarifaSocialPercentual,
+    decimal AliquotaIbsSemTarifaSocialPercentual);
 
-/// <summary>Resultado do cálculo de CBS sobre o aluguel residencial.</summary>
+/// <summary>Resultado do cálculo de IBS/CBS sobre o aluguel residencial.</summary>
 public sealed record CbsResidencialResultado(
     OpcaoTributariaCbsResidencial Opcao,
     decimal ValorAluguel,
     decimal DescontoAplicado,
     decimal BaseCalculo,
-    decimal AliquotaPercentual,
-    decimal ValorCbs);
+    decimal AliquotaCbsPercentual,
+    decimal AliquotaIbsPercentual,
+    decimal ValorCbs,
+    decimal ValorIbs)
+{
+    public decimal ValorTributos => ValorCbs + ValorIbs;
+}
 
 /// <summary>
-/// Cálculo de CBS para locação residencial.
-/// Tarifa social: base = max(0, aluguel − desconto), alíquota configurável (padrão 11,3%).
-/// Sem tarifa: base = aluguel, alíquota configurável (padrão 3,65%).
+/// Cálculo de IBS/CBS para locação residencial.
+/// Tarifa social: base = max(0, aluguel − desconto); CBS e IBS com alíquotas próprias.
+/// Sem tarifa: base = aluguel; CBS e IBS com alíquotas próprias (padrão CBS 3,65% + IBS 0%).
 /// </summary>
 public static class CbsResidencialCalculo
 {
     public static readonly CbsResidencialParametros Padrao = new(
         DescontoTarifaSocial: 600m,
-        AliquotaTarifaSocialPercentual: 11.3m,
-        AliquotaSemTarifaSocialPercentual: 3.65m);
+        AliquotaCbsTarifaSocialPercentual: 11.3m,
+        AliquotaIbsTarifaSocialPercentual: 0.1m,
+        AliquotaCbsSemTarifaSocialPercentual: 3.65m,
+        AliquotaIbsSemTarifaSocialPercentual: 0m);
 
     public static CbsResidencialResultado Calcular(
         decimal valorAluguel,
@@ -48,28 +57,45 @@ public static class CbsResidencialCalculo
     {
         var desconto = Math.Min(Math.Max(0m, p.DescontoTarifaSocial), aluguel);
         var baseCalculo = decimal.Round(aluguel - desconto, 2, MidpointRounding.AwayFromZero);
-        var aliquota = p.AliquotaTarifaSocialPercentual;
-        var cbs = decimal.Round(baseCalculo * aliquota / 100m, 2, MidpointRounding.AwayFromZero);
-        return new CbsResidencialResultado(
+        return Montar(
             OpcaoTributariaCbsResidencial.TarifaSocial,
             aluguel,
             desconto,
             baseCalculo,
-            aliquota,
-            cbs);
+            p.AliquotaCbsTarifaSocialPercentual,
+            p.AliquotaIbsTarifaSocialPercentual);
     }
 
     private static CbsResidencialResultado CalcularSemTarifa(decimal aluguel, CbsResidencialParametros p)
     {
         var baseCalculo = decimal.Round(aluguel, 2, MidpointRounding.AwayFromZero);
-        var aliquota = p.AliquotaSemTarifaSocialPercentual;
-        var cbs = decimal.Round(baseCalculo * aliquota / 100m, 2, MidpointRounding.AwayFromZero);
-        return new CbsResidencialResultado(
+        return Montar(
             OpcaoTributariaCbsResidencial.SemTarifaSocial,
             aluguel,
-            DescontoAplicado: 0m,
+            desconto: 0m,
             baseCalculo,
-            aliquota,
-            cbs);
+            p.AliquotaCbsSemTarifaSocialPercentual,
+            p.AliquotaIbsSemTarifaSocialPercentual);
+    }
+
+    private static CbsResidencialResultado Montar(
+        OpcaoTributariaCbsResidencial opcao,
+        decimal aluguel,
+        decimal desconto,
+        decimal baseCalculo,
+        decimal aliquotaCbs,
+        decimal aliquotaIbs)
+    {
+        var cbs = decimal.Round(baseCalculo * aliquotaCbs / 100m, 2, MidpointRounding.AwayFromZero);
+        var ibs = decimal.Round(baseCalculo * aliquotaIbs / 100m, 2, MidpointRounding.AwayFromZero);
+        return new CbsResidencialResultado(
+            opcao,
+            aluguel,
+            desconto,
+            baseCalculo,
+            aliquotaCbs,
+            aliquotaIbs,
+            cbs,
+            ibs);
     }
 }

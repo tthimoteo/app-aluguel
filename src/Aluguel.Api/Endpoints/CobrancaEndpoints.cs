@@ -67,7 +67,9 @@ public static class CobrancaEndpoints
             return Results.Ok(new CbsResidencialParametrosDto(
                 p.DescontoTarifaSocial,
                 p.AliquotaTarifaSocialPercentual,
-                p.AliquotaSemTarifaSocialPercentual));
+                p.AliquotaIbsTarifaSocialPercentual,
+                p.AliquotaSemTarifaSocialPercentual,
+                p.AliquotaIbsSemTarifaSocialPercentual));
         })
         .WithName("ObterParametrosCbsResidencial");
 

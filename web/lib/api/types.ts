@@ -261,7 +261,9 @@ export type OpcaoTributariaCbs = "TarifaSocial" | "SemTarifaSocial";
 export type CbsResidencialParametros = {
   descontoTarifaSocial: number;
   aliquotaTarifaSocialPercentual: number;
+  aliquotaIbsTarifaSocialPercentual: number;
   aliquotaSemTarifaSocialPercentual: number;
+  aliquotaIbsSemTarifaSocialPercentual: number;
 };
 
 export type Imovel = {

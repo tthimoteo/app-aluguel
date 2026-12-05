@@ -1116,6 +1116,10 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(8,4)")
                         .HasColumnName("aliquota_cbs_percentual");
 
+                    b.Property<decimal?>("AliquotaIbsPercentual")
+                        .HasColumnType("numeric(8,4)")
+                        .HasColumnName("aliquota_ibs_percentual");
+
                     b.Property<string>("ChaveAcesso")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -1234,6 +1238,10 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("ValorFaturado")
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("valor_faturado");
+
+                    b.Property<decimal?>("ValorIbs")
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor_ibs");
 
                     b.Property<decimal>("ValorIptu")
                         .HasColumnType("numeric(14,2)")

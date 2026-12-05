@@ -74,8 +74,9 @@ public sealed class GerarCobrancaCommandHandler(
         if (iptu < 0)
             throw new ArgumentException("Valor do IPTU não pode ser negativo.");
 
-        var valorTotal = request.ValorAluguel + condo + iptu;
-        if (valorTotal <= 0)
+        // Base da nota (serviço + repasses). IBS/CBS entram depois no valor faturado/boleto.
+        var valorBaseNota = request.ValorAluguel + condo + iptu;
+        if (valorBaseNota <= 0)
             throw new InvalidOperationException("O valor total da cobrança deve ser maior que zero.");
 
         var imovel = await imoveis.ObterPorIdAsync(request.ImovelId, cancellationToken)
@@ -124,7 +125,7 @@ public sealed class GerarCobrancaCommandHandler(
             imovel.ClienteId,
             imovel.Id,
             competencia,
-            valorTotal,
+            valorBaseNota,
             contratoId: contrato.Id,
             inquilinoId: contrato.InquilinoId,
             valorAluguel: request.ValorAluguel,
@@ -136,6 +137,9 @@ public sealed class GerarCobrancaCommandHandler(
         if (request.EmitirNfse && ImovelCbsResidencial.EhLocacaoResidencial(imovel))
             AplicarOpcaoCbsResidencial(request, imovel, contrato, nfse);
 
+        // Valor cobrado do inquilino (base + IBS + CBS quando aplicável).
+        var valorCobranca = nfse.ValorFaturado;
+
         var numeroFallback = Math.Abs(BitConverter.ToInt64(nfse.Id.ToByteArray(), 0) % 900_000) + 100_000;
         long numero = numeroFallback;
 
@@ -144,7 +148,7 @@ public sealed class GerarCobrancaCommandHandler(
             GarantirCompetenciaNaoFuturaParaEmissao(competencia);
 
             var emissao = await EmitirNfseNacionalAsync(
-                nfse, imovel, contrato.InquilinoId, competencia, valorTotal,
+                nfse, imovel, contrato.InquilinoId, competencia, valorBaseNota,
                 request.ValorAluguel, condo, iptu, cancellationToken);
 
             if (!emissao.Sucesso || emissao.XmlNfse is null || string.IsNullOrWhiteSpace(emissao.ChaveAcesso))
@@ -178,8 +182,9 @@ public sealed class GerarCobrancaCommandHandler(
         if (planoCliente?.PermiteBoleto == true)
         {
             var geracaoBoleto = await GerarBoletoBancarioAsync(
-                imovel, contrato.InquilinoId, nfse.Id, competencia, valorTotal, vencimento,
-                request.ValorAluguel, condo, iptu, cancellationToken);
+                imovel, contrato.InquilinoId, nfse.Id, competencia, valorCobranca, vencimento,
+                request.ValorAluguel, condo, iptu, nfse.ValorCbs ?? 0m, nfse.ValorIbs ?? 0m,
+                cancellationToken);
 
             var boletoRel = $"{imovel.TenantId:D}/{nfse.Id:D}-boleto.pdf";
             string boletoPath;
@@ -192,7 +197,7 @@ public sealed class GerarCobrancaCommandHandler(
                 imovel.ClienteId,
                 imovel.Id,
                 competencia,
-                valorTotal,
+                valorCobranca,
                 vencimento,
                 nfse.Id,
                 nossoNumero: geracaoBoleto.NossoNumero,
@@ -280,6 +285,8 @@ public sealed class GerarCobrancaCommandHandler(
         decimal valorAluguel,
         decimal condo,
         decimal iptu,
+        decimal valorCbs,
+        decimal valorIbs,
         CancellationToken ct)
     {
         var integracao = await integracoesBoleto.ObterAtivaPorClienteAsync(imovel.ClienteId, ct)
@@ -312,7 +319,7 @@ public sealed class GerarCobrancaCommandHandler(
             PagadorNome: inquilino.Nome,
             PagadorDocumento: inquilino.Documento,
             PagadorPj: inquilino.TipoPessoa == TipoPessoa.PJ,
-            Descricao: MontarDescricaoServico(competencia, valorAluguel, condo, iptu),
+            Descricao: MontarDescricaoServico(competencia, valorAluguel, condo, iptu, valorCbs, valorIbs),
             Credenciais: credenciais);
 
         var resultado = await provider.GerarAsync(pedido, ct);
@@ -413,7 +420,8 @@ public sealed class GerarCobrancaCommandHandler(
         var cMunPrest = ResolverMunicipio(cliente.Endereco.Cidade, cliente.Endereco.Uf);
         var cMunToma = ResolverMunicipio(inquilino.Endereco.Cidade, inquilino.Endereco.Uf) ?? cMunPrest;
 
-        var desc = MontarDescricaoServico(competencia, valorAluguel, condo, iptu);
+        var desc = MontarDescricaoServico(
+            competencia, valorAluguel, condo, iptu, nfse.ValorCbs ?? 0m, nfse.ValorIbs ?? 0m);
         var docPrest = cliente.TipoPessoa == TipoPessoa.PJ ? cliente.Cnpj! : cliente.Cpf!;
         var regime = cliente.RegimeTributario?.ToString();
 
@@ -509,11 +517,14 @@ public sealed class GerarCobrancaCommandHandler(
     }
 
     private static string MontarDescricaoServico(
-        string competencia, decimal aluguel, decimal condo, decimal iptu)
+        string competencia, decimal aluguel, decimal condo, decimal iptu,
+        decimal cbs = 0m, decimal ibs = 0m)
     {
         var partes = new List<string> { $"Aluguel competência {competencia}: R$ {F(aluguel)}" };
         if (condo > 0) partes.Add($"Condomínio: R$ {F(condo)}");
         if (iptu > 0) partes.Add($"IPTU: R$ {F(iptu)}");
+        if (cbs > 0) partes.Add($"CBS: R$ {F(cbs)}");
+        if (ibs > 0) partes.Add($"IBS: R$ {F(ibs)}");
         return string.Join("; ", partes);
     }
 
