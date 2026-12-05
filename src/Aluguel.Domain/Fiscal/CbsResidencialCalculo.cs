@@ -34,7 +34,7 @@ public static class CbsResidencialCalculo
         AliquotaCbsTarifaSocialPercentual: 11.3m,
         AliquotaIbsTarifaSocialPercentual: 0.1m,
         AliquotaCbsSemTarifaSocialPercentual: 3.65m,
-        AliquotaIbsSemTarifaSocialPercentual: 0m);
+        AliquotaIbsSemTarifaSocialPercentual: 0.1m);
 
     public static CbsResidencialResultado Calcular(
         decimal valorAluguel,

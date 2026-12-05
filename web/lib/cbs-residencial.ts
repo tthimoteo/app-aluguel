@@ -4,7 +4,7 @@ export const CBS_RESIDENCIAL_PADRAO = {
   aliquotaTarifaSocialPercentual: 11.3,
   aliquotaIbsTarifaSocialPercentual: 0.1,
   aliquotaSemTarifaSocialPercentual: 3.65,
-  aliquotaIbsSemTarifaSocialPercentual: 0,
+  aliquotaIbsSemTarifaSocialPercentual: 0.1,
 } as const;
 
 export type OpcaoTributariaCbs = "TarifaSocial" | "SemTarifaSocial";

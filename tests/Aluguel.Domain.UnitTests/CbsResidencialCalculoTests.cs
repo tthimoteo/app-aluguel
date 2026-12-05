@@ -22,17 +22,17 @@ public class CbsResidencialCalculoTests
     }
 
     [Fact]
-    public void Sem_tarifa_social_usa_cbs_3_65_sobre_aluguel()
+    public void Sem_tarifa_social_usa_cbs_3_65_e_ibs_sobre_aluguel()
     {
         var r = CbsResidencialCalculo.Calcular(3500m, OpcaoTributariaCbsResidencial.SemTarifaSocial);
 
         r.DescontoAplicado.Should().Be(0m);
         r.BaseCalculo.Should().Be(3500m);
         r.AliquotaCbsPercentual.Should().Be(3.65m);
-        r.AliquotaIbsPercentual.Should().Be(0m);
+        r.AliquotaIbsPercentual.Should().Be(0.1m);
         r.ValorCbs.Should().Be(127.75m); // 3500 * 3.65%
-        r.ValorIbs.Should().Be(0m);
-        r.ValorTributos.Should().Be(127.75m);
+        r.ValorIbs.Should().Be(3.50m);   // 3500 * 0.1%
+        r.ValorTributos.Should().Be(131.25m);
     }
 
     [Fact]
@@ -69,9 +69,9 @@ public class CbsResidencialCalculoTests
         var calc = CbsResidencialCalculo.Calcular(2000m, OpcaoTributariaCbsResidencial.SemTarifaSocial);
         nfse.DefinirCalculoCbsResidencial(calc);
 
-        nfse.ValorCbs.Should().Be(73m);
-        nfse.ValorIbs.Should().Be(0m);
-        nfse.ValorFaturado.Should().Be(2981m); // 2908 + 73
+        nfse.ValorCbs.Should().Be(73m);   // 2000 * 3.65%
+        nfse.ValorIbs.Should().Be(2m);    // 2000 * 0.1%
+        nfse.ValorFaturado.Should().Be(2983m); // 2908 + 73 + 2
     }
 
     [Fact]

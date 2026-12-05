@@ -418,17 +418,13 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                         />
                         Sem tarifa social — CBS{" "}
                         {formatarAliquota(cbsParams.aliquotaSemTarifaSocialPercentual)}
-                        {cbsParams.aliquotaIbsSemTarifaSocialPercentual > 0
-                          ? ` / IBS ${formatarAliquota(cbsParams.aliquotaIbsSemTarifaSocialPercentual)}`
-                          : " (IBS+CBS)"}{" "}
+                        {" / "}IBS {formatarAliquota(cbsParams.aliquotaIbsSemTarifaSocialPercentual)}{" "}
                         sobre o aluguel
                       </span>
                       <span className="pl-6 text-xs text-muted-foreground">
                         Base {formatarMoeda(simSemTarifa.baseCalculo)} → CBS{" "}
-                        {formatarMoeda(simSemTarifa.valorCbs)}
-                        {simSemTarifa.valorIbs > 0
-                          ? ` + IBS ${formatarMoeda(simSemTarifa.valorIbs)}`
-                          : ""}
+                        {formatarMoeda(simSemTarifa.valorCbs)} + IBS{" "}
+                        {formatarMoeda(simSemTarifa.valorIbs)}
                       </span>
                     </label>
                   </div>
