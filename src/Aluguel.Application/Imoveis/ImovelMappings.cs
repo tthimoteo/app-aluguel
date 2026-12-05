@@ -19,6 +19,8 @@ internal static class ImovelMappings
         i.DiaVencimentoCobranca,
         i.DespesasCondominiais,
         i.ValorIptu,
+        i.OpcaoTributariaCbs?.ToString(),
+        i.ContratoIdOpcaoTributariaCbs,
         new EnderecoDto(
             i.Endereco.Logradouro, i.Endereco.Numero, i.Endereco.Complemento,
             i.Endereco.Bairro, i.Endereco.Cidade, i.Endereco.Uf, i.Endereco.Cep),

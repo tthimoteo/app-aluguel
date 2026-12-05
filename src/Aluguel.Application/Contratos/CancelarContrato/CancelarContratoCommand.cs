@@ -7,7 +7,10 @@ namespace Aluguel.Application.Contratos.CancelarContrato;
 /// <summary>Cancela o contrato, liberando o imóvel para novo contrato (CASO 3).</summary>
 public sealed record CancelarContratoCommand(Guid Id) : IRequest<ContratoDto?>;
 
-public sealed class CancelarContratoCommandHandler(IContratoRepository repositorio, ICurrentUser currentUser)
+public sealed class CancelarContratoCommandHandler(
+    IContratoRepository repositorio,
+    IImovelRepository imoveis,
+    ICurrentUser currentUser)
     : IRequestHandler<CancelarContratoCommand, ContratoDto?>
 {
     public async Task<ContratoDto?> Handle(CancelarContratoCommand request, CancellationToken cancellationToken)
@@ -17,7 +20,16 @@ public sealed class CancelarContratoCommandHandler(IContratoRepository repositor
             return null;
 
         contrato.Cancelar();
+        await LimparOpcaoCbsDoImovelAsync(contrato.ImovelId, contrato.Id, cancellationToken);
         await repositorio.SalvarAlteracoesAsync(cancellationToken);
         return contrato.ParaDto();
+    }
+
+    private async Task LimparOpcaoCbsDoImovelAsync(Guid imovelId, Guid contratoId, CancellationToken ct)
+    {
+        var imovel = await imoveis.ObterPorIdAsync(imovelId, ct);
+        if (imovel is null) return;
+        if (imovel.ContratoIdOpcaoTributariaCbs != contratoId) return;
+        imovel.LimparOpcaoTributariaCbs();
     }
 }

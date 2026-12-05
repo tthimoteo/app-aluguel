@@ -16,6 +16,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { bff, BffError } from "@/lib/api/browser";
+import type { OpcaoTributariaCbs } from "@/lib/api/types";
+import {
+  CBS_RESIDENCIAL_PADRAO,
+  ehLocacaoResidencial,
+  simularCbsResidencial,
+  type CbsResidencialParametros,
+} from "@/lib/cbs-residencial";
 import {
   competenciaValida,
   formatarMoeda,
@@ -28,6 +35,8 @@ import {
 export type ImovelParaCobranca = {
   id: string;
   nome: string;
+  tipo: string;
+  propositoLocacao: string | null;
   competenciaInicial: string | null;
   diaVencimentoCobranca: number | null;
   despesasCondominiais: number | null;
@@ -35,12 +44,19 @@ export type ImovelParaCobranca = {
   valorAluguel: number | null;
   diaVencimentoContrato: number | null;
   temContratoAtivo: boolean;
+  contratoId: string | null;
+  opcaoTributariaCbs: OpcaoTributariaCbs | string | null;
+  contratoIdOpcaoTributariaCbs: string | null;
 };
 
 function competenciaAtual(): string {
   const agora = new Date();
   const mes = String(agora.getMonth() + 1).padStart(2, "0");
   return `${mes}/${agora.getFullYear()}`;
+}
+
+function formatarAliquota(pct: number): string {
+  return `${pct.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 }
 
 export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[] }) {
@@ -57,11 +73,45 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
   const [condoTxt, setCondoTxt] = useState("");
   const [iptuTxt, setIptuTxt] = useState("");
   const [diaVencimento, setDiaVencimento] = useState("10");
+  const [opcaoCbs, setOpcaoCbs] = useState<OpcaoTributariaCbs | "">("");
+  const [cbsParams, setCbsParams] = useState<CbsResidencialParametros>(CBS_RESIDENCIAL_PADRAO);
 
   const selecionado = useMemo(
     () => imoveis.find((i) => i.id === imovelId) ?? null,
     [imoveis, imovelId],
   );
+
+  const residencial = Boolean(
+    selecionado && ehLocacaoResidencial(selecionado.tipo, selecionado.propositoLocacao),
+  );
+
+  const opcaoCbsSalva =
+    selecionado &&
+    selecionado.contratoId &&
+    selecionado.contratoIdOpcaoTributariaCbs === selecionado.contratoId &&
+    (selecionado.opcaoTributariaCbs === "TarifaSocial" ||
+      selecionado.opcaoTributariaCbs === "SemTarifaSocial")
+      ? (selecionado.opcaoTributariaCbs as OpcaoTributariaCbs)
+      : null;
+
+  const precisaEscolherCbs = emitirNfse && residencial && !opcaoCbsSalva;
+  const opcaoCbsEfetiva: OpcaoTributariaCbs | null = opcaoCbsSalva ?? (opcaoCbs || null);
+
+  useEffect(() => {
+    if (!aberto) return;
+    let cancelado = false;
+    void bff
+      .obterParametrosCbsResidencial()
+      .then((p) => {
+        if (!cancelado) setCbsParams(p);
+      })
+      .catch(() => {
+        if (!cancelado) setCbsParams(CBS_RESIDENCIAL_PADRAO);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [aberto]);
 
   useEffect(() => {
     if (!selecionado) return;
@@ -72,6 +122,7 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
     setIncluirIptu((selecionado.valorIptu ?? 0) > 0);
     const dia = selecionado.diaVencimentoCobranca ?? selecionado.diaVencimentoContrato ?? 10;
     setDiaVencimento(String(dia));
+    setOpcaoCbs("");
   }, [selecionado]);
 
   const aluguel = parseMoeda(aluguelTxt);
@@ -81,6 +132,20 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
     (Number.isNaN(aluguel) ? 0 : aluguel) +
     (Number.isNaN(condo) ? 0 : condo) +
     (Number.isNaN(iptu) ? 0 : iptu);
+
+  const simTarifa = simularCbsResidencial(
+    Number.isNaN(aluguel) ? 0 : aluguel,
+    "TarifaSocial",
+    cbsParams,
+  );
+  const simSemTarifa = simularCbsResidencial(
+    Number.isNaN(aluguel) ? 0 : aluguel,
+    "SemTarifaSocial",
+    cbsParams,
+  );
+  const simEfetiva = opcaoCbsEfetiva
+    ? simularCbsResidencial(Number.isNaN(aluguel) ? 0 : aluguel, opcaoCbsEfetiva, cbsParams)
+    : null;
 
   async function onGerar() {
     if (!selecionado) {
@@ -120,6 +185,10 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
       toast.error("O valor total da cobrança deve ser maior que zero.");
       return;
     }
+    if (precisaEscolherCbs && !opcaoCbs) {
+      toast.error("Selecione a opção de CBS (tarifa social ou alíquota reduzida) para a primeira NFS-e.");
+      return;
+    }
 
     setPending(true);
     try {
@@ -133,6 +202,7 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
         valorIptu: incluirIptu ? iptu : 0,
         diaVencimento: dia,
         emitirNfse,
+        opcaoTributariaCbs: precisaEscolherCbs ? opcaoCbs || null : undefined,
       });
       toast.success(
         emitirNfse
@@ -283,6 +353,97 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                 />
                 Emitir NFS-e nesta cobrança
               </label>
+
+              {emitirNfse && residencial ? (
+                <div className="rounded-[4px] border border-border p-3">
+                  <p className="text-sm font-medium text-[#2C3E50] dark:text-foreground">
+                    Opção de CBS (locação residencial)
+                  </p>
+                  {opcaoCbsSalva ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Opção já definida na primeira NFS-e deste contrato e válida até o fim da
+                      vigência.
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Escolha na primeira emissão. A opção fica salva para este imóvel até o
+                      encerramento do contrato.
+                    </p>
+                  )}
+
+                  <div className="mt-3 grid gap-2">
+                    <label
+                      className={`flex cursor-pointer flex-col gap-1 rounded-[4px] border p-3 text-sm ${
+                        opcaoCbsEfetiva === "TarifaSocial"
+                          ? "border-[#DB6838] bg-[#DB6838]/5"
+                          : "border-border"
+                      } ${opcaoCbsSalva ? "cursor-default opacity-90" : ""}`}
+                    >
+                      <span className="flex items-start gap-2 font-medium">
+                        <input
+                          type="radio"
+                          name="opcao-cbs"
+                          className="mt-0.5 size-4 accent-[#DB6838]"
+                          checked={opcaoCbsEfetiva === "TarifaSocial"}
+                          disabled={Boolean(opcaoCbsSalva)}
+                          onChange={() => setOpcaoCbs("TarifaSocial")}
+                        />
+                        Tarifa social — desconto de {formatarMoeda(cbsParams.descontoTarifaSocial)}{" "}
+                        + CBS {formatarAliquota(cbsParams.aliquotaTarifaSocialPercentual)}
+                      </span>
+                      <span className="pl-6 text-xs text-muted-foreground">
+                        Base {formatarMoeda(simTarifa.baseCalculo)} → CBS{" "}
+                        {formatarMoeda(simTarifa.valorCbs)}
+                      </span>
+                    </label>
+
+                    <label
+                      className={`flex cursor-pointer flex-col gap-1 rounded-[4px] border p-3 text-sm ${
+                        opcaoCbsEfetiva === "SemTarifaSocial"
+                          ? "border-[#DB6838] bg-[#DB6838]/5"
+                          : "border-border"
+                      } ${opcaoCbsSalva ? "cursor-default opacity-90" : ""}`}
+                    >
+                      <span className="flex items-start gap-2 font-medium">
+                        <input
+                          type="radio"
+                          name="opcao-cbs"
+                          className="mt-0.5 size-4 accent-[#DB6838]"
+                          checked={opcaoCbsEfetiva === "SemTarifaSocial"}
+                          disabled={Boolean(opcaoCbsSalva)}
+                          onChange={() => setOpcaoCbs("SemTarifaSocial")}
+                        />
+                        Sem tarifa social — CBS{" "}
+                        {formatarAliquota(cbsParams.aliquotaSemTarifaSocialPercentual)} sobre o
+                        aluguel
+                      </span>
+                      <span className="pl-6 text-xs text-muted-foreground">
+                        Base {formatarMoeda(simSemTarifa.baseCalculo)} → CBS{" "}
+                        {formatarMoeda(simSemTarifa.valorCbs)}
+                      </span>
+                    </label>
+                  </div>
+
+                  {simEfetiva ? (
+                    <dl className="mt-3 grid gap-1.5 rounded-[4px] bg-[#F8F9FA] p-3 text-xs dark:bg-muted/40">
+                      <Linha
+                        rotulo="Desconto aplicado"
+                        valor={formatarMoeda(simEfetiva.descontoAplicado)}
+                      />
+                      <Linha rotulo="Base de cálculo CBS" valor={formatarMoeda(simEfetiva.baseCalculo)} />
+                      <Linha
+                        rotulo="Alíquota"
+                        valor={formatarAliquota(simEfetiva.aliquotaPercentual)}
+                      />
+                      <Linha
+                        rotulo="CBS estimada"
+                        valor={formatarMoeda(simEfetiva.valorCbs)}
+                        destaque
+                      />
+                    </dl>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
 
             <dl className="grid gap-2 rounded-[4px] border border-border bg-[#F8F9FA] p-3 text-sm dark:bg-muted/40">

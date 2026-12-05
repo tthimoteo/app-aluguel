@@ -114,6 +114,20 @@ public static class DependencyInjection
                     : nbsCfg;
             if (bool.TryParse(s["EnviarImPrestador"], out var im)) opts.EnviarImPrestador = im;
         });
+        services.Configure<Aluguel.Application.Fiscal.CbsResidencialOptions>(opts =>
+        {
+            var s = configuration.GetSection(Aluguel.Application.Fiscal.CbsResidencialOptions.SectionName);
+            if (decimal.TryParse(s["DescontoTarifaSocial"], System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.InvariantCulture, out var desc))
+                opts.DescontoTarifaSocial = desc;
+            if (decimal.TryParse(s["AliquotaTarifaSocialPercentual"], System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.InvariantCulture, out var aliTs))
+                opts.AliquotaTarifaSocialPercentual = aliTs;
+            if (decimal.TryParse(s["AliquotaSemTarifaSocialPercentual"], System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.InvariantCulture, out var aliSem))
+                opts.AliquotaSemTarifaSocialPercentual = aliSem;
+        });
+        services.AddSingleton<ICbsResidencialConfig, CbsResidencialConfig>();
         var nfseAmbiente = configuration[$"{NfseOptions.SectionName}:Ambiente"] ?? "Mock";
         if (string.Equals(nfseAmbiente, "Mock", StringComparison.OrdinalIgnoreCase))
             services.AddScoped<INfseNacionalProvider, MockNfseNacionalProvider>();

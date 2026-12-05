@@ -26,6 +26,15 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
     public decimal Multa { get; private set; }
     public decimal Juros { get; private set; }
     public decimal ValorFaturado { get; private set; }
+
+    /// <summary>Opção de CBS residencial aplicada nesta emissão (quando houver).</summary>
+    public OpcaoTributariaCbsResidencial? OpcaoTributariaCbs { get; private set; }
+    /// <summary>Base de cálculo da CBS (aluguel − desconto social, se aplicável).</summary>
+    public decimal? ValorBaseCbs { get; private set; }
+    /// <summary>Alíquota CBS percentual aplicada.</summary>
+    public decimal? AliquotaCbsPercentual { get; private set; }
+    /// <summary>Valor estimado/calculado de CBS.</summary>
+    public decimal? ValorCbs { get; private set; }
     public DateTimeOffset? DataEmissao { get; private set; }
     public Guid? UsuarioEmissorId { get; private set; }
     public DateTimeOffset? SolicitadoEm { get; private set; }
@@ -79,6 +88,17 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
         DataEmissao = emitidaEm;
         SolicitadoEm = emitidaEm;
         Status = StatusNfse.Emitida;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>Registra o cálculo de CBS residencial associado à emissão.</summary>
+    public void DefinirCalculoCbsResidencial(CbsResidencialResultado calculo)
+    {
+        ArgumentNullException.ThrowIfNull(calculo);
+        OpcaoTributariaCbs = calculo.Opcao;
+        ValorBaseCbs = calculo.BaseCalculo;
+        AliquotaCbsPercentual = calculo.AliquotaPercentual;
+        ValorCbs = calculo.ValorCbs;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 

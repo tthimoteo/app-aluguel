@@ -4,6 +4,7 @@ using Aluguel.Application.Contratos.EncerrarContrato;
 using Aluguel.Application.UnitTests.Fakes;
 using Aluguel.Domain.Clientes;
 using Aluguel.Domain.Contratos;
+using Aluguel.Domain.Fiscal;
 using Aluguel.Domain.Imoveis;
 using Aluguel.Domain.Inquilinos;
 using FluentAssertions;
@@ -107,12 +108,34 @@ public class ContratoHandlersTests
         contratos.Itens.Add(contrato);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new EncerrarContratoCommandHandler(contratos, gestor);
+        var handler = new EncerrarContratoCommandHandler(contratos, new FakeImovelRepository(), gestor);
 
         var dto = await handler.Handle(new EncerrarContratoCommand(contrato.Id), default);
 
         dto!.Status.Should().Be("Encerrado");
         (await contratos.ImovelPossuiContratoAtivoAsync(contrato.ImovelId, null, default)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Encerrar_limpa_opcao_cbs_do_imovel_do_contrato()
+    {
+        var imovel = new Imovel(Tenant, ClienteA, "Apto CBS", TipoImovel.Residencial);
+        var contrato = new Contrato(Tenant, ClienteA, imovel.Id, Guid.NewGuid(), "CT-CBS",
+            new DateOnly(2026, 1, 1), 10, 2000m);
+        imovel.DefinirOpcaoTributariaCbs(OpcaoTributariaCbsResidencial.TarifaSocial, contrato.Id);
+
+        var contratos = new FakeContratoRepository();
+        contratos.Itens.Add(contrato);
+        var imoveis = new FakeImovelRepository();
+        imoveis.Itens.Add(imovel);
+
+        var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
+        var handler = new EncerrarContratoCommandHandler(contratos, imoveis, gestor);
+
+        await handler.Handle(new EncerrarContratoCommand(contrato.Id), default);
+
+        imovel.OpcaoTributariaCbs.Should().BeNull();
+        imovel.ContratoIdOpcaoTributariaCbs.Should().BeNull();
     }
 
     [Fact]
@@ -124,7 +147,7 @@ public class ContratoHandlersTests
         contratos.Itens.Add(contrato);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new CancelarContratoCommandHandler(contratos, gestor);
+        var handler = new CancelarContratoCommandHandler(contratos, new FakeImovelRepository(), gestor);
 
         (await handler.Handle(new CancelarContratoCommand(contrato.Id), default)).Should().BeNull();
     }

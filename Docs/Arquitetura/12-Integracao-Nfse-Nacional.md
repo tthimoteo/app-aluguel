@@ -59,6 +59,18 @@ Resposta JSON: `{ removida, cancelamentoNfse, mensagem }` onde `cancelamentoNfse
 | `IncluirIbsCbs` | `true` (grupo `IBSCBS` com cIndOp/cClassTrib) |
 | `EnviarImPrestador` | Envia `prest/IM` (E0120 se CNC municipal incompleto) |
 | `CodigoNbsPadrao` | cNBS Lucrare residencial = **`110021000`** (comercial = `110022000` via tipo do imóvel) |
+| `CbsResidencial:DescontoTarifaSocial` | Desconto na base (R$) — padrão **600** |
+| `CbsResidencial:AliquotaTarifaSocialPercentual` | CBS (%) com tarifa social — padrão **11,3** |
+| `CbsResidencial:AliquotaSemTarifaSocialPercentual` | CBS (%) sem tarifa social — padrão **3,65** |
+
+### CBS residencial (tarifa social)
+
+Na **primeira NFS-e** de locação residencial de um contrato, o operador escolhe na tela Gerar cobrança:
+
+1. **Tarifa social** — desconto configurável na base + alíquota maior; ou  
+2. **Sem tarifa social** — alíquota reduzida sobre o aluguel.
+
+A escolha é **persistida no imóvel** (`opcaoTributariaCbs` + `contratoIdOpcaoTributariaCbs`) e reutilizada nas competências seguintes até o **encerramento/cancelamento** do contrato (quando a opção é limpa). Os percentuais ficam em `Nfse:CbsResidencial` para manutenção quando a legislação mudar. Endpoint de leitura: `GET /api/cobrancas/parametros-cbs-residencial`.
 
 Cadastro do cliente (Minha Conta / Admin): `codigoServico` = cTribNac, `codigoIndicadorOperacao` = cIndOp, `classificacaoTributaria` = cClassTrib — cada um com **6 dígitos** (FluentValidation).
 

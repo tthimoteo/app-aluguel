@@ -190,6 +190,13 @@ public class CobrancaRepository(AppDbContext db) : ICobrancaRepository
                  && n.Status != StatusNfse.Cancelada,
             ct);
 
+    public Task<bool> ExisteNfseEmitidaDoContratoAsync(Guid imovelId, Guid contratoId, CancellationToken ct = default) =>
+        db.NotasFiscais.AnyAsync(
+            n => n.ImovelId == imovelId
+                 && n.ContratoId == contratoId
+                 && n.Status == StatusNfse.Emitida,
+            ct);
+
     public void AdicionarNfse(NotaFiscalServico nfse) => db.NotasFiscais.Add(nfse);
     public void AdicionarDocumento(DocumentoFiscal documento) => db.DocumentosFiscais.Add(documento);
     public void AdicionarBoleto(Boleto boleto) => db.Boletos.Add(boleto);

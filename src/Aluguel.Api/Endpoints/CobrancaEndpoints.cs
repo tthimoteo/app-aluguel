@@ -7,7 +7,10 @@ using Aluguel.Application.Cobrancas.ObterCobranca;
 using Aluguel.Application.Cobrancas.ObterResumoCobrancas;
 using Aluguel.Application.Cobrancas.RegistrarPagamentoCobranca;
 using Aluguel.Application.Cobrancas.RemoverCobranca;
+using Aluguel.Application.Fiscal;
+using Aluguel.Domain.Fiscal;
 using MediatR;
+using Microsoft.Extensions.Options;
 
 namespace Aluguel.Api.Endpoints;
 
@@ -22,7 +25,8 @@ public static class CobrancaEndpoints
         bool IncluirIptu = true,
         decimal? ValorIptu = null,
         int DiaVencimento = 10,
-        bool EmitirNfse = true);
+        bool EmitirNfse = true,
+        OpcaoTributariaCbsResidencial? OpcaoTributariaCbs = null);
 
     public sealed record RegistrarPagamentoRequest(
         DateOnly? DataPagamento = null,
@@ -57,6 +61,16 @@ public static class CobrancaEndpoints
         })
         .WithName("ObterResumoCobrancas");
 
+        grupo.MapGet("/parametros-cbs-residencial", (IOptions<CbsResidencialOptions> opts) =>
+        {
+            var p = opts.Value;
+            return Results.Ok(new CbsResidencialParametrosDto(
+                p.DescontoTarifaSocial,
+                p.AliquotaTarifaSocialPercentual,
+                p.AliquotaSemTarifaSocialPercentual));
+        })
+        .WithName("ObterParametrosCbsResidencial");
+
         grupo.MapPost("/", async (GerarCobrancaRequest req, ISender sender, CancellationToken ct) =>
         {
             try
@@ -70,7 +84,8 @@ public static class CobrancaEndpoints
                     req.IncluirIptu,
                     req.ValorIptu,
                     req.DiaVencimento,
-                    req.EmitirNfse), ct);
+                    req.EmitirNfse,
+                    req.OpcaoTributariaCbs), ct);
                 return Results.Created($"/api/cobrancas/{dto.Id}", dto);
             }
             catch (ArgumentException ex)

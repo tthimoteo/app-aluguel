@@ -12,6 +12,7 @@ using Aluguel.Domain.Clientes;
 using Aluguel.Domain.Contratos;
 using Aluguel.Domain.Financeiro;
 using Aluguel.Domain.Fiscal;
+using Aluguel.Domain.Imoveis;
 using MediatR;
 
 namespace Aluguel.Application.Cobrancas.GerarCobranca;
@@ -29,7 +30,8 @@ public sealed record GerarCobrancaCommand(
     bool IncluirIptu,
     decimal? ValorIptu,
     int DiaVencimento,
-    bool EmitirNfse) : IRequest<CobrancaDetalheDto>;
+    bool EmitirNfse,
+    OpcaoTributariaCbsResidencial? OpcaoTributariaCbs = null) : IRequest<CobrancaDetalheDto>;
 
 public sealed class GerarCobrancaCommandHandler(
     IImovelRepository imoveis,
@@ -46,7 +48,8 @@ public sealed class GerarCobrancaCommandHandler(
     IFileStorage storage,
     ISecretProtector protector,
     ICurrentUser currentUser,
-    IAuditoriaService auditoria)
+    IAuditoriaService auditoria,
+    ICbsResidencialConfig cbsResidencialConfig)
     : IRequestHandler<GerarCobrancaCommand, CobrancaDetalheDto>
 {
     private static readonly Regex CompetenciaRegex = new(
@@ -130,6 +133,9 @@ public sealed class GerarCobrancaCommandHandler(
 
         cobrancas.AdicionarNfse(nfse);
 
+        if (request.EmitirNfse && ImovelCbsResidencial.EhLocacaoResidencial(imovel))
+            AplicarOpcaoCbsResidencial(request, imovel, contrato, nfse);
+
         var numeroFallback = Math.Abs(BitConverter.ToInt64(nfse.Id.ToByteArray(), 0) % 900_000) + 100_000;
         long numero = numeroFallback;
 
@@ -206,6 +212,55 @@ public sealed class GerarCobrancaCommandHandler(
             resumo: $"Cobrança {detalhe.Competencia} — {detalhe.ImovelNome}",
             cancellationToken: cancellationToken);
         return detalhe;
+    }
+
+    /// <summary>
+    /// Na 1ª NFS-e residencial do contrato, exige escolha (tarifa social ou alíquota reduzida),
+    /// persiste no imóvel e aplica o cálculo; nas demais competências reutiliza a opção salva.
+    /// </summary>
+    private void AplicarOpcaoCbsResidencial(
+        GerarCobrancaCommand request,
+        Imovel imovel,
+        Contrato contrato,
+        NotaFiscalServico nfse)
+    {
+        var opcaoSalva = imovel.ContratoIdOpcaoTributariaCbs == contrato.Id
+            ? imovel.OpcaoTributariaCbs
+            : null;
+
+        OpcaoTributariaCbsResidencial opcao;
+        if (opcaoSalva is { } vigente)
+        {
+            if (request.OpcaoTributariaCbs is { } pedida && pedida != vigente)
+            {
+                throw new InvalidOperationException(
+                    "A opção de CBS deste imóvel já foi definida na primeira NFS-e do contrato vigente " +
+                    "e não pode ser alterada até o encerramento/cancelamento do contrato.");
+            }
+
+            opcao = vigente;
+        }
+        else
+        {
+            if (request.OpcaoTributariaCbs is null)
+            {
+                throw new ArgumentException(
+                    "Na primeira NFS-e de imóvel residencial, selecione a opção de CBS: " +
+                    "TarifaSocial (desconto + alíquota maior) ou SemTarifaSocial (alíquota reduzida).");
+            }
+
+            if (!Enum.IsDefined(request.OpcaoTributariaCbs.Value))
+                throw new ArgumentException("Opção tributária de CBS inválida.");
+
+            opcao = request.OpcaoTributariaCbs.Value;
+            imovel.DefinirOpcaoTributariaCbs(opcao, contrato.Id);
+        }
+
+        var calculo = CbsResidencialCalculo.Calcular(
+            request.ValorAluguel,
+            opcao,
+            cbsResidencialConfig.ObterParametros());
+        nfse.DefinirCalculoCbsResidencial(calculo);
     }
 
     private sealed record BoletoGeradoLocal(

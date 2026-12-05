@@ -1,6 +1,7 @@
 import type {
   CertificadoDigital,
   Cliente,
+  CbsResidencialParametros,
   CobrancaDetalhe,
   AssinaturaAtual,
   CancelarAssinaturaResultado,
@@ -9,6 +10,7 @@ import type {
   Imovel,
   Inquilino,
   IntegracaoBoletoCliente,
+  OpcaoTributariaCbs,
   PagamentoPlanoPix,
   RemoverCobrancaResultado,
   Usuario,
@@ -218,6 +220,8 @@ export const bff = {
     }),
   atualizarCliente: (id: string, dados: AtualizacaoClienteInput) =>
     bffFetch<Cliente>(`/api/clientes/${id}`, { method: "PUT", body: JSON.stringify(dados) }),
+  obterParametrosCbsResidencial: () =>
+    bffFetch<CbsResidencialParametros>("/api/cobrancas/parametros-cbs-residencial"),
   gerarCobranca: (dados: {
     imovelId: string;
     competencia: string;
@@ -228,6 +232,7 @@ export const bff = {
     valorIptu?: number | null;
     diaVencimento: number;
     emitirNfse: boolean;
+    opcaoTributariaCbs?: OpcaoTributariaCbs | null;
   }) => bffFetch<CobrancaDetalhe>("/api/cobrancas", { method: "POST", body: JSON.stringify(dados) }),
   registrarPagamentoCobranca: (
     id: string,
