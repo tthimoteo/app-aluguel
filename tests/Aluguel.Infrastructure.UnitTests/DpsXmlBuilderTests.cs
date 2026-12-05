@@ -89,6 +89,7 @@ public class DpsXmlBuilderTests
         idDps.Should().StartWith("DPS3550308");
         xml.Should().Contain("infDPS");
         xml.Should().Contain("finNFSe>0<");
+        xml.Should().Contain("indDest>0<");
         xml.Should().Contain("opSimpNac>3<");
         xml.Should().Contain($"cTribNac>{NfseCodigosPadrao.CodigoTributacaoNacional}<");
         xml.Should().Contain($"cIndOp>{NfseCodigosPadrao.CodigoIndicadorOperacao}<");
@@ -106,9 +107,16 @@ public class DpsXmlBuilderTests
         xml.Should().Contain($"Id=\"{idDps}\"");
         xml.IndexOf("finNFSe", StringComparison.Ordinal).Should().BeLessThan(
             xml.IndexOf("cLocEmi", StringComparison.Ordinal));
+        // NT 009 release 2: indDest na raiz de infDPS, após toma e antes de serv (E1235).
+        xml.IndexOf("</toma>", StringComparison.Ordinal).Should().BeLessThan(
+            xml.IndexOf("<indDest>", StringComparison.Ordinal));
+        xml.IndexOf("<indDest>", StringComparison.Ordinal).Should().BeLessThan(
+            xml.IndexOf("<serv>", StringComparison.Ordinal));
+        // indDest não permanece dentro de IBSCBS.
+        var ibs = xml[xml.IndexOf("<IBSCBS>", StringComparison.Ordinal)..];
+        ibs.Should().NotContain("<indDest>");
         xml.IndexOf("cNBS>", StringComparison.Ordinal).Should().BeLessThan(
             xml.IndexOf("xDescServ>", StringComparison.Ordinal));
-        var ibs = xml[xml.IndexOf("<IBSCBS>", StringComparison.Ordinal)..];
         ibs.IndexOf("<cMun>", StringComparison.Ordinal)
             .Should().BeLessThan(ibs.IndexOf("gLocacao>", StringComparison.Ordinal));
     }

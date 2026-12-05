@@ -120,11 +120,14 @@ public static class DpsXmlBuilder
             new XElement(Ns + "nDPS", nDps),
             new XElement(Ns + "dCompet", competencia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             new XElement(Ns + "tpEmit", "1"),
-            // NT 009 (homologação 20/10/2026): finNFSe sai de IBSCBS e fica obrigatório em infDPS, antes de cLocEmi.
+            // NT 009: finNFSe obrigatório em infDPS, antes de cLocEmi.
             new XElement(Ns + "finNFSe", string.IsNullOrWhiteSpace(options.FinNfse) ? "0" : options.FinNfse.Trim()),
             new XElement(Ns + "cLocEmi", cMun),
             prest,
             toma,
+            // NT 009 release 2 (XSD 24/11/2026): indDest obrigatório após toma e antes de serv (E1235).
+            // 0 = destinatário é o próprio tomador (locação típica).
+            new XElement(Ns + "indDest", "0"),
             new XElement(Ns + "serv",
                 new XElement(Ns + "locPrest",
                     new XElement(Ns + "cLocPrestacao", cMun)),
@@ -221,7 +224,8 @@ public static class DpsXmlBuilder
     }
 
     /// <summary>
-    /// Grupo IBS/CBS (NT 009 / layout 20/10/2026): cIndOp, indDest, imovel (locação), valores/trib.
+    /// Grupo IBS/CBS (NT 009 release 2): cIndOp, imovel (locação), valores/trib.
+    /// <c>indDest</c> fica na raiz de <c>infDPS</c> (não mais aqui).
     /// </summary>
     private static XElement MontarIbsCbs(NfseEmissaoPedido pedido, NfseOptions options)
     {
@@ -244,7 +248,6 @@ public static class DpsXmlBuilder
         var ibs = new XElement(Ns + "IBSCBS");
         if (!string.IsNullOrWhiteSpace(cInd))
             ibs.Add(new XElement(Ns + "cIndOp", cInd));
-        ibs.Add(new XElement(Ns + "indDest", "0"));
 
         // E0932: cIndOp de imóvel (020101/020201/…) exige grupo imovel.
         if (cInd is not null && cInd.StartsWith("02", StringComparison.Ordinal) && pedido.Imovel is not null)

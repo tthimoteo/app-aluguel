@@ -86,7 +86,7 @@ Em **Development**, o padrão é `ProducaoRestrita`. Em outros ambientes, `Mock`
 
 ### Layout DPS (produção restrita desde 20/10/2026)
 
-A SEFIN homologa o leiaute da **NT 009**: `finNFSe` fica em `infDPS` (antes de `cLocEmi`), não dentro de `IBSCBS`. CST e `cClassTrib` sobem para `IBSCBS/valores/trib`.
+A SEFIN homologa o leiaute da **NT 009** (release 2 / XSD 24/11/2026): `finNFSe` fica em `infDPS` (antes de `cLocEmi`); `indDest` é obrigatório na raiz de `infDPS` após `toma` e antes de `serv` (0 = destinatário = tomador). CST e `cClassTrib` sobem para `IBSCBS/valores/trib`. Sem `indDest` a SEFIN responde **E1235**.
 
 ### Homologação — rejeições típicas (pipeline ok)
 
@@ -101,6 +101,7 @@ A SEFIN homologa o leiaute da **NT 009**: `finNFSe` fica em `infDPS` (antes de `
 | E0959 | CST ≠ 3 primeiros dígitos de `cClassTrib` | CST `200` com `cClassTrib` `200027` |
 | E0121 / E0128 | `prest/xNome` ou endereço com `tpEmit=1` | Enviar só CNPJ/CPF (+ regTrib); cadastro vem do CNC |
 | E0532 | `tribISSQN` ≠ 4 em serviço `99.XX.XX` | Usar `tribISSQN=4` (não incidência) para `990301` |
+| E1235 | Filho inválido em `infDPS` (ex.: `serv` sem `indDest`) | Incluir `indDest` (0) após `toma` e antes de `serv` |
 
 O adapter autentica (mTLS A1), assina a DPS e fala com a SEFIN; autorização plena depende do CNC, lista de serviços do município e documentos do tomador.
 

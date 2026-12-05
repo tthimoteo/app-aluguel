@@ -83,6 +83,7 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
                     <cLocEmi>3550308</cLocEmi>
                     <prest><{tagDocPrest}>{docPrest}</{tagDocPrest}></prest>
                     <toma><CPF>{docToma}</CPF><xNome>{nomeToma}</xNome></toma>
+                    <indDest>0</indDest>
                     <serv>
                       <locPrest><cLocPrestacao>3550308</cLocPrestacao></locPrest>
                       <cServ>
