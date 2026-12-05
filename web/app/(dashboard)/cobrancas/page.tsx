@@ -72,6 +72,8 @@ export default async function CobrancasPage({
       return {
         id: i.id,
         nome: i.nome,
+        tipo: i.tipo,
+        propositoLocacao: i.propositoLocacao,
         competenciaInicial: i.competenciaInicial,
         diaVencimentoCobranca: i.diaVencimentoCobranca,
         despesasCondominiais: i.despesasCondominiais,
@@ -79,6 +81,9 @@ export default async function CobrancasPage({
         valorAluguel: contrato?.valorAluguel ?? null,
         diaVencimentoContrato: contrato?.diaVencimento ?? null,
         temContratoAtivo: Boolean(contrato),
+        contratoId: contrato?.id ?? null,
+        opcaoTributariaCbs: i.opcaoTributariaCbs ?? null,
+        contratoIdOpcaoTributariaCbs: i.contratoIdOpcaoTributariaCbs ?? null,
       };
     });
 

@@ -36,6 +36,8 @@ public class ImovelConfiguration : IEntityTypeConfiguration<Imovel>
         b.Property(x => x.PropositoLocacao).HasConversion<string>().HasMaxLength(40);
         b.Property(x => x.DespesasCondominiais).HasColumnType("numeric(14,2)");
         b.Property(x => x.ValorIptu).HasColumnType("numeric(14,2)");
+        b.Property(x => x.OpcaoTributariaCbs).HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.ContratoIdOpcaoTributariaCbs);
         b.OwnsOne(x => x.Endereco, e => e.MapEndereco());
 
         b.HasOne<Cliente>().WithMany().HasForeignKey(x => x.ClienteId).OnDelete(DeleteBehavior.Restrict);

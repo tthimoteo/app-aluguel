@@ -89,6 +89,7 @@ public class DpsXmlBuilderTests
         idDps.Should().StartWith("DPS3550308");
         xml.Should().Contain("infDPS");
         xml.Should().Contain("finNFSe>0<");
+        xml.Should().Contain("indDest>0<");
         xml.Should().Contain("opSimpNac>3<");
         xml.Should().Contain($"cTribNac>{NfseCodigosPadrao.CodigoTributacaoNacional}<");
         xml.Should().Contain($"cIndOp>{NfseCodigosPadrao.CodigoIndicadorOperacao}<");
@@ -106,11 +107,67 @@ public class DpsXmlBuilderTests
         xml.Should().Contain($"Id=\"{idDps}\"");
         xml.IndexOf("finNFSe", StringComparison.Ordinal).Should().BeLessThan(
             xml.IndexOf("cLocEmi", StringComparison.Ordinal));
+        // NT 009 release 2: indDest na raiz de infDPS, após toma e antes de serv (E1235).
+        xml.IndexOf("</toma>", StringComparison.Ordinal).Should().BeLessThan(
+            xml.IndexOf("<indDest>", StringComparison.Ordinal));
+        xml.IndexOf("<indDest>", StringComparison.Ordinal).Should().BeLessThan(
+            xml.IndexOf("<serv>", StringComparison.Ordinal));
+        // indDest não permanece dentro de IBSCBS.
+        var ibs = xml[xml.IndexOf("<IBSCBS>", StringComparison.Ordinal)..];
+        ibs.Should().NotContain("<indDest>");
         xml.IndexOf("cNBS>", StringComparison.Ordinal).Should().BeLessThan(
             xml.IndexOf("xDescServ>", StringComparison.Ordinal));
-        var ibs = xml[xml.IndexOf("<IBSCBS>", StringComparison.Ordinal)..];
         ibs.IndexOf("<cMun>", StringComparison.Ordinal)
             .Should().BeLessThan(ibs.IndexOf("gLocacao>", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Montar_prestador_pf_usa_cpf_sem_inscricao_municipal()
+    {
+        var opts = new NfseOptions
+        {
+            Ambiente = "ProducaoRestrita",
+            IncluirIbsCbs = true,
+            EnviarImPrestador = true, // mesmo com flag ligada, PF não envia IM
+        };
+
+        var pedido = new NfseEmissaoPedido(
+            Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
+            "10/2026",
+            2000m,
+            "Aluguel competência 10/2026",
+            new NfsePartePrestador(
+                "12345678901", false, "999999", "LOCADOR PF",
+                "11999999999", "pf@teste.com",
+                NfseCodigosPadrao.CodigoTributacaoNacional,
+                NfseCodigosPadrao.CodigoIndicadorOperacao,
+                NfseCodigosPadrao.ClassificacaoTributaria,
+                "NaoInformado",
+                "3550308", "01310100", "Av Paulista", "100", null, "Bela Vista"),
+            new NfseParteTomador(
+                "52998224725", false, "Tomador Teste", null,
+                null, null, "3550308",
+                "01310100", "Av Paulista", "1000", null, "Bela Vista"),
+            Array.Empty<byte>(),
+            "senha",
+            new NfseDadosImovel(
+                "3550308", "01310100", "Av Paulista", "100", null, "Bela Vista",
+                null, NfseCodigosPadrao.CodigoNbsResidencial));
+
+        var id = NfsePrestadorIdentificacao.DeParte(pedido.Prestador);
+        id.Cpf.Should().Be("12345678901");
+        id.Cnpj.Should().BeNull();
+        id.InscricaoMunicipal.Should().BeNull();
+
+        var xml = DpsXmlBuilder.Montar(pedido, opts, "100000000000001",
+            new DateTimeOffset(2026, 10, 24, 15, 0, 0, TimeSpan.FromHours(-3)), out var idDps);
+
+        idDps.Should().StartWith("DPS35503081"); // município + tpInsc CPF
+        idDps.Should().Contain("00012345678901"); // CPF com 14 posições no Id
+        xml.Should().Contain("<CPF>12345678901</CPF>");
+        xml.Should().NotContain("<CNPJ>");
+        // Prestador PF: sem IM mesmo com EnviarImPrestador=true e IM preenchida no cadastro.
+        xml.Should().NotContain("<IM>");
     }
 
     [Fact]

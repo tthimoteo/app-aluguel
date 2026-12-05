@@ -256,6 +256,16 @@ export type PropositoLocacao =
   | "AdministracaoDeImoveis"
   | "IntermediacaoImobiliaria";
 
+export type OpcaoTributariaCbs = "TarifaSocial" | "SemTarifaSocial";
+
+export type CbsResidencialParametros = {
+  descontoTarifaSocial: number;
+  aliquotaTarifaSocialPercentual: number;
+  aliquotaIbsTarifaSocialPercentual: number;
+  aliquotaSemTarifaSocialPercentual: number;
+  aliquotaIbsSemTarifaSocialPercentual: number;
+};
+
 export type Imovel = {
   id: string;
   tenantId: string;
@@ -270,6 +280,8 @@ export type Imovel = {
   diaVencimentoCobranca: number | null;
   despesasCondominiais: number | null;
   valorIptu: number | null;
+  opcaoTributariaCbs: OpcaoTributariaCbs | string | null;
+  contratoIdOpcaoTributariaCbs: string | null;
   endereco: Endereco;
   createdAt?: string;
   updatedAt?: string;

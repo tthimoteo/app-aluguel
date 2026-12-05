@@ -30,6 +30,9 @@ public interface ICobrancaRepository
     /// <summary>CASO 6/7/8: já existe faturamento não cancelado para o imóvel/competência?</summary>
     Task<bool> ExisteCobrancaNaoCanceladaAsync(Guid imovelId, string competencia, CancellationToken ct = default);
 
+    /// <summary>Já existe NFS-e emitida (não cancelada) para o imóvel neste contrato?</summary>
+    Task<bool> ExisteNfseEmitidaDoContratoAsync(Guid imovelId, Guid contratoId, CancellationToken ct = default);
+
     void AdicionarNfse(NotaFiscalServico nfse);
     void AdicionarDocumento(DocumentoFiscal documento);
     void AdicionarBoleto(Domain.Financeiro.Boleto boleto);

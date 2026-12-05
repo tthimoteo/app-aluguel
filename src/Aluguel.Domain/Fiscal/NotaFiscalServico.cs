@@ -26,6 +26,19 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
     public decimal Multa { get; private set; }
     public decimal Juros { get; private set; }
     public decimal ValorFaturado { get; private set; }
+
+    /// <summary>Opção de CBS residencial aplicada nesta emissão (quando houver).</summary>
+    public OpcaoTributariaCbsResidencial? OpcaoTributariaCbs { get; private set; }
+    /// <summary>Base de cálculo de IBS/CBS (aluguel − desconto social, se aplicável).</summary>
+    public decimal? ValorBaseCbs { get; private set; }
+    /// <summary>Alíquota CBS percentual aplicada.</summary>
+    public decimal? AliquotaCbsPercentual { get; private set; }
+    /// <summary>Alíquota IBS percentual aplicada.</summary>
+    public decimal? AliquotaIbsPercentual { get; private set; }
+    /// <summary>Valor calculado de CBS (incluído no valor faturado da cobrança).</summary>
+    public decimal? ValorCbs { get; private set; }
+    /// <summary>Valor calculado de IBS (incluído no valor faturado da cobrança).</summary>
+    public decimal? ValorIbs { get; private set; }
     public DateTimeOffset? DataEmissao { get; private set; }
     public Guid? UsuarioEmissorId { get; private set; }
     public DateTimeOffset? SolicitadoEm { get; private set; }
@@ -79,6 +92,22 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
         DataEmissao = emitidaEm;
         SolicitadoEm = emitidaEm;
         Status = StatusNfse.Emitida;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>
+    /// Registra IBS/CBS residencial e incorpora os tributos ao valor faturado da cobrança/nota.
+    /// </summary>
+    public void DefinirCalculoCbsResidencial(CbsResidencialResultado calculo)
+    {
+        ArgumentNullException.ThrowIfNull(calculo);
+        OpcaoTributariaCbs = calculo.Opcao;
+        ValorBaseCbs = calculo.BaseCalculo;
+        AliquotaCbsPercentual = calculo.AliquotaCbsPercentual;
+        AliquotaIbsPercentual = calculo.AliquotaIbsPercentual;
+        ValorCbs = calculo.ValorCbs;
+        ValorIbs = calculo.ValorIbs;
+        ValorFaturado = ValorServico - Desconto + Multa + Juros + calculo.ValorTributos;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 

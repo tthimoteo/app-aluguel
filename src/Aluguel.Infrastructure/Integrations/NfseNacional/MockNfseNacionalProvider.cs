@@ -27,7 +27,9 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
         var valor = pedido.ValorServico.ToString("F2", CultureInfo.InvariantCulture);
         var docPrest = new string((pedido.Prestador.Documento ?? "").Where(char.IsDigit).ToArray());
         var nomePrest = Escape(pedido.Prestador.RazaoSocial ?? "Prestador Mock");
+        var tagDocPrest = pedido.Prestador.PessoaJuridica ? "CNPJ" : "CPF";
         var docToma = new string((pedido.Tomador.Documento ?? "").Where(char.IsDigit).ToArray());
+        var tagDocToma = pedido.Tomador.PessoaJuridica ? "CNPJ" : "CPF";
         var nomeToma = Escape(pedido.Tomador.Nome ?? "Tomador Mock");
         var desc = Escape(pedido.DescricaoServico ?? "Serviço de locação");
         var agora = DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
@@ -52,7 +54,7 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
                 <cStat>100</cStat>
                 <dhProc>{agora}</dhProc>
                 <emit>
-                  <CNPJ>{docPrest}</CNPJ>
+                  <{tagDocPrest}>{docPrest}</{tagDocPrest}>
                   <xNome>{nomePrest}</xNome>
                   <enderNac>
                     <xLgr>Rua Mock</xLgr><nro>1</nro><xBairro>Centro</xBairro>
@@ -80,8 +82,9 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
                     <tpEmit>1</tpEmit>
                     <finNFSe>0</finNFSe>
                     <cLocEmi>3550308</cLocEmi>
-                    <prest><CNPJ>{docPrest}</CNPJ></prest>
-                    <toma><CPF>{docToma}</CPF><xNome>{nomeToma}</xNome></toma>
+                    <prest><{tagDocPrest}>{docPrest}</{tagDocPrest}></prest>
+                    <toma><{tagDocToma}>{docToma}</{tagDocToma}><xNome>{nomeToma}</xNome></toma>
+                    <indDest>0</indDest>
                     <serv>
                       <locPrest><cLocPrestacao>3550308</cLocPrestacao></locPrest>
                       <cServ>

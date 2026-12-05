@@ -92,6 +92,11 @@ public sealed class FakeCobrancaRepository : ICobrancaRepository
             && n.Competencia == competencia
             && n.Status != StatusNfse.Cancelada));
 
+    public Task<bool> ExisteNfseEmitidaDoContratoAsync(Guid imovelId, Guid contratoId, CancellationToken ct = default) =>
+        Task.FromResult(Nfses.Any(n => n.ImovelId == imovelId
+            && n.ContratoId == contratoId
+            && n.Status == StatusNfse.Emitida));
+
     public void AdicionarNfse(NotaFiscalServico nfse) => Nfses.Add(nfse);
     public void AdicionarDocumento(DocumentoFiscal documento) => Documentos.Add(documento);
     public void AdicionarBoleto(Boleto boleto) => Boletos.Add(boleto);

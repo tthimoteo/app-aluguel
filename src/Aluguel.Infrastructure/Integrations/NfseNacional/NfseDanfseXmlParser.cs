@@ -60,12 +60,16 @@ internal static class NfseDanfseXmlParser
 
         var vServ = T(dps?.Element(Ns + "valores")?.Element(Ns + "vServPrest"), "vServ");
         var vLiq = T(inf.Element(Ns + "valores"), "vLiq") ?? vServ;
-        var vTotNf = T(ibsNfse?.Element(Ns + "totCIBS"), "vTotNF") ?? vLiq;
         var vIbs = T(ibsNfse?.Element(Ns + "totCIBS")?.Element(Ns + "gIBS"), "vIBSTot");
         var vCbs = T(ibsNfse?.Element(Ns + "totCIBS")?.Element(Ns + "gCBS"), "vCBS");
+        decimal.TryParse(vLiq, NumberStyles.Number, CultureInfo.InvariantCulture, out var liqDec);
         decimal.TryParse(vIbs, NumberStyles.Number, CultureInfo.InvariantCulture, out var ibsDec);
         decimal.TryParse(vCbs, NumberStyles.Number, CultureInfo.InvariantCulture, out var cbsDec);
-        var totalIbsCbs = (ibsDec + cbsDec).ToString("F2", CultureInfo.InvariantCulture);
+        var totalIbsCbsDec = ibsDec + cbsDec;
+        var totalIbsCbs = totalIbsCbsDec.ToString("F2", CultureInfo.InvariantCulture);
+        // SEFIN grava vTotNF = valor do serviço (sem IBS/CBS). O DANFSe (NT 008) exibe
+        // "Valor Líquido + IBS/CBS" = líquido + tributos IBS/CBS destacados.
+        var vTotNf = (liqDec + totalIbsCbsDec).ToString("F2", CultureInfo.InvariantCulture);
 
         var cst = T(ibsDps?.Element(Ns + "valores")?.Element(Ns + "trib"), "CST") ?? "";
         var cClass = T(ibsDps?.Element(Ns + "valores")?.Element(Ns + "trib"), "cClassTrib") ?? "";

@@ -59,14 +59,34 @@ Resposta JSON: `{ removida, cancelamentoNfse, mensagem }` onde `cancelamentoNfse
 | `IncluirIbsCbs` | `true` (grupo `IBSCBS` com cIndOp/cClassTrib) |
 | `EnviarImPrestador` | Envia `prest/IM` (E0120 se CNC municipal incompleto) |
 | `CodigoNbsPadrao` | cNBS Lucrare residencial = **`110021000`** (comercial = `110022000` via tipo do imóvel) |
+| `CbsResidencial:DescontoTarifaSocial` | Desconto na base (R$) — padrão **600** |
+| `CbsResidencial:AliquotaTarifaSocialPercentual` | CBS (%) com tarifa social — padrão **11,3** |
+| `CbsResidencial:AliquotaIbsTarifaSocialPercentual` | IBS (%) com tarifa social — padrão **0,1** |
+| `CbsResidencial:AliquotaSemTarifaSocialPercentual` | CBS (%) sem tarifa social — padrão **3,65** |
+| `CbsResidencial:AliquotaIbsSemTarifaSocialPercentual` | IBS (%) sem tarifa social — padrão **0,1** |
+
+### CBS residencial (tarifa social)
+
+Na **primeira NFS-e** de locação residencial de um contrato, o operador escolhe na tela Gerar cobrança:
+
+1. **Tarifa social** — desconto configurável na base + CBS/IBS com alíquotas próprias; ou  
+2. **Sem tarifa social** — CBS 3,65% + IBS 0,1% sobre o aluguel (sem desconto; alíquotas configuráveis).
+
+A escolha é **persistida no imóvel** (`opcaoTributariaCbs` + `contratoIdOpcaoTributariaCbs`) e reutilizada nas competências seguintes até o **encerramento/cancelamento** do contrato (quando a opção é limpa). Os percentuais ficam em `Nfse:CbsResidencial` para manutenção quando a legislação mudar. Endpoint de leitura: `GET /api/cobrancas/parametros-cbs-residencial`.
+
+O **valor faturado da cobrança/nota** (e o boleto) inclui `ValorCbs + ValorIbs` além de aluguel/condomínio/IPTU. O `vServ` enviado à SEFIN permanece a base do serviço (sem embutir os tributos no valor do serviço).
 
 Cadastro do cliente (Minha Conta / Admin): `codigoServico` = cTribNac, `codigoIndicadorOperacao` = cIndOp, `classificacaoTributaria` = cClassTrib — cada um com **6 dígitos** (FluentValidation).
+
+### Prestador pessoa física
+
+Na emissão, o prestador PF é identificado por **CPF** e **sem inscrição municipal** (equivalente lógico a `{ "prestador": { "cpf": "...", "inscricaoMunicipal": null } }` no XML da DPS). PJ continua exigindo IM quando `EnviarImPrestador=true`. Erros da SEFIN/API Nacional são devolvidos como `{ "erro": "..." }` e exibidos no diálogo Gerar cobrança.
 
 Em **Development**, o padrão é `ProducaoRestrita`. Em outros ambientes, `Mock` (CI sem mTLS).
 
 ### Layout DPS (produção restrita desde 20/10/2026)
 
-A SEFIN homologa o leiaute da **NT 009**: `finNFSe` fica em `infDPS` (antes de `cLocEmi`), não dentro de `IBSCBS`. CST e `cClassTrib` sobem para `IBSCBS/valores/trib`.
+A SEFIN homologa o leiaute da **NT 009** (release 2 / XSD 24/11/2026): `finNFSe` fica em `infDPS` (antes de `cLocEmi`); `indDest` é obrigatório na raiz de `infDPS` após `toma` e antes de `serv` (0 = destinatário = tomador). CST e `cClassTrib` sobem para `IBSCBS/valores/trib`. Sem `indDest` a SEFIN responde **E1235**.
 
 ### Homologação — rejeições típicas (pipeline ok)
 
@@ -81,6 +101,7 @@ A SEFIN homologa o leiaute da **NT 009**: `finNFSe` fica em `infDPS` (antes de `
 | E0959 | CST ≠ 3 primeiros dígitos de `cClassTrib` | CST `200` com `cClassTrib` `200027` |
 | E0121 / E0128 | `prest/xNome` ou endereço com `tpEmit=1` | Enviar só CNPJ/CPF (+ regTrib); cadastro vem do CNC |
 | E0532 | `tribISSQN` ≠ 4 em serviço `99.XX.XX` | Usar `tribISSQN=4` (não incidência) para `990301` |
+| E1235 | Filho inválido em `infDPS` (ex.: `serv` sem `indDest`) | Incluir `indDest` (0) após `toma` e antes de `serv` |
 
 O adapter autentica (mTLS A1), assina a DPS e fala com a SEFIN; autorização plena depende do CNC, lista de serviços do município e documentos do tomador.
 

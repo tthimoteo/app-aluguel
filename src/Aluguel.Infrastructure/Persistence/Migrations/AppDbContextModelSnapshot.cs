@@ -1112,6 +1112,14 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<decimal?>("AliquotaCbsPercentual")
+                        .HasColumnType("numeric(8,4)")
+                        .HasColumnName("aliquota_cbs_percentual");
+
+                    b.Property<decimal?>("AliquotaIbsPercentual")
+                        .HasColumnType("numeric(8,4)")
+                        .HasColumnName("aliquota_ibs_percentual");
+
                     b.Property<string>("ChaveAcesso")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -1174,6 +1182,11 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("numero");
 
+                    b.Property<string>("OpcaoTributariaCbs")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("opcao_tributaria_cbs");
+
                     b.Property<string>("ProtocoloCancelamento")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
@@ -1210,6 +1223,14 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("valor_aluguel");
 
+                    b.Property<decimal?>("ValorBaseCbs")
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor_base_cbs");
+
+                    b.Property<decimal?>("ValorCbs")
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor_cbs");
+
                     b.Property<decimal>("ValorCondominio")
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("valor_condominio");
@@ -1217,6 +1238,10 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("ValorFaturado")
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("valor_faturado");
+
+                    b.Property<decimal?>("ValorIbs")
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor_ibs");
 
                     b.Property<decimal>("ValorIptu")
                         .HasColumnType("numeric(14,2)")
@@ -1261,6 +1286,10 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(7)")
                         .HasColumnName("competencia_inicial");
 
+                    b.Property<Guid?>("ContratoIdOpcaoTributariaCbs")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contrato_id_opcao_tributaria_cbs");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1292,6 +1321,11 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("numero_matricula");
+
+                    b.Property<string>("OpcaoTributariaCbs")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("opcao_tributaria_cbs");
 
                     b.Property<string>("PropositoLocacao")
                         .HasMaxLength(40)

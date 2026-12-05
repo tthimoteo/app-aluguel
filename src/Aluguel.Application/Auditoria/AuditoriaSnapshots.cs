@@ -25,6 +25,8 @@ public static class AuditoriaSnapshots
         d.DiaVencimentoCobranca,
         d.DespesasCondominiais,
         d.ValorIptu,
+        d.OpcaoTributariaCbs,
+        d.ContratoIdOpcaoTributariaCbs,
         Endereco = d.Endereco,
     };
 
@@ -37,6 +39,8 @@ public static class AuditoriaSnapshots
         d.DiaVencimentoCobranca,
         d.DespesasCondominiais,
         d.ValorIptu,
+        d.OpcaoTributariaCbs,
+        d.ContratoIdOpcaoTributariaCbs,
     };
 
     public static object DeCobrancaImovelEntidade(Imovel i) => new

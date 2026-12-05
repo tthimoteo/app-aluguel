@@ -26,6 +26,12 @@ public class NotaFiscalServicoConfiguration : IEntityTypeConfiguration<NotaFisca
         b.Property(x => x.Multa).HasColumnType("numeric(14,2)");
         b.Property(x => x.Juros).HasColumnType("numeric(14,2)");
         b.Property(x => x.ValorFaturado).HasColumnType("numeric(14,2)");
+        b.Property(x => x.OpcaoTributariaCbs).HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.ValorBaseCbs).HasColumnType("numeric(14,2)");
+        b.Property(x => x.AliquotaCbsPercentual).HasColumnType("numeric(8,4)");
+        b.Property(x => x.AliquotaIbsPercentual).HasColumnType("numeric(8,4)");
+        b.Property(x => x.ValorCbs).HasColumnType("numeric(14,2)");
+        b.Property(x => x.ValorIbs).HasColumnType("numeric(14,2)");
         b.Property(x => x.ProtocoloCancelamento).HasMaxLength(60);
 
         b.HasOne<Cliente>().WithMany().HasForeignKey(x => x.ClienteId).OnDelete(DeleteBehavior.Restrict);

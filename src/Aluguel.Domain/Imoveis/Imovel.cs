@@ -1,4 +1,5 @@
 using Aluguel.Domain.Common;
+using Aluguel.Domain.Fiscal;
 using Aluguel.Domain.ValueObjects;
 
 namespace Aluguel.Domain.Imoveis;
@@ -22,6 +23,14 @@ public class Imovel : AggregateRoot, ITenantOwned, IAuditable, ISoftDeletable
     public decimal? DespesasCondominiais { get; private set; }
     /// <summary>Valor monetário do IPTU (distinto do número/cadastro municipal).</summary>
     public decimal? ValorIptu { get; private set; }
+
+    /// <summary>
+    /// Opção de CBS residencial escolhida na 1ª NFS-e; válida enquanto o contrato vinculado estiver vigente.
+    /// </summary>
+    public OpcaoTributariaCbsResidencial? OpcaoTributariaCbs { get; private set; }
+
+    /// <summary>Contrato que fixou <see cref="OpcaoTributariaCbs"/>.</summary>
+    public Guid? ContratoIdOpcaoTributariaCbs { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; private set; } = DateTimeOffset.UtcNow;
@@ -84,6 +93,31 @@ public class Imovel : AggregateRoot, ITenantOwned, IAuditable, ISoftDeletable
         DiaVencimentoCobranca = diaVencimentoCobranca;
         DespesasCondominiais = despesasCondominiais;
         ValorIptu = valorIptu;
+        Touch();
+    }
+
+    /// <summary>
+    /// Fixa a opção de CBS residencial para o contrato informado (1ª emissão / vigência do contrato).
+    /// </summary>
+    public void DefinirOpcaoTributariaCbs(OpcaoTributariaCbsResidencial opcao, Guid contratoId)
+    {
+        if (contratoId == Guid.Empty)
+            throw new ArgumentException("Contrato inválido.", nameof(contratoId));
+        if (!Enum.IsDefined(opcao))
+            throw new ArgumentOutOfRangeException(nameof(opcao));
+
+        OpcaoTributariaCbs = opcao;
+        ContratoIdOpcaoTributariaCbs = contratoId;
+        Touch();
+    }
+
+    /// <summary>Limpa a opção de CBS (ex.: contrato encerrado/cancelado).</summary>
+    public void LimparOpcaoTributariaCbs()
+    {
+        if (OpcaoTributariaCbs is null && ContratoIdOpcaoTributariaCbs is null)
+            return;
+        OpcaoTributariaCbs = null;
+        ContratoIdOpcaoTributariaCbs = null;
         Touch();
     }
 

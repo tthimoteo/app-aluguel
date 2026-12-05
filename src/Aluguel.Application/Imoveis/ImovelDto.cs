@@ -17,6 +17,8 @@ public sealed record ImovelDto(
     int? DiaVencimentoCobranca,
     decimal? DespesasCondominiais,
     decimal? ValorIptu,
+    string? OpcaoTributariaCbs,
+    Guid? ContratoIdOpcaoTributariaCbs,
     EnderecoDto Endereco,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);
