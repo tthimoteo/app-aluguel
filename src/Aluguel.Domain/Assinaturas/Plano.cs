@@ -10,8 +10,6 @@ public static class PlanoCodigo
     public const string Intermediario = "INTERMEDIARIO";
     public const string Avancado = "AVANCADO";
     public const string Pro = "PRO";
-    /// <summary>Plano alocado somente pelo Administrador, com limites definidos por cliente.</summary>
-    public const string Personalizado = "PERSONALIZADO";
 }
 
 /// <summary>Plano de assinatura do SaaS. Limites nulos significam "ilimitado/sob consulta" (Pro).</summary>

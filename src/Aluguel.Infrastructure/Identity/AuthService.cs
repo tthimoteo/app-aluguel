@@ -127,8 +127,8 @@ public class AuthService(
                 string.IsNullOrWhiteSpace(x.Nome) ? x.RazaoSocial ?? "" : x.Nome!,
                 x.Perfil.ToString(),
                 x.Status.ToString(),
-                LimitesEfetivosDoPlano.EhPersonalizado(x.PlanoCodigo)
-                    ? (x.OverridePermiteNfse ?? false)
+                LimitesEfetivosDoPlano.EhPro(x.PlanoCodigo)
+                    ? (x.OverridePermiteNfse ?? x.CatalogoPermiteNfse)
                     : x.CatalogoPermiteNfse))
             .ToList();
     }

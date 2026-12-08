@@ -34,7 +34,7 @@ import type {
   ProvedorBoleto,
 } from "@/lib/api/types";
 import { formatarCpfCnpj, formatarData, mascaraTelefone } from "@/lib/format";
-import { beneficiosDoPlano, ehPlanoPersonalizado, precoRotulo, tipoMudancaPlano } from "@/lib/planos";
+import { beneficiosDoPlano, ehPlanoPro, precoRotulo, tipoMudancaPlano } from "@/lib/planos";
 import { cn } from "@/lib/utils";
 
 const REGIMES = [
@@ -112,8 +112,8 @@ export function FormularioMinhaConta({
   const [pending, setPending] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [planoModal, setPlanoModal] = useState<Plano | null>(null);
-  const [maxImoveisPersonalizado, setMaxImoveisPersonalizado] = useState("5");
-  const [permiteNfsePersonalizado, setPermiteNfsePersonalizado] = useState(false);
+  const [maxImoveisPro, setMaxImoveisPro] = useState("5");
+  const [permiteNfsePro, setPermiteNfsePro] = useState(false);
   const [aplicandoPlano, setAplicandoPlano] = useState(false);
   const [contratandoPix, setContratandoPix] = useState(false);
   const [assinatura, setAssinatura] = useState<AssinaturaAtual | null>(assinaturaInicial);
@@ -146,9 +146,9 @@ export function FormularioMinhaConta({
     () => planos.find((p) => p.id === cliente.planoId) ?? null,
     [planos, cliente.planoId],
   );
-  const vigentePersonalizado = ehPlanoPersonalizado(planoVigente);
-  const mostraNfse = vigentePersonalizado
-    ? Boolean(cliente.planoPermiteNfse)
+  const vigentePro = ehPlanoPro(planoVigente);
+  const mostraNfse = vigentePro
+    ? Boolean(cliente.planoPermiteNfse ?? planoVigente?.permiteNfse)
     : Boolean(planoVigente?.permiteNfse);
   /** Boleto só em Avançado/Pro (`permiteBoleto`); NFS-e pode existir sem boleto. */
   const mostraBoleto = Boolean(planoVigente?.permiteBoleto);
@@ -238,21 +238,21 @@ export function FormularioMinhaConta({
   }
 
   function onCliquePlano(plano: Plano) {
-    if (plano.id === cliente.planoId && !ehPlanoPersonalizado(plano)) return;
-    if (ehPlanoPersonalizado(plano)) {
-      setMaxImoveisPersonalizado(String(cliente.planoMaxImoveis ?? 5));
-      setPermiteNfsePersonalizado(Boolean(cliente.planoPermiteNfse));
+    if (plano.id === cliente.planoId && !ehPlanoPro(plano)) return;
+    if (ehPlanoPro(plano)) {
+      setMaxImoveisPro(String(cliente.planoMaxImoveis ?? 5));
+      setPermiteNfsePro(cliente.planoPermiteNfse ?? Boolean(plano.permiteNfse));
     }
     setPlanoModal(plano);
   }
 
   async function onAplicarPlano(plano: Plano) {
-    const personalizado = ehPlanoPersonalizado(plano);
+    const planoPro = ehPlanoPro(plano);
     let max: number | null = null;
-    if (personalizado) {
-      max = Number.parseInt(maxImoveisPersonalizado, 10);
+    if (planoPro) {
+      max = Number.parseInt(maxImoveisPro, 10);
       if (!Number.isFinite(max) || max < 1) {
-        toast.error("Informe a quantidade máxima de imóveis (mínimo 1) para o plano Personalizado.");
+        toast.error("Informe a quantidade máxima de imóveis (mínimo 1) para o plano Pro.");
         return;
       }
     }
@@ -261,8 +261,8 @@ export function FormularioMinhaConta({
     try {
       const atualizado = await bff.atualizarCliente(cliente.id, {
         planoId: plano.id,
-        planoMaxImoveis: personalizado ? max : null,
-        planoPermiteNfse: personalizado ? permiteNfsePersonalizado : null,
+        planoMaxImoveis: planoPro ? max : null,
+        planoPermiteNfse: planoPro ? permiteNfsePro : null,
         nome: cliente.nome,
         dataNascimento: cliente.dataNascimento,
         razaoSocial: cliente.razaoSocial,
@@ -596,9 +596,9 @@ export function FormularioMinhaConta({
                     </div>
                     <p className="mt-1 text-sm font-medium text-primary">{precoRotulo(p)}</p>
                     <p className="mt-2 text-xs text-muted-foreground">
-                      {ehPlanoPersonalizado(p) && vigente
-                        ? `Até ${cliente.planoMaxImoveis ?? "—"} imóveis · ${cliente.planoPermiteNfse ? "NFS-e" : "sem NFS-e"}`
-                        : ehPlanoPersonalizado(p)
+                      {ehPlanoPro(p) && vigente
+                        ? `Até ${cliente.planoMaxImoveis ?? "∞"} imóveis · ${(cliente.planoPermiteNfse ?? p.permiteNfse) ? "NFS-e" : "sem NFS-e"}`
+                        : ehPlanoPro(p)
                           ? "Limites definidos pelo Administrador"
                           : `Até ${p.maxImoveis ?? "∞"} imóveis · ${p.maxUsuarios ?? "∞"} usuários${p.permiteNfse ? " · NFS-e" : ""}${p.permiteBoleto ? " · Boleto" : ""}`}
                     </p>
@@ -794,24 +794,24 @@ export function FormularioMinhaConta({
                     <li key={item}>{item}</li>
                   ))}
                 </ul>
-                {ehAdmin && ehPlanoPersonalizado(planoModal) ? (
+                {ehAdmin && ehPlanoPro(planoModal) ? (
                   <div className="mt-4 space-y-3 rounded-[4px] border border-border bg-muted/30 p-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor="maxImoveisPersonalizado">Máximo de imóveis</Label>
+                      <Label htmlFor="maxImoveisPro">Máximo de imóveis</Label>
                       <Input
-                        id="maxImoveisPersonalizado"
+                        id="maxImoveisPro"
                         type="number"
                         min={1}
-                        value={maxImoveisPersonalizado}
-                        onChange={(e) => setMaxImoveisPersonalizado(e.target.value)}
+                        value={maxImoveisPro}
+                        onChange={(e) => setMaxImoveisPro(e.target.value)}
                         className="h-10 rounded-[4px]"
                       />
                     </div>
                     <label className="flex items-center gap-2 text-sm">
                       <input
                         type="checkbox"
-                        checked={permiteNfsePersonalizado}
-                        onChange={(e) => setPermiteNfsePersonalizado(e.target.checked)}
+                        checked={permiteNfsePro}
+                        onChange={(e) => setPermiteNfsePro(e.target.checked)}
                         className="size-4 rounded border-border accent-primary"
                       />
                       Permitir emissão de NFS-e
@@ -848,7 +848,7 @@ export function FormularioMinhaConta({
                   >
                     {aplicandoPlano ? "Aplicando…" : "Aplicar plano"}
                   </Button>
-                ) : ehPlanoPersonalizado(planoModal) ? null : (
+                ) : ehPlanoPro(planoModal) ? null : (
                   <Button
                     type="button"
                     className="h-9 rounded-[4px]"

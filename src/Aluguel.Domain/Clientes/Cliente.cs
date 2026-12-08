@@ -9,9 +9,9 @@ public class Cliente : AggregateRoot, ITenantOwned, IAuditable, ISoftDeletable
     public Guid TenantId { get; private set; }
     public TipoPessoa TipoPessoa { get; private set; }
     public Guid? PlanoId { get; private set; }
-    /// <summary>Override do máximo de imóveis quando o plano é Personalizado (admin).</summary>
+    /// <summary>Override do máximo de imóveis quando o plano é Pro (admin).</summary>
     public int? PlanoMaxImoveis { get; private set; }
-    /// <summary>Override de emissão NFS-e quando o plano é Personalizado (admin).</summary>
+    /// <summary>Override de emissão NFS-e quando o plano é Pro (admin).</summary>
     public bool? PlanoPermiteNfse { get; private set; }
     public StatusCliente Status { get; private set; } = StatusCliente.Ativo;
 
@@ -99,13 +99,13 @@ public class Cliente : AggregateRoot, ITenantOwned, IAuditable, ISoftDeletable
     }
 
     /// <summary>
-    /// Aloca o plano Personalizado com limites definidos pelo Administrador.
+    /// Aloca o plano Pro com limites definidos pelo Administrador (máx. imóveis e NFS-e).
     /// </summary>
-    public void DefinirPlanoPersonalizado(Guid planoId, int maxImoveis, bool permiteNfse)
+    public void DefinirPlanoPro(Guid planoId, int maxImoveis, bool permiteNfse)
     {
         if (maxImoveis < 1)
             throw new ArgumentOutOfRangeException(nameof(maxImoveis),
-                "Informe no mínimo 1 imóvel para o plano Personalizado.");
+                "Informe no mínimo 1 imóvel para o plano Pro.");
 
         PlanoId = planoId;
         PlanoMaxImoveis = maxImoveis;
@@ -113,12 +113,12 @@ public class Cliente : AggregateRoot, ITenantOwned, IAuditable, ISoftDeletable
         Touch();
     }
 
-    /// <summary>Atualiza limites do Personalizado sem trocar o plano.</summary>
-    public void AtualizarLimitesPersonalizado(int maxImoveis, bool permiteNfse)
+    /// <summary>Atualiza limites do Pro sem trocar o plano.</summary>
+    public void AtualizarLimitesPro(int maxImoveis, bool permiteNfse)
     {
         if (maxImoveis < 1)
             throw new ArgumentOutOfRangeException(nameof(maxImoveis),
-                "Informe no mínimo 1 imóvel para o plano Personalizado.");
+                "Informe no mínimo 1 imóvel para o plano Pro.");
 
         PlanoMaxImoveis = maxImoveis;
         PlanoPermiteNfse = permiteNfse;

@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { bff, BffError, type NovoClienteInput } from "@/lib/api/browser";
 import type { Plano } from "@/lib/api/types";
 import { mascaraCpfCnpj, mascaraTelefone } from "@/lib/format";
-import { ehPlanoPersonalizado, precoRotulo } from "@/lib/planos";
+import { ehPlanoPro, precoRotulo } from "@/lib/planos";
 import { cn } from "@/lib/utils";
 
 const REGIMES = [
@@ -49,7 +49,7 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
   const [tipoPessoa, setTipoPessoa] = useState<"PF" | "PJ">("PF");
   const [planoId, setPlanoId] = useState(planos[0]?.id ?? "");
   const [maxImoveis, setMaxImoveis] = useState("5");
-  const [permiteNfse, setPermiteNfse] = useState(false);
+  const [permiteNfse, setPermiteNfse] = useState(true);
   const [nome, setNome] = useState("");
   const [cpf, setCpf] = useState("");
   const [razaoSocial, setRazaoSocial] = useState("");
@@ -72,8 +72,8 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
     () => planos.find((p) => p.id === planoId) ?? null,
     [planos, planoId],
   );
-  const personalizado = ehPlanoPersonalizado(planoSelecionado);
-  const mostraNfse = personalizado ? permiteNfse : Boolean(planoSelecionado?.permiteNfse);
+  const planoPro = ehPlanoPro(planoSelecionado);
+  const mostraNfse = planoPro ? permiteNfse : Boolean(planoSelecionado?.permiteNfse);
 
   async function onSubmit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -83,10 +83,10 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
       setErro("Selecione um plano para o cliente.");
       return;
     }
-    if (personalizado) {
+    if (planoPro) {
       const max = Number.parseInt(maxImoveis, 10);
       if (!Number.isFinite(max) || max < 1) {
-        setErro("Informe a quantidade máxima de imóveis (mínimo 1) para o plano Personalizado.");
+        setErro("Informe a quantidade máxima de imóveis (mínimo 1) para o plano Pro.");
         return;
       }
     }
@@ -116,8 +116,8 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
     const dados: NovoClienteInput = {
       tipoPessoa,
       planoId,
-      planoMaxImoveis: personalizado ? Number.parseInt(maxImoveis, 10) : null,
-      planoPermiteNfse: personalizado ? permiteNfse : null,
+      planoMaxImoveis: planoPro ? Number.parseInt(maxImoveis, 10) : null,
+      planoPermiteNfse: planoPro ? permiteNfse : null,
       telefone: telefone.replace(/\D/g, "") || null,
       email: email.trim() || null,
       endereco: enderecoParaApi(endereco),
@@ -201,7 +201,7 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
         </Campo>
       </section>
 
-      {personalizado ? (
+      {planoPro ? (
         <section className="grid gap-4 rounded-[4px] border border-border bg-muted/30 p-4 sm:grid-cols-2">
           <Campo rotulo="Máximo de imóveis" htmlFor="maxImoveis">
             <Input

@@ -93,12 +93,12 @@ public sealed class CriarClienteCommandHandler(
         if (!plano.Ativo)
             throw new InvalidOperationException("Plano inativo não pode ser alocado.");
 
-        if (LimitesEfetivosDoPlano.EhPersonalizado(plano))
+        if (LimitesEfetivosDoPlano.EhPro(plano))
         {
             if (maxImoveis is null)
                 throw new InvalidOperationException(
-                    "Informe a quantidade máxima de imóveis para o plano Personalizado.");
-            cliente.DefinirPlanoPersonalizado(plano.Id, maxImoveis.Value, permiteNfse ?? false);
+                    "Informe a quantidade máxima de imóveis para o plano Pro.");
+            cliente.DefinirPlanoPro(plano.Id, maxImoveis.Value, permiteNfse ?? plano.PermiteNfse);
             return;
         }
 

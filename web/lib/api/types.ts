@@ -116,7 +116,7 @@ export type Plano = {
   permiteBoleto: boolean;
   trialDias: number;
   valorMensal: number | null;
-  /** Plano Personalizado — só Administrador aloca. */
+  /** Reservado (compat). Plano Pro usa overrides no cliente. */
   somenteAdministrador?: boolean;
 };
 
@@ -230,9 +230,9 @@ export type Cliente = {
   tipoPessoa: string;
   tenantId: string;
   planoId: string | null;
-  /** Override do plano Personalizado. */
+  /** Override do plano Pro. */
   planoMaxImoveis?: number | null;
-  /** Override do plano Personalizado. */
+  /** Override do plano Pro. */
   planoPermiteNfse?: boolean | null;
   status: string;
   nomeExibicao: string;

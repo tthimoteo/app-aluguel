@@ -6,30 +6,30 @@ namespace Aluguel.Domain.UnitTests;
 
 public class LimitesEfetivosDoPlanoTests
 {
-    private static Plano Personalizado() =>
-        new(Guid.NewGuid(), PlanoCodigo.Personalizado, "Personalizado", null, null, false, 0, null);
+    private static Plano Pro() =>
+        new(Guid.NewGuid(), PlanoCodigo.Pro, "Pro", null, null, true, 0, null, permiteBoleto: true);
 
     private static Plano Basico() =>
         new(Guid.NewGuid(), PlanoCodigo.Basico, "Básico", 3, 1, true, 0, 49.99m);
 
     [Fact]
-    public void Personalizado_usa_override_de_imoveis_e_nfse()
+    public void Pro_usa_override_de_imoveis_e_nfse()
     {
-        var p = Personalizado();
+        var p = Pro();
         LimitesEfetivosDoPlano.MaxImoveis(p, 8).Should().Be(8);
-        LimitesEfetivosDoPlano.PermiteNfse(p, true).Should().BeTrue();
+        LimitesEfetivosDoPlano.PermiteNfse(p, false).Should().BeFalse();
         LimitesEfetivosDoPlano.PermiteMaisImoveis(p, 8, 7).Should().BeTrue();
         LimitesEfetivosDoPlano.PermiteMaisImoveis(p, 8, 8).Should().BeFalse();
         LimitesEfetivosDoPlano.PermiteModuloCobranca(p, true).Should().BeTrue();
     }
 
     [Fact]
-    public void Personalizado_sem_override_bloqueia_imoveis_e_nfse()
+    public void Pro_sem_override_usa_catalogo()
     {
-        var p = Personalizado();
-        LimitesEfetivosDoPlano.MaxImoveis(p, null).Should().Be(0);
-        LimitesEfetivosDoPlano.PermiteNfse(p, null).Should().BeFalse();
-        LimitesEfetivosDoPlano.PermiteMaisImoveis(p, null, 0).Should().BeFalse();
+        var p = Pro();
+        LimitesEfetivosDoPlano.MaxImoveis(p, null).Should().BeNull();
+        LimitesEfetivosDoPlano.PermiteNfse(p, null).Should().BeTrue();
+        LimitesEfetivosDoPlano.PermiteMaisImoveis(p, null, 100).Should().BeTrue();
     }
 
     [Fact]

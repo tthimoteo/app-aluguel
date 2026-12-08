@@ -20,7 +20,7 @@ export default async function NovoClientePage() {
       </p>
       <PageHeader
         titulo="Novo cliente"
-        descricao="Cadastro manual pelo Administrador, com alocação imediata de plano (incluindo Personalizado)."
+        descricao="Cadastro manual pelo Administrador, com alocação imediata de plano (incluindo limites do Pro)."
       />
       <FormularioNovoCliente planos={planos} />
     </div>

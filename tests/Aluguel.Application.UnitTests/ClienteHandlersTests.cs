@@ -90,22 +90,22 @@ public class ClienteHandlersTests
     }
 
     [Fact]
-    public async Task Criar_com_plano_personalizado_define_limites()
+    public async Task Criar_com_plano_pro_define_limites()
     {
         var repo = new FakeClienteRepository();
-        var personalizado = new Plano(
-            Guid.Parse("11111111-1111-1111-1111-111111111106"),
-            PlanoCodigo.Personalizado, "Personalizado", null, null, false, 0, null);
+        var pro = new Plano(
+            Guid.Parse("11111111-1111-1111-1111-111111111105"),
+            PlanoCodigo.Pro, "Pro", null, null, true, 0, null, permiteBoleto: true);
         var planos = new FakePlanoRepository();
-        planos.Itens.Add(personalizado);
+        planos.Itens.Add(pro);
         var handler = HandlerCriar(repo, new FakeCurrentTenant(Tenant), planos: planos);
 
         var dto = await handler.Handle(new CriarClienteCommand(
-            TipoPessoa.PF, personalizado.Id, 7, true, "João", "39053344705", null,
+            TipoPessoa.PF, pro.Id, 7, true, "João", "39053344705", null,
             null, null, null, null, "6821801", "990301", "020201", "200027", "SimplesNacional",
             null, null, null), default);
 
-        dto.PlanoId.Should().Be(personalizado.Id);
+        dto.PlanoId.Should().Be(pro.Id);
         dto.PlanoMaxImoveis.Should().Be(7);
         dto.PlanoPermiteNfse.Should().BeTrue();
         dto.CnaePrincipal.Should().Be("6821801");
@@ -229,22 +229,22 @@ public class ClienteHandlersTests
     }
 
     [Fact]
-    public async Task Atualizar_plano_personalizado_define_limites()
+    public async Task Atualizar_plano_pro_define_limites()
     {
         var repo = new FakeClienteRepository();
-        var personalizado = new Plano(Guid.NewGuid(), PlanoCodigo.Personalizado, "Personalizado", null, null, false, 0, null);
+        var pro = new Plano(Guid.NewGuid(), PlanoCodigo.Pro, "Pro", null, null, true, 0, null, permiteBoleto: true);
         var cliente = Cliente.CriarPessoaFisica(Tenant, null, "Locador", "39053344705", null, null, null, null);
         repo.Adicionar(cliente);
         var planos = new FakePlanoRepository();
-        planos.Itens.Add(personalizado);
+        planos.Itens.Add(pro);
         var admin = new FakeCurrentUser(Guid.NewGuid(), null, ehAdministrador: true);
         var handler = HandlerAtualizar(repo, admin, planos);
 
         var dto = await handler.Handle(
-            CmdAtualizar(cliente.Id, personalizado.Id, planoMaxImoveis: 4, planoPermiteNfse: true, nome: "Locador"),
+            CmdAtualizar(cliente.Id, pro.Id, planoMaxImoveis: 4, planoPermiteNfse: true, nome: "Locador"),
             default);
 
-        dto!.PlanoId.Should().Be(personalizado.Id);
+        dto!.PlanoId.Should().Be(pro.Id);
         dto.PlanoMaxImoveis.Should().Be(4);
         dto.PlanoPermiteNfse.Should().BeTrue();
     }

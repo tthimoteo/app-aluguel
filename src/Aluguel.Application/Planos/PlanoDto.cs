@@ -10,5 +10,5 @@ public sealed record PlanoDto(
     bool PermiteBoleto,
     int TrialDias,
     decimal? ValorMensal,
-    /// <summary>True para o plano Personalizado — só o Administrador aloca.</summary>
+    /// <summary>Reservado por compatibilidade da API (sempre false).</summary>
     bool SomenteAdministrador);
