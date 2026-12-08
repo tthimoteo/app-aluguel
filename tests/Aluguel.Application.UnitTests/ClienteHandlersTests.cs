@@ -52,7 +52,7 @@ public class ClienteHandlersTests
         var handler = HandlerCriar(repo, new FakeCurrentTenant(Tenant));
 
         var cmd = new CriarClienteCommand(TipoPessoa.PF, null, null, null, "João", "390.533.447-05", null,
-            null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, null, null,
             new EnderecoInput("Rua A", "10", null, "Centro", "SP", "sp", "01001000"));
 
         var dto = await handler.Handle(cmd, default);
@@ -70,7 +70,7 @@ public class ClienteHandlersTests
     {
         var handler = HandlerCriar(new FakeClienteRepository(), new FakeCurrentTenant(null));
         var cmd = new CriarClienteCommand(TipoPessoa.PF, null, null, null, "João", "39053344705", null,
-            null, null, null, null, null, null, null, null);
+            null, null, null, null, null, null, null, null, null, null, null, null);
 
         var act = () => handler.Handle(cmd, default);
         await act.Should().ThrowAsync<InvalidOperationException>();
@@ -82,7 +82,7 @@ public class ClienteHandlersTests
         var gestor = new FakeCurrentUser(Guid.NewGuid(), Guid.NewGuid(), ehAdministrador: false);
         var handler = HandlerCriar(new FakeClienteRepository(), new FakeCurrentTenant(Tenant), gestor);
         var cmd = new CriarClienteCommand(TipoPessoa.PF, null, null, null, "João", "39053344705", null,
-            null, null, null, null, null, null, null, null);
+            null, null, null, null, null, null, null, null, null, null, null, null);
 
         var act = () => handler.Handle(cmd, default);
         await act.Should().ThrowAsync<InvalidOperationException>()
@@ -102,11 +102,17 @@ public class ClienteHandlersTests
 
         var dto = await handler.Handle(new CriarClienteCommand(
             TipoPessoa.PF, personalizado.Id, 7, true, "João", "39053344705", null,
-            null, null, null, null, null, null, null, null), default);
+            null, null, null, null, "6821801", "990301", "020201", "200027", "SimplesNacional",
+            null, null, null), default);
 
         dto.PlanoId.Should().Be(personalizado.Id);
         dto.PlanoMaxImoveis.Should().Be(7);
         dto.PlanoPermiteNfse.Should().BeTrue();
+        dto.CnaePrincipal.Should().Be("6821801");
+        dto.CodigoServico.Should().Be("990301");
+        dto.CodigoIndicadorOperacao.Should().Be("020201");
+        dto.ClassificacaoTributaria.Should().Be("200027");
+        dto.RegimeTributario.Should().Be("SimplesNacional");
     }
 
     [Fact]

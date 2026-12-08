@@ -12,10 +12,10 @@ public class CriarClienteValidatorTests
         new(repo ?? new FakeClienteRepository());
 
     private static CriarClienteCommand PessoaFisica(string? cpf = "390.533.447-05", string? nome = "João") =>
-        new(TipoPessoa.PF, null, null, null, nome, cpf, null, null, null, null, null, null, "11999998888", "joao@x.com", null);
+        new(TipoPessoa.PF, null, null, null, nome, cpf, null, null, null, null, null, null, null, null, null, null, "11999998888", "joao@x.com", null);
 
     private static CriarClienteCommand PessoaJuridica(string? cnpj = "11.222.333/0001-81", string? razao = "ACME LTDA") =>
-        new(TipoPessoa.PJ, null, null, null, null, null, null, razao, "ACME", cnpj, null, null, null, null, null);
+        new(TipoPessoa.PJ, null, null, null, null, null, null, razao, "ACME", cnpj, null, null, null, null, null, null, null, null, null);
 
     [Fact]
     public async Task PF_valida_passa()

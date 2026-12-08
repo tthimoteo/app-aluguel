@@ -25,6 +25,10 @@ public sealed record CriarClienteRequest(
     string? Cnpj,
     string? InscricaoMunicipal,
     string? CnaePrincipal,
+    string? CodigoServico,
+    string? CodigoIndicadorOperacao,
+    string? ClassificacaoTributaria,
+    string? RegimeTributario,
     string? Telefone,
     string? Email,
     EnderecoInput? Endereco);
@@ -80,6 +84,7 @@ public static class ClienteEndpoints
                     req.TipoPessoa, req.PlanoId, req.PlanoMaxImoveis, req.PlanoPermiteNfse,
                     req.Nome, req.Cpf, req.DataNascimento,
                     req.RazaoSocial, req.NomeFantasia, req.Cnpj, req.InscricaoMunicipal, req.CnaePrincipal,
+                    req.CodigoServico, req.CodigoIndicadorOperacao, req.ClassificacaoTributaria, req.RegimeTributario,
                     req.Telefone, req.Email, req.Endereco), ct);
                 return Results.Created($"/api/clientes/{dto.Id}", dto);
             }

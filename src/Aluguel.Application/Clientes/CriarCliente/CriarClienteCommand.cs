@@ -21,6 +21,10 @@ public sealed record CriarClienteCommand(
     string? Cnpj,
     string? InscricaoMunicipal,
     string? CnaePrincipal,
+    string? CodigoServico,
+    string? CodigoIndicadorOperacao,
+    string? ClassificacaoTributaria,
+    string? RegimeTributario,
     string? Telefone,
     string? Email,
     EnderecoInput? Endereco) : IRequest<ClienteDto>;
@@ -53,6 +57,20 @@ public sealed class CriarClienteCommandHandler(
 
         if (request.PlanoId is { } planoId)
             await AplicarPlanoAsync(cliente, planoId, request.PlanoMaxImoveis, request.PlanoPermiteNfse, cancellationToken);
+
+        RegimeTributario? regime = null;
+        if (!string.IsNullOrWhiteSpace(request.RegimeTributario)
+            && Enum.TryParse<RegimeTributario>(request.RegimeTributario, ignoreCase: true, out var r))
+        {
+            regime = r;
+        }
+
+        cliente.DefinirDadosFiscaisNfse(
+            request.CnaePrincipal,
+            request.CodigoServico,
+            regime,
+            request.CodigoIndicadorOperacao,
+            request.ClassificacaoTributaria);
 
         repositorio.Adicionar(cliente);
         await repositorio.SalvarAlteracoesAsync(cancellationToken);

@@ -20,6 +20,28 @@ import { mascaraCpfCnpj, mascaraTelefone } from "@/lib/format";
 import { ehPlanoPersonalizado, precoRotulo } from "@/lib/planos";
 import { cn } from "@/lib/utils";
 
+const REGIMES = [
+  { valor: "SimplesNacional", rotulo: "Simples Nacional" },
+  { valor: "LucroPresumido", rotulo: "Lucro Presumido" },
+  { valor: "LucroReal", rotulo: "Lucro Real" },
+  { valor: "Mei", rotulo: "MEI" },
+] as const;
+
+const NFSE_PADRAO = {
+  cTribNac: "990301",
+  cIndOp: "020201",
+  cClassTrib: "200027",
+} as const;
+
+function validarCodigoNfse6(valor: string, rotulo: string, padrao: string): string | null {
+  const digitos = valor.replace(/\D/g, "");
+  if (!digitos) return null;
+  if (digitos.length !== 6) {
+    return `${rotulo} deve ter 6 dígitos (padrão recomendado: ${padrao}).`;
+  }
+  return null;
+}
+
 export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -33,15 +55,25 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
   const [razaoSocial, setRazaoSocial] = useState("");
   const [nomeFantasia, setNomeFantasia] = useState("");
   const [cnpj, setCnpj] = useState("");
+  const [inscricaoMunicipal, setInscricaoMunicipal] = useState("");
   const [email, setEmail] = useState("");
   const [telefone, setTelefone] = useState("");
   const [endereco, setEndereco] = useState<EnderecoFormulario>(enderecoVazio());
+
+  const [cnaePrincipal, setCnaePrincipal] = useState("");
+  const [codigoServico, setCodigoServico] = useState<string>(NFSE_PADRAO.cTribNac);
+  const [codigoIndicadorOperacao, setCodigoIndicadorOperacao] = useState<string>(NFSE_PADRAO.cIndOp);
+  const [classificacaoTributaria, setClassificacaoTributaria] = useState<string>(NFSE_PADRAO.cClassTrib);
+  const [regimeTributario, setRegimeTributario] = useState("");
+  const [arquivoCert, setArquivoCert] = useState<File | null>(null);
+  const [senhaCert, setSenhaCert] = useState("");
 
   const planoSelecionado = useMemo(
     () => planos.find((p) => p.id === planoId) ?? null,
     [planos, planoId],
   );
   const personalizado = ehPlanoPersonalizado(planoSelecionado);
+  const mostraNfse = personalizado ? permiteNfse : Boolean(planoSelecionado?.permiteNfse);
 
   async function onSubmit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -59,6 +91,28 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
       }
     }
 
+    if (mostraNfse) {
+      const erroFiscal =
+        validarCodigoNfse6(codigoServico, "cTribNac", NFSE_PADRAO.cTribNac) ??
+        validarCodigoNfse6(codigoIndicadorOperacao, "cIndOp", NFSE_PADRAO.cIndOp) ??
+        validarCodigoNfse6(classificacaoTributaria, "cClassTrib", NFSE_PADRAO.cClassTrib);
+      if (erroFiscal) {
+        setErro(erroFiscal);
+        toast.error(erroFiscal);
+        return;
+      }
+      if (arquivoCert && !senhaCert.trim()) {
+        setErro("Informe a senha do certificado A1.");
+        toast.error("Informe a senha do certificado A1.");
+        return;
+      }
+      if (!arquivoCert && senhaCert.trim()) {
+        setErro("Selecione o arquivo PFX/P12 do certificado A1.");
+        toast.error("Selecione o arquivo PFX/P12 do certificado A1.");
+        return;
+      }
+    }
+
     const dados: NovoClienteInput = {
       tipoPessoa,
       planoId,
@@ -67,6 +121,11 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
       telefone: telefone.replace(/\D/g, "") || null,
       email: email.trim() || null,
       endereco: enderecoParaApi(endereco),
+      cnaePrincipal: mostraNfse ? cnaePrincipal.trim() || null : null,
+      codigoServico: mostraNfse ? codigoServico.replace(/\D/g, "") || null : null,
+      codigoIndicadorOperacao: mostraNfse ? codigoIndicadorOperacao.replace(/\D/g, "") || null : null,
+      classificacaoTributaria: mostraNfse ? classificacaoTributaria.replace(/\D/g, "") || null : null,
+      regimeTributario: mostraNfse ? regimeTributario.trim() || null : null,
     };
 
     if (tipoPessoa === "PF") {
@@ -76,12 +135,27 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
       dados.razaoSocial = razaoSocial.trim() || null;
       dados.nomeFantasia = nomeFantasia.trim() || null;
       dados.cnpj = cnpj.replace(/\D/g, "") || null;
+      dados.inscricaoMunicipal = inscricaoMunicipal.trim() || null;
     }
 
     setPending(true);
     try {
       const criado = await bff.criarCliente(dados);
-      toast.success("Cliente cadastrado.");
+      if (mostraNfse && arquivoCert && senhaCert.trim()) {
+        try {
+          await bff.enviarCertificado(criado.id, arquivoCert, senhaCert);
+          toast.success("Cliente cadastrado e certificado A1 enviado.");
+        } catch (e) {
+          toast.success("Cliente cadastrado.");
+          toast.error(
+            e instanceof BffError
+              ? `Certificado não enviado: ${e.message}`
+              : "Cliente criado, mas o certificado A1 não foi enviado.",
+          );
+        }
+      } else {
+        toast.success("Cliente cadastrado.");
+      }
       router.push(`/clientes/${criado.id}`);
       router.refresh();
     } catch (e) {
@@ -203,6 +277,14 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
               required
             />
           </Campo>
+          <Campo rotulo="Inscrição municipal" htmlFor="inscricaoMunicipal">
+            <Input
+              id="inscricaoMunicipal"
+              value={inscricaoMunicipal}
+              onChange={(e) => setInscricaoMunicipal(e.target.value)}
+              className="h-10 rounded-[4px]"
+            />
+          </Campo>
         </section>
       )}
 
@@ -230,6 +312,110 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
         <h3 className="mb-3 text-sm font-semibold">Endereço</h3>
         <CamposEndereco value={endereco} onChange={setEndereco} />
       </section>
+
+      {mostraNfse ? (
+        <section className="rounded-[4px] border border-border bg-muted/20 p-4">
+          <h3 className="mb-1 text-sm font-semibold">Dados para emissão de NFS-e</h3>
+          <p className="mb-4 text-xs text-muted-foreground">
+            Exigidos pelo plano {planoSelecionado?.nome} (emissão de NFS-e habilitada). A senha do certificado nunca
+            é exibida após o envio.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Campo rotulo="CNAE" htmlFor="cnaePrincipal">
+              <Input
+                id="cnaePrincipal"
+                placeholder="Ex.: 6821801"
+                value={cnaePrincipal}
+                onChange={(e) => setCnaePrincipal(e.target.value)}
+                className="h-10 rounded-[4px]"
+              />
+            </Campo>
+            <Campo rotulo="cTribNac (tributação nacional)" htmlFor="codigoServico">
+              <Input
+                id="codigoServico"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder={NFSE_PADRAO.cTribNac}
+                value={codigoServico}
+                onChange={(e) => setCodigoServico(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                className="h-10 rounded-[4px]"
+              />
+            </Campo>
+            <Campo rotulo="cIndOp (indicação da operação)" htmlFor="codigoIndicadorOperacao">
+              <Input
+                id="codigoIndicadorOperacao"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder={NFSE_PADRAO.cIndOp}
+                value={codigoIndicadorOperacao}
+                onChange={(e) => setCodigoIndicadorOperacao(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                className="h-10 rounded-[4px]"
+              />
+            </Campo>
+            <Campo rotulo="cClassTrib (classificação tributária)" htmlFor="classificacaoTributaria">
+              <Input
+                id="classificacaoTributaria"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder={NFSE_PADRAO.cClassTrib}
+                value={classificacaoTributaria}
+                onChange={(e) => setClassificacaoTributaria(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                className="h-10 rounded-[4px]"
+              />
+            </Campo>
+            <Campo rotulo="Regime Tributário" htmlFor="regimeTributario">
+              <select
+                id="regimeTributario"
+                value={regimeTributario}
+                onChange={(e) => setRegimeTributario(e.target.value)}
+                className={selectClass}
+              >
+                <option value="">Selecione</option>
+                {REGIMES.map((r) => (
+                  <option key={r.valor} value={r.valor}>
+                    {r.rotulo}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Padrão recomendado: cTribNac {NFSE_PADRAO.cTribNac} · cIndOp {NFSE_PADRAO.cIndOp} · cClassTrib{" "}
+            {NFSE_PADRAO.cClassTrib} (6 dígitos cada).
+          </p>
+
+          <div className="mt-5 rounded-[4px] border border-border bg-[#F8F9FA] p-4 dark:bg-muted/40">
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              Certificado digital A1
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Opcional no cadastro. Se informar arquivo e senha, o certificado é enviado após criar o cliente.
+            </p>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <Campo rotulo="Arquivo PFX/P12" htmlFor="certificadoArquivo">
+                <Input
+                  id="certificadoArquivo"
+                  type="file"
+                  accept=".pfx,.p12,application/x-pkcs12"
+                  className="h-10 rounded-[4px] pt-1.5"
+                  onChange={(e) => setArquivoCert(e.target.files?.[0] ?? null)}
+                />
+              </Campo>
+              <Campo rotulo="Senha do certificado" htmlFor="certificadoSenha">
+                <Input
+                  id="certificadoSenha"
+                  type="password"
+                  autoComplete="new-password"
+                  value={senhaCert}
+                  onChange={(e) => setSenhaCert(e.target.value)}
+                  className="h-10 rounded-[4px]"
+                  placeholder="Senha do PFX"
+                />
+              </Campo>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {erro ? <p className="text-sm text-destructive">{erro}</p> : null}
 
