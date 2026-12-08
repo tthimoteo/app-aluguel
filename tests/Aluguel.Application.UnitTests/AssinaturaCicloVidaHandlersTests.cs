@@ -1,5 +1,6 @@
 using Aluguel.Application.Assinaturas.CancelarAssinatura;
 using Aluguel.Application.Assinaturas.ContratarPlano;
+using Aluguel.Application.Assinaturas.GerarCobrancaProximoVencimento;
 using Aluguel.Application.Assinaturas.ProcessarCicloAssinaturas;
 using Aluguel.Application.UnitTests.Fakes;
 using Aluguel.Domain.Assinaturas;
@@ -85,6 +86,21 @@ public class AssinaturaCicloVidaHandlersTests
         r.CancelamentosEfetivados.Should().Be(1);
         assinatura.Status.Should().Be(StatusAssinatura.Cancelada);
         ctx.Clientes.Itens[0].Status.Should().Be(StatusCliente.Bloqueado);
+    }
+
+    [Fact]
+    public async Task GerarCobranca_proximo_vencimento_cria_pix_e_inicia_pendencia()
+    {
+        var ctx = MontarComAssinaturaAtiva(Basico, 49.99m);
+        var handler = new GerarCobrancaProximoVencimentoCommandHandler(
+            ctx.Assinaturas, ctx.Clientes, ctx.Planos, ctx.Pix, ctx.User, TimeProvider.System);
+
+        var r = await handler.Handle(new GerarCobrancaProximoVencimentoCommand(), CancellationToken.None);
+
+        r.PagamentoId.Should().NotBeEmpty();
+        r.Pagamento.Valor.Should().Be(49.99m);
+        ctx.Assinaturas.Itens[0].Status.Should().Be(StatusAssinatura.PendentePagamento);
+        ctx.Assinaturas.Itens[0].Pagamentos.Should().Contain(p => p.Status == StatusPagamentoPlano.Pendente);
     }
 
     [Fact]

@@ -6,6 +6,8 @@ import type {
   AssinaturaAtual,
   CancelarAssinaturaResultado,
   ContratarPlanoResultado,
+  GerarCobrancaProximoVencimentoResultado,
+  ListarPagamentosAssinaturaResultado,
   Contrato,
   Imovel,
   Inquilino,
@@ -288,6 +290,13 @@ export const bff = {
     bffFetch<CancelarAssinaturaResultado>("/api/assinaturas/cancelar", { method: "POST" }),
   revogarCancelamentoAssinatura: () =>
     bffFetch<AssinaturaAtual>("/api/assinaturas/revogar-cancelamento", { method: "POST" }),
+  listarPagamentosAssinatura: () =>
+    bffFetch<ListarPagamentosAssinaturaResultado>("/api/assinaturas/pagamentos"),
+  gerarCobrancaProximoVencimento: () =>
+    bffFetch<GerarCobrancaProximoVencimentoResultado>(
+      "/api/assinaturas/pagamentos/proximo-vencimento",
+      { method: "POST" },
+    ),
   pagamentoPlano: (pagamentoId: string) =>
     bffFetch<PagamentoPlanoPix>(`/api/assinaturas/pagamentos/${pagamentoId}`),
   simularPagamentoPix: (pagamentoId: string) =>

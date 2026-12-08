@@ -78,8 +78,8 @@ public class AssinaturaCicloVidaTests
         a.PlanoId.Should().Be(Avancado);
         a.ValorMensal.Should().Be(249.99m);
         a.PlanoAgendadoId.Should().BeNull();
-        a.ProximaCobranca.Should().Be(agora.AddMonths(1));
-        a.FimCicloPago.Should().Be(agora.AddMonths(1));
+        a.ProximaCobranca.Should().Be(agora.Add(Assinatura.DuracaoCicloPago));
+        a.FimCicloPago.Should().Be(agora.Add(Assinatura.DuracaoCicloPago));
     }
 
     [Fact]

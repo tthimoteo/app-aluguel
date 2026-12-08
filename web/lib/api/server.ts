@@ -13,6 +13,7 @@ import type {
   Inquilino,
   IntegracaoBoletoCliente,
   AssinaturaAtual,
+  ListarPagamentosAssinaturaResultado,
   PagamentoPlanoPix,
   Pagina,
   Plano,
@@ -92,6 +93,14 @@ export const api = {
   },
   pagamentoPlano: (pagamentoId: string) =>
     apiFetch<PagamentoPlanoPix>(`/api/assinaturas/pagamentos/${pagamentoId}`),
+  listarPagamentosAssinatura: async () => {
+    try {
+      return await apiFetch<ListarPagamentosAssinaturaResultado>("/api/assinaturas/pagamentos");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
   clientes: (opts?: { termo?: string; take?: number }) =>
     apiFetch<Pagina<Cliente>>(`/api/clientes${qs({ termo: opts?.termo, take: opts?.take ?? 20 })}`),
   imoveis: (opts?: { termo?: string; take?: number; clienteId?: string }) =>

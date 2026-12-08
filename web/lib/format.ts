@@ -131,6 +131,7 @@ const ROTULOS_STATUS: Record<string, string> = {
   atrasado: "Atrasado",
   emitida: "Emitida",
   erro: "Erro",
+  semciclo: "Sem ciclo de pagamento",
 };
 
 /** Rótulo em pt-BR para status da API (enums PascalCase inclusive). */

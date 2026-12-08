@@ -5,6 +5,9 @@ namespace Aluguel.Domain.Assinaturas;
 /// <summary>Assinatura do cliente com máquina de estados (§3).</summary>
 public class Assinatura : AggregateRoot, ITenantOwned, IAuditable
 {
+    /// <summary>Duração do ciclo pago (Básico/Intermediário/Avançado): 30 dias a partir do pagamento.</summary>
+    public static readonly TimeSpan DuracaoCicloPago = TimeSpan.FromDays(30);
+
     public Guid TenantId { get; private set; }
     public Guid ClienteId { get; private set; }
     public Guid PlanoId { get; private set; }
@@ -45,6 +48,8 @@ public class Assinatura : AggregateRoot, ITenantOwned, IAuditable
         Status = status;
         if (status == StatusAssinatura.Trial)
             DataFimTrial = DateTimeOffset.UtcNow.AddDays(7);
+        if (status == StatusAssinatura.PendentePagamento)
+            InicioTolerancia = DateTimeOffset.UtcNow;
     }
 
     /// <summary>
@@ -142,7 +147,7 @@ public class Assinatura : AggregateRoot, ITenantOwned, IAuditable
         return PlanoId;
     }
 
-    /// <summary>Inicia renovação mensal aguardando PIX (recorrência).</summary>
+    /// <summary>Inicia renovação do ciclo (30 dias) aguardando PIX.</summary>
     public void IniciarRenovacaoAguardandoPagamento(DateTimeOffset agora)
     {
         if (CancelamentoSolicitadoEm is not null)
@@ -156,7 +161,21 @@ public class Assinatura : AggregateRoot, ITenantOwned, IAuditable
         UpdatedAt = agora;
     }
 
-    /// <summary>Ativa/reinicia o ciclo após liquidação PIX (contratação, upgrade ou renovação).</summary>
+    /// <summary>Suspensa → PendentePagamento para emitir novo PIX de reativação.</summary>
+    public void PrepararReativacaoAguardandoPagamento(DateTimeOffset agora)
+    {
+        if (Status != StatusAssinatura.Suspensa)
+            throw new InvalidOperationException("Somente assinatura suspensa pode preparar reativação.");
+
+        Status = StatusAssinatura.PendentePagamento;
+        InicioTolerancia = agora;
+        UpdatedAt = agora;
+    }
+
+    /// <summary>
+    /// Ativa/reinicia o ciclo após liquidação PIX (contratação, upgrade ou renovação).
+    /// Concede <see cref="DuracaoCicloPago"/> (30 dias) de acesso a partir do pagamento.
+    /// </summary>
     public void AtivarAposPagamento(DateTimeOffset agora, Guid planoPagoId, decimal valorPago)
     {
         PlanoId = planoPagoId;
@@ -166,8 +185,8 @@ public class Assinatura : AggregateRoot, ITenantOwned, IAuditable
         Status = StatusAssinatura.Ativa;
         InicioTolerancia = null;
         CanceladaEm = null;
-        ProximaCobranca = agora.AddMonths(1);
-        FimCicloPago = agora.AddMonths(1);
+        ProximaCobranca = agora.Add(DuracaoCicloPago);
+        FimCicloPago = agora.Add(DuracaoCicloPago);
         UpdatedAt = agora;
     }
 

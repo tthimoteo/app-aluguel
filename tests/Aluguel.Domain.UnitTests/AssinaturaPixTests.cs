@@ -53,7 +53,7 @@ public class AssinaturaPixTests
         p.Status.Should().Be(StatusPagamentoPlano.Pago);
         p.PixEndToEndId.Should().Be("E1234567890123456789012345678901");
         a.Status.Should().Be(StatusAssinatura.Ativa);
-        a.ProximaCobranca.Should().Be(agora.AddMonths(1));
+        a.ProximaCobranca.Should().Be(agora.Add(Assinatura.DuracaoCicloPago));
 
         p.ConfirmarPagamentoPix("EOUTRO", agora.AddMinutes(1)); // idempotente
         p.PixEndToEndId.Should().Be("E1234567890123456789012345678901");

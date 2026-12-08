@@ -1,5 +1,7 @@
 using Aluguel.Application.Assinaturas.CancelarAssinatura;
 using Aluguel.Application.Assinaturas.ContratarPlano;
+using Aluguel.Application.Assinaturas.GerarCobrancaProximoVencimento;
+using Aluguel.Application.Assinaturas.ListarPagamentosAssinatura;
 using Aluguel.Application.Assinaturas.ObterAssinaturaAtual;
 using Aluguel.Application.Assinaturas.ObterPagamentoPlano;
 using Aluguel.Application.Assinaturas.ProcessarCicloAssinaturas;
@@ -48,6 +50,29 @@ public static class AssinaturaEndpoints
             })
             .RequireAuthorization(p => p.RequireRole(Perfis.Gestor))
             .WithName("RevogarCancelamentoAssinatura");
+
+        grupo.MapGet("/pagamentos", async (ISender sender, CancellationToken ct) =>
+            {
+                var dto = await sender.Send(new ListarPagamentosAssinaturaQuery(), ct);
+                return dto is null ? Results.NotFound() : Results.Ok(dto);
+            })
+            .RequireAuthorization(p => p.RequireRole(Perfis.Gestor))
+            .WithName("ListarPagamentosAssinatura");
+
+        grupo.MapPost("/pagamentos/proximo-vencimento", async (ISender sender, CancellationToken ct) =>
+            {
+                try
+                {
+                    var r = await sender.Send(new GerarCobrancaProximoVencimentoCommand(), ct);
+                    return Results.Ok(r);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    return Results.BadRequest(new { erro = ex.Message });
+                }
+            })
+            .RequireAuthorization(p => p.RequireRole(Perfis.Gestor))
+            .WithName("GerarCobrancaProximoVencimento");
 
         grupo.MapGet("/pagamentos/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
             {

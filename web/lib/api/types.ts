@@ -185,6 +185,21 @@ export type CancelarAssinaturaResultado = {
   mensagem: string;
 };
 
+export type ListarPagamentosAssinaturaResultado = {
+  assinatura: AssinaturaAtual;
+  pagamentos: PagamentoPlanoPix[];
+};
+
+export type GerarCobrancaProximoVencimentoResultado = {
+  assinaturaId: string;
+  pagamentoId: string;
+  statusAssinatura: string;
+  mensagem: string;
+  pagamento: PagamentoPlanoPix;
+  proximaCobranca: string | null;
+  fimCicloPago: string | null;
+};
+
 export type CertificadoDigital = {
   id: string;
   clienteId: string;

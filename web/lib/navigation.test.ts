@@ -44,9 +44,10 @@ describe("itensVisiveis", () => {
     expect(hrefs).not.toContain("/minha-conta");
   });
 
-  it("mostra Minha Conta só para Gestor e não lista Contabilidade", () => {
+  it("mostra Minha Conta e Pagamentos só para Gestor e não lista Contabilidade", () => {
     const hrefs = itensVisiveis(["Gestor"], { permiteCobranca: true }).map((i) => i.href);
     expect(hrefs).toContain("/minha-conta");
+    expect(hrefs).toContain("/minha-conta/pagamentos");
     expect(hrefs).toContain("/usuarios");
     expect(hrefs).toContain("/relatorios");
     expect(hrefs).toContain("/cobrancas");
@@ -66,6 +67,7 @@ describe("tituloDaRota", () => {
     expect(tituloDaRota("/clientes/a1b2c3d4-e5f6-7890-abcd-ef1234567890")).toBe("Editar cliente");
     expect(tituloDaRota("/cobrancas")).toBe("Cobrança");
     expect(tituloDaRota("/cobrancas/a1b2c3d4-e5f6-7890-abcd-ef1234567890")).toBe("Detalhe da cobrança");
+    expect(tituloDaRota("/minha-conta/pagamentos")).toBe("Pagamentos");
     expect(tituloDaRota("/inquilinos")).toBe("Inquilinos");
     expect(tituloDaRota("/contratos")).toBe("Contratos");
   });

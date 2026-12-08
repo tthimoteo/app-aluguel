@@ -72,7 +72,7 @@ public sealed class ProcessarWebhookPixInterCommandHandler(
                 : ev.EndToEndId!;
 
             pagamentoTracked.ConfirmarPagamentoPix(endToEnd, agora);
-            // Reinicia o ciclo mensal com o plano/valor pagos (upgrade ou renovação).
+            // Reinicia o ciclo de 30 dias com o plano/valor pagos (upgrade ou renovação).
             assinatura.AtivarAposPagamento(agora, plano.Id, pagamentoTracked.Valor);
             cliente.DefinirPlano(plano.Id);
             if (cliente.Status != Domain.Clientes.StatusCliente.Ativo)

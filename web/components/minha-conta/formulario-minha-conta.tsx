@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -514,13 +515,25 @@ export function FormularioMinhaConta({
         </section>
 
         <section className="rounded-lg bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border">
-          <h3 className="mb-1 text-sm font-semibold">Plano de assinatura</h3>
-          <p className="mb-4 text-xs text-muted-foreground">
-            Plano vigente{planoVigente ? `: ${planoVigente.nome}` : ""}.{" "}
-            {ehAdmin
-              ? "Clique em outro plano para aplicá-lo diretamente a este cliente."
-              : "Upgrade: cobrança imediata e novo ciclo. Downgrade: agendado na próxima renovação (sem estorno)."}
-          </p>
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 className="mb-1 text-sm font-semibold">Plano de assinatura</h3>
+              <p className="text-xs text-muted-foreground">
+                Plano vigente{planoVigente ? `: ${planoVigente.nome}` : ""}.{" "}
+                {ehAdmin
+                  ? "Clique em outro plano para aplicá-lo diretamente a este cliente."
+                  : "Upgrade: cobrança imediata e novo ciclo de 30 dias. Downgrade: agendado no próximo vencimento (sem estorno)."}
+              </p>
+            </div>
+            {!ehAdmin ? (
+              <Link
+                href="/minha-conta/pagamentos"
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                Ver pagamentos e QR Code
+              </Link>
+            ) : null}
+          </div>
 
           {!ehAdmin && (assinatura?.status === "Suspensa" || assinatura?.status === "Cancelada") ? (
             <div className="mb-4 rounded-[4px] border border-destructive/40 bg-[#f8d7da] p-3 text-sm text-[#721c24]">
