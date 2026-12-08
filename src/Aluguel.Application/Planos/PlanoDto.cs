@@ -9,4 +9,6 @@ public sealed record PlanoDto(
     bool PermiteNfse,
     bool PermiteBoleto,
     int TrialDias,
-    decimal? ValorMensal);
+    decimal? ValorMensal,
+    /// <summary>True para o plano Personalizado — só o Administrador aloca.</summary>
+    bool SomenteAdministrador);

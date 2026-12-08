@@ -147,8 +147,11 @@ app.UseAuthorization();
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", utc = DateTimeOffset.UtcNow }))
     .WithName("Health");
 
-app.MapGet("/api/planos", async (ISender sender, CancellationToken ct) =>
-        Results.Ok(await sender.Send(new ObterPlanosQuery(), ct)))
+app.MapGet("/api/planos", async (HttpContext http, ISender sender, CancellationToken ct) =>
+    {
+        var incluirAdmin = http.User.IsInRole(Aluguel.Application.Autorizacao.Perfis.Administrador);
+        return Results.Ok(await sender.Send(new ObterPlanosQuery(incluirAdmin), ct));
+    })
     .WithName("ObterPlanos");
 
 app.MapAuthEndpoints();

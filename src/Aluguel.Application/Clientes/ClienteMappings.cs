@@ -9,6 +9,8 @@ internal static class ClienteMappings
         c.TipoPessoa.ToString(),
         c.TenantId,
         c.PlanoId,
+        c.PlanoMaxImoveis,
+        c.PlanoPermiteNfse,
         c.Status.ToString(),
         c.NomeExibicao,
         c.Nome,

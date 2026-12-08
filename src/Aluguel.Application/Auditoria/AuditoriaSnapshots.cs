@@ -91,6 +91,8 @@ public static class AuditoriaSnapshots
         d.Id,
         d.TipoPessoa,
         d.PlanoId,
+        d.PlanoMaxImoveis,
+        d.PlanoPermiteNfse,
         d.Nome,
         d.Cpf,
         d.DataNascimento,

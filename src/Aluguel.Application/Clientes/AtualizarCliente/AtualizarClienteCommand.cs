@@ -1,6 +1,7 @@
 using Aluguel.Application.Abstractions;
 using Aluguel.Application.Auditoria;
 using Aluguel.Application.Common.Acesso;
+using Aluguel.Domain.Assinaturas;
 using Aluguel.Domain.Auditoria;
 using Aluguel.Domain.Clientes;
 using Aluguel.Domain.Common;
@@ -12,6 +13,8 @@ namespace Aluguel.Application.Clientes.AtualizarCliente;
 public sealed record AtualizarClienteCommand(
     Guid Id,
     Guid? PlanoId,
+    int? PlanoMaxImoveis,
+    bool? PlanoPermiteNfse,
     string? Nome,
     DateOnly? DataNascimento,
     string? RazaoSocial,
@@ -69,10 +72,24 @@ public sealed class AtualizarClienteCommandHandler(
             request.ClassificacaoTributaria);
 
         if (request.PlanoId is not null && request.PlanoId != cliente.PlanoId)
-            await ValidarEAplicarPlanoAsync(cliente, request.PlanoId.Value, cancellationToken);
+        {
+            await ValidarEAplicarPlanoAsync(
+                cliente, request.PlanoId.Value, request.PlanoMaxImoveis, request.PlanoPermiteNfse, cancellationToken);
+        }
+        else if (request.PlanoId is not null
+                 && request.PlanoId == cliente.PlanoId
+                 && (request.PlanoMaxImoveis is not null || request.PlanoPermiteNfse is not null))
+        {
+            await AtualizarLimitesPersonalizadoSeAplicavelAsync(
+                cliente, request.PlanoMaxImoveis, request.PlanoPermiteNfse, cancellationToken);
+        }
 
         if (request.Status is { } status)
+        {
+            if (!currentUser.EhAdministrador)
+                throw new InvalidOperationException("Somente o Administrador pode alterar o status do cliente.");
             cliente.DefinirStatus(status);
+        }
 
         await repositorio.SalvarAlteracoesAsync(cancellationToken);
         var dto = cliente.ParaDto();
@@ -85,20 +102,29 @@ public sealed class AtualizarClienteCommandHandler(
     }
 
     /// <summary>Downgrade/upgrade: bloqueia se a utilização atual exceder os limites do novo plano (CASO 2).</summary>
-    private async Task ValidarEAplicarPlanoAsync(Cliente cliente, Guid novoPlanoId, CancellationToken ct)
+    private async Task ValidarEAplicarPlanoAsync(
+        Cliente cliente, Guid novoPlanoId, int? maxImoveisPersonalizado, bool? permiteNfsePersonalizado, CancellationToken ct)
     {
         var plano = await planos.ObterPorIdAsync(novoPlanoId, ct)
             ?? throw new InvalidOperationException("Plano informado não foi encontrado.");
+
+        if (LimitesEfetivosDoPlano.EhPersonalizado(plano) && !currentUser.EhAdministrador)
+            throw new InvalidOperationException("Somente o Administrador pode alocar o plano Personalizado.");
+
+        var maxImoveisEfetivo = LimitesEfetivosDoPlano.MaxImoveis(plano, maxImoveisPersonalizado);
+        if (LimitesEfetivosDoPlano.EhPersonalizado(plano) && maxImoveisPersonalizado is null)
+            throw new InvalidOperationException(
+                "Informe a quantidade máxima de imóveis para o plano Personalizado.");
 
         var imoveisAtivos = await imoveis.ContarAsync(
             cliente.Id, termo: null, tipo: null, StatusAtivoInativo.Ativo, ct);
         var usuariosAtivos = await usuarios.ContarUsuariosAtivosAsync(cliente.Id, ct);
 
         var motivos = new List<string>();
-        if (!plano.SuportaUtilizacaoImoveis(imoveisAtivos))
+        if (!LimitesEfetivosDoPlano.SuportaUtilizacaoImoveis(plano, maxImoveisPersonalizado, imoveisAtivos))
         {
             motivos.Add(
-                $"possui {imoveisAtivos} imóvel(is) ativo(s) e o plano {plano.Nome} permite no máximo {plano.MaxImoveis}");
+                $"possui {imoveisAtivos} imóvel(is) ativo(s) e o plano {plano.Nome} permite no máximo {maxImoveisEfetivo}");
         }
 
         if (!plano.SuportaUtilizacaoUsuarios(usuariosAtivos))
@@ -114,6 +140,40 @@ public sealed class AtualizarClienteCommandHandler(
                 "Adeque a utilização (inative imóveis/usuários excedentes) antes de alterar o plano.");
         }
 
-        cliente.DefinirPlano(novoPlanoId);
+        if (LimitesEfetivosDoPlano.EhPersonalizado(plano))
+            cliente.DefinirPlanoPersonalizado(novoPlanoId, maxImoveisPersonalizado!.Value, permiteNfsePersonalizado ?? false);
+        else
+            cliente.DefinirPlano(novoPlanoId);
+    }
+
+    private async Task AtualizarLimitesPersonalizadoSeAplicavelAsync(
+        Cliente cliente, int? maxImoveis, bool? permiteNfse, CancellationToken ct)
+    {
+        if (!currentUser.EhAdministrador)
+            throw new InvalidOperationException("Somente o Administrador pode alterar limites do plano Personalizado.");
+
+        if (cliente.PlanoId is null)
+            return;
+
+        var plano = await planos.ObterPorIdAsync(cliente.PlanoId.Value, ct)
+            ?? throw new InvalidOperationException("Plano informado não foi encontrado.");
+
+        if (!LimitesEfetivosDoPlano.EhPersonalizado(plano))
+            return;
+
+        var novoMax = maxImoveis ?? cliente.PlanoMaxImoveis
+            ?? throw new InvalidOperationException("Informe a quantidade máxima de imóveis para o plano Personalizado.");
+        var novoNfse = permiteNfse ?? cliente.PlanoPermiteNfse ?? false;
+
+        var imoveisAtivos = await imoveis.ContarAsync(
+            cliente.Id, termo: null, tipo: null, StatusAtivoInativo.Ativo, ct);
+        if (!LimitesEfetivosDoPlano.SuportaUtilizacaoImoveis(plano, novoMax, imoveisAtivos))
+        {
+            throw new InvalidOperationException(
+                $"Não é possível reduzir o limite: o cliente possui {imoveisAtivos} imóvel(is) ativo(s) " +
+                $"e o máximo informado é {novoMax}.");
+        }
+
+        cliente.AtualizarLimitesPersonalizado(novoMax, novoNfse);
     }
 }

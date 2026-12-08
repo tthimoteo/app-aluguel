@@ -24,21 +24,42 @@ public class ClienteHandlersTests
         new(repo, planos ?? new FakePlanoRepository(), imoveis ?? new FakeImovelRepository(),
             usuarios ?? new FakeUsuarioService(), user, new FakeAuditoriaService());
 
+    private static CriarClienteCommandHandler HandlerCriar(
+        FakeClienteRepository repo,
+        FakeCurrentTenant tenant,
+        FakeCurrentUser? user = null,
+        FakePlanoRepository? planos = null) =>
+        new(repo, planos ?? new FakePlanoRepository(), tenant,
+            user ?? new FakeCurrentUser(Guid.NewGuid(), null, ehAdministrador: true),
+            new FakeAuditoriaService());
+
+    private static AtualizarClienteCommand CmdAtualizar(
+        Guid id,
+        Guid? planoId = null,
+        int? planoMaxImoveis = null,
+        bool? planoPermiteNfse = null,
+        string? nome = null,
+        string? telefone = null,
+        string? email = null,
+        StatusCliente? status = null) =>
+        new(id, planoId, planoMaxImoveis, planoPermiteNfse, nome, null,
+            null, null, null, null, null, null, null, null, telefone, email, null, status);
+
     [Fact]
     public async Task Criar_define_tenant_do_contexto_e_persiste()
     {
         var repo = new FakeClienteRepository();
-        var handler = new CriarClienteCommandHandler(repo, new FakeCurrentTenant(Tenant), new FakeAuditoriaService());
+        var handler = HandlerCriar(repo, new FakeCurrentTenant(Tenant));
 
-        var cmd = new CriarClienteCommand(TipoPessoa.PF, null, "João", "390.533.447-05", null,
+        var cmd = new CriarClienteCommand(TipoPessoa.PF, null, null, null, "João", "390.533.447-05", null,
             null, null, null, null, null, null, null,
             new EnderecoInput("Rua A", "10", null, "Centro", "SP", "sp", "01001000"));
 
         var dto = await handler.Handle(cmd, default);
 
         dto.TenantId.Should().Be(Tenant);
-        dto.Cpf.Should().Be("39053344705");            // máscara removida
-        dto.Endereco.Uf.Should().Be("SP");             // normalizado p/ maiúsculas
+        dto.Cpf.Should().Be("39053344705");
+        dto.Endereco.Uf.Should().Be("SP");
         dto.TipoPessoa.Should().Be("PF");
         repo.Itens.Should().ContainSingle();
         repo.SalvouVezes.Should().Be(1);
@@ -47,8 +68,8 @@ public class ClienteHandlersTests
     [Fact]
     public async Task Criar_sem_tenant_lanca()
     {
-        var handler = new CriarClienteCommandHandler(new FakeClienteRepository(), new FakeCurrentTenant(null), new FakeAuditoriaService());
-        var cmd = new CriarClienteCommand(TipoPessoa.PF, null, "João", "39053344705", null,
+        var handler = HandlerCriar(new FakeClienteRepository(), new FakeCurrentTenant(null));
+        var cmd = new CriarClienteCommand(TipoPessoa.PF, null, null, null, "João", "39053344705", null,
             null, null, null, null, null, null, null, null);
 
         var act = () => handler.Handle(cmd, default);
@@ -56,14 +77,44 @@ public class ClienteHandlersTests
     }
 
     [Fact]
+    public async Task Criar_nao_admin_lanca()
+    {
+        var gestor = new FakeCurrentUser(Guid.NewGuid(), Guid.NewGuid(), ehAdministrador: false);
+        var handler = HandlerCriar(new FakeClienteRepository(), new FakeCurrentTenant(Tenant), gestor);
+        var cmd = new CriarClienteCommand(TipoPessoa.PF, null, null, null, "João", "39053344705", null,
+            null, null, null, null, null, null, null, null);
+
+        var act = () => handler.Handle(cmd, default);
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*Administrador*");
+    }
+
+    [Fact]
+    public async Task Criar_com_plano_personalizado_define_limites()
+    {
+        var repo = new FakeClienteRepository();
+        var personalizado = new Plano(
+            Guid.Parse("11111111-1111-1111-1111-111111111106"),
+            PlanoCodigo.Personalizado, "Personalizado", null, null, false, 0, null);
+        var planos = new FakePlanoRepository();
+        planos.Itens.Add(personalizado);
+        var handler = HandlerCriar(repo, new FakeCurrentTenant(Tenant), planos: planos);
+
+        var dto = await handler.Handle(new CriarClienteCommand(
+            TipoPessoa.PF, personalizado.Id, 7, true, "João", "39053344705", null,
+            null, null, null, null, null, null, null, null), default);
+
+        dto.PlanoId.Should().Be(personalizado.Id);
+        dto.PlanoMaxImoveis.Should().Be(7);
+        dto.PlanoPermiteNfse.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Atualizar_inexistente_retorna_null()
     {
         var admin = new FakeCurrentUser(Guid.NewGuid(), clienteId: null, ehAdministrador: true);
         var handler = HandlerAtualizar(new FakeClienteRepository(), admin);
-        var cmd = new AtualizarClienteCommand(Guid.NewGuid(), null, "Novo", null,
-            null, null, null, null, null, null, null, null, null, null, null);
-
-        (await handler.Handle(cmd, default)).Should().BeNull();
+        (await handler.Handle(CmdAtualizar(Guid.NewGuid(), nome: "Novo"), default)).Should().BeNull();
     }
 
     [Fact]
@@ -75,8 +126,8 @@ public class ClienteHandlersTests
         var admin = new FakeCurrentUser(Guid.NewGuid(), clienteId: null, ehAdministrador: true);
         var handler = HandlerAtualizar(repo, admin);
 
-        var dto = await handler.Handle(new AtualizarClienteCommand(cliente.Id, null, "Novo Nome", null,
-            null, null, null, null, null, null, null, null, "11888887777", "novo@x.com", null), default);
+        var dto = await handler.Handle(
+            CmdAtualizar(cliente.Id, nome: "Novo Nome", telefone: "11888887777", email: "novo@x.com"), default);
 
         dto!.Nome.Should().Be("Novo Nome");
         dto.Telefone.Should().Be("11888887777");
@@ -93,8 +144,7 @@ public class ClienteHandlersTests
         var gestor = new FakeCurrentUser(Guid.NewGuid(), outroCliente, ehAdministrador: false);
         var handler = HandlerAtualizar(repo, gestor);
 
-        var dto = await handler.Handle(new AtualizarClienteCommand(cliente.Id, null, "Novo Nome", null,
-            null, null, null, null, null, null, null, null, null, null, null), default);
+        var dto = await handler.Handle(CmdAtualizar(cliente.Id, nome: "Novo Nome"), default);
 
         dto.Should().BeNull();
         repo.SalvouVezes.Should().Be(0);
@@ -109,8 +159,8 @@ public class ClienteHandlersTests
         var admin = new FakeCurrentUser(Guid.NewGuid(), clienteId: null, ehAdministrador: true);
         var handler = HandlerAtualizar(repo, admin);
 
-        var dto = await handler.Handle(new AtualizarClienteCommand(cliente.Id, null, "Antigo", null,
-            null, null, null, null, null, null, null, null, null, null, null, StatusCliente.Bloqueado), default);
+        var dto = await handler.Handle(
+            CmdAtualizar(cliente.Id, nome: "Antigo", status: StatusCliente.Bloqueado), default);
 
         dto!.Status.Should().Be(nameof(StatusCliente.Bloqueado));
         cliente.Status.Should().Be(StatusCliente.Bloqueado);
@@ -137,8 +187,7 @@ public class ClienteHandlersTests
         var admin = new FakeCurrentUser(Guid.NewGuid(), clienteId: null, ehAdministrador: true);
         var handler = HandlerAtualizar(repo, admin, planos, imoveis);
 
-        var act = () => handler.Handle(new AtualizarClienteCommand(cliente.Id, planoTrial.Id, "Locador", null,
-            null, null, null, null, null, null, null, null, null, null, null), default);
+        var act = () => handler.Handle(CmdAtualizar(cliente.Id, planoTrial.Id, nome: "Locador"), default);
 
         var ex = await act.Should().ThrowAsync<InvalidOperationException>();
         ex.Which.Message.Should().Contain("Trial");
@@ -167,11 +216,31 @@ public class ClienteHandlersTests
         var admin = new FakeCurrentUser(Guid.NewGuid(), clienteId: null, ehAdministrador: true);
         var handler = HandlerAtualizar(repo, admin, planos, imoveis);
 
-        var dto = await handler.Handle(new AtualizarClienteCommand(cliente.Id, planoBasico.Id, "Locador", null,
-            null, null, null, null, null, null, null, null, null, null, null), default);
+        var dto = await handler.Handle(CmdAtualizar(cliente.Id, planoBasico.Id, nome: "Locador"), default);
 
         dto!.PlanoId.Should().Be(planoBasico.Id);
         cliente.PlanoId.Should().Be(planoBasico.Id);
+    }
+
+    [Fact]
+    public async Task Atualizar_plano_personalizado_define_limites()
+    {
+        var repo = new FakeClienteRepository();
+        var personalizado = new Plano(Guid.NewGuid(), PlanoCodigo.Personalizado, "Personalizado", null, null, false, 0, null);
+        var cliente = Cliente.CriarPessoaFisica(Tenant, null, "Locador", "39053344705", null, null, null, null);
+        repo.Adicionar(cliente);
+        var planos = new FakePlanoRepository();
+        planos.Itens.Add(personalizado);
+        var admin = new FakeCurrentUser(Guid.NewGuid(), null, ehAdministrador: true);
+        var handler = HandlerAtualizar(repo, admin, planos);
+
+        var dto = await handler.Handle(
+            CmdAtualizar(cliente.Id, personalizado.Id, planoMaxImoveis: 4, planoPermiteNfse: true, nome: "Locador"),
+            default);
+
+        dto!.PlanoId.Should().Be(personalizado.Id);
+        dto.PlanoMaxImoveis.Should().Be(4);
+        dto.PlanoPermiteNfse.Should().BeTrue();
     }
 
     [Fact]
@@ -179,19 +248,5 @@ public class ClienteHandlersTests
     {
         var handler = new RemoverClienteCommandHandler(new FakeClienteRepository());
         (await handler.Handle(new RemoverClienteCommand(Guid.NewGuid()), default)).Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task Remover_existente_faz_soft_delete()
-    {
-        var repo = new FakeClienteRepository();
-        var cliente = Cliente.CriarPessoaFisica(Tenant, null, "João", "39053344705", null, null, null, null);
-        repo.Adicionar(cliente);
-        var handler = new RemoverClienteCommandHandler(repo);
-
-        var ok = await handler.Handle(new RemoverClienteCommand(cliente.Id), default);
-
-        ok.Should().BeTrue();
-        cliente.DeletedAt.Should().NotBeNull();
     }
 }

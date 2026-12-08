@@ -10,6 +10,8 @@ public static class PlanoRanking
         PlanoCodigo.Intermediario => 2,
         PlanoCodigo.Avancado => 3,
         PlanoCodigo.Pro => 4,
+        // Personalizado não entra no fluxo comercial de upgrade/downgrade via PIX.
+        PlanoCodigo.Personalizado => -1,
         _ => 0,
     };
 

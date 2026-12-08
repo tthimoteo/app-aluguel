@@ -15,6 +15,10 @@ public sealed record ClienteDto(
     string TipoPessoa,
     Guid TenantId,
     Guid? PlanoId,
+    /// <summary>Override do Personalizado: máximo de imóveis.</summary>
+    int? PlanoMaxImoveis,
+    /// <summary>Override do Personalizado: emissão de NFS-e.</summary>
+    bool? PlanoPermiteNfse,
     string Status,
     string NomeExibicao,
     string? Nome,

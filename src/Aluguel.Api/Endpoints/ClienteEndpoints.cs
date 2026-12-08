@@ -15,6 +15,8 @@ namespace Aluguel.Api.Endpoints;
 public sealed record CriarClienteRequest(
     TipoPessoa TipoPessoa,
     Guid? PlanoId,
+    int? PlanoMaxImoveis,
+    bool? PlanoPermiteNfse,
     string? Nome,
     string? Cpf,
     DateOnly? DataNascimento,
@@ -29,6 +31,8 @@ public sealed record CriarClienteRequest(
 
 public sealed record AtualizarClienteRequest(
     Guid? PlanoId,
+    int? PlanoMaxImoveis,
+    bool? PlanoPermiteNfse,
     string? Nome,
     DateOnly? DataNascimento,
     string? RazaoSocial,
@@ -70,23 +74,39 @@ public static class ClienteEndpoints
 
         grupo.MapPost("/", async (CriarClienteRequest req, ISender sender, CancellationToken ct) =>
         {
-            var dto = await sender.Send(new CriarClienteCommand(
-                req.TipoPessoa, req.PlanoId, req.Nome, req.Cpf, req.DataNascimento,
-                req.RazaoSocial, req.NomeFantasia, req.Cnpj, req.InscricaoMunicipal, req.CnaePrincipal,
-                req.Telefone, req.Email, req.Endereco), ct);
-            return Results.Created($"/api/clientes/{dto.Id}", dto);
+            try
+            {
+                var dto = await sender.Send(new CriarClienteCommand(
+                    req.TipoPessoa, req.PlanoId, req.PlanoMaxImoveis, req.PlanoPermiteNfse,
+                    req.Nome, req.Cpf, req.DataNascimento,
+                    req.RazaoSocial, req.NomeFantasia, req.Cnpj, req.InscricaoMunicipal, req.CnaePrincipal,
+                    req.Telefone, req.Email, req.Endereco), ct);
+                return Results.Created($"/api/clientes/{dto.Id}", dto);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.BadRequest(new { erro = ex.Message });
+            }
         })
         .WithName("CriarCliente")
-        .RequireAuthorization(Politicas.GerenciaUsuarios);
+        .RequireAuthorization(p => p.RequireRole(Aluguel.Application.Autorizacao.Perfis.Administrador));
 
         grupo.MapPut("/{id:guid}", async (Guid id, AtualizarClienteRequest req, ISender sender, CancellationToken ct) =>
         {
-            var dto = await sender.Send(new AtualizarClienteCommand(
-                id, req.PlanoId, req.Nome, req.DataNascimento, req.RazaoSocial, req.NomeFantasia,
-                req.InscricaoMunicipal, req.CnaePrincipal, req.CodigoServico,
-                req.CodigoIndicadorOperacao, req.ClassificacaoTributaria, req.RegimeTributario,
-                req.Telefone, req.Email, req.Endereco, req.Status), ct);
-            return dto is null ? Results.NotFound() : Results.Ok(dto);
+            try
+            {
+                var dto = await sender.Send(new AtualizarClienteCommand(
+                    id, req.PlanoId, req.PlanoMaxImoveis, req.PlanoPermiteNfse,
+                    req.Nome, req.DataNascimento, req.RazaoSocial, req.NomeFantasia,
+                    req.InscricaoMunicipal, req.CnaePrincipal, req.CodigoServico,
+                    req.CodigoIndicadorOperacao, req.ClassificacaoTributaria, req.RegimeTributario,
+                    req.Telefone, req.Email, req.Endereco, req.Status), ct);
+                return dto is null ? Results.NotFound() : Results.Ok(dto);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.BadRequest(new { erro = ex.Message });
+            }
         })
         .WithName("AtualizarCliente")
         .RequireAuthorization(Politicas.GerenciaUsuarios);

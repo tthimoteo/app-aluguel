@@ -115,7 +115,9 @@ public class AuthService(
                 c.RazaoSocial,
                 Perfil = v.Perfil,
                 v.Status,
-                PermiteCobranca = p != null && p.PermiteNfse,
+                PlanoCodigo = p != null ? p.Codigo : null,
+                CatalogoPermiteNfse = p != null && p.PermiteNfse,
+                OverridePermiteNfse = c.PlanoPermiteNfse,
             }
         ).ToListAsync(ct);
 
@@ -125,7 +127,9 @@ public class AuthService(
                 string.IsNullOrWhiteSpace(x.Nome) ? x.RazaoSocial ?? "" : x.Nome!,
                 x.Perfil.ToString(),
                 x.Status.ToString(),
-                x.PermiteCobranca))
+                LimitesEfetivosDoPlano.EhPersonalizado(x.PlanoCodigo)
+                    ? (x.OverridePermiteNfse ?? false)
+                    : x.CatalogoPermiteNfse))
             .ToList();
     }
 

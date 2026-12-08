@@ -9,6 +9,10 @@ public class Cliente : AggregateRoot, ITenantOwned, IAuditable, ISoftDeletable
     public Guid TenantId { get; private set; }
     public TipoPessoa TipoPessoa { get; private set; }
     public Guid? PlanoId { get; private set; }
+    /// <summary>Override do máximo de imóveis quando o plano é Personalizado (admin).</summary>
+    public int? PlanoMaxImoveis { get; private set; }
+    /// <summary>Override de emissão NFS-e quando o plano é Personalizado (admin).</summary>
+    public bool? PlanoPermiteNfse { get; private set; }
     public StatusCliente Status { get; private set; } = StatusCliente.Ativo;
 
     // Pessoa Física
@@ -89,6 +93,35 @@ public class Cliente : AggregateRoot, ITenantOwned, IAuditable, ISoftDeletable
     public void DefinirPlano(Guid? planoId)
     {
         PlanoId = planoId;
+        PlanoMaxImoveis = null;
+        PlanoPermiteNfse = null;
+        Touch();
+    }
+
+    /// <summary>
+    /// Aloca o plano Personalizado com limites definidos pelo Administrador.
+    /// </summary>
+    public void DefinirPlanoPersonalizado(Guid planoId, int maxImoveis, bool permiteNfse)
+    {
+        if (maxImoveis < 1)
+            throw new ArgumentOutOfRangeException(nameof(maxImoveis),
+                "Informe no mínimo 1 imóvel para o plano Personalizado.");
+
+        PlanoId = planoId;
+        PlanoMaxImoveis = maxImoveis;
+        PlanoPermiteNfse = permiteNfse;
+        Touch();
+    }
+
+    /// <summary>Atualiza limites do Personalizado sem trocar o plano.</summary>
+    public void AtualizarLimitesPersonalizado(int maxImoveis, bool permiteNfse)
+    {
+        if (maxImoveis < 1)
+            throw new ArgumentOutOfRangeException(nameof(maxImoveis),
+                "Informe no mínimo 1 imóvel para o plano Personalizado.");
+
+        PlanoMaxImoveis = maxImoveis;
+        PlanoPermiteNfse = permiteNfse;
         Touch();
     }
 

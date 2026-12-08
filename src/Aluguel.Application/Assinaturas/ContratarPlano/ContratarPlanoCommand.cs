@@ -47,6 +47,10 @@ public sealed class ContratarPlanoCommandHandler(
         if (plano.Codigo == PlanoCodigo.Trial)
             throw new InvalidOperationException("O plano Trial não é contratável via pagamento.");
 
+        if (LimitesEfetivosDoPlano.EhPersonalizado(plano))
+            throw new InvalidOperationException(
+                "O plano Personalizado só pode ser alocado pelo Administrador.");
+
         if (plano.ValorMensal is null)
             throw new InvalidOperationException(
                 "O plano Pro é sob consulta comercial. Entre em contato com a Lucrare para contratar.");

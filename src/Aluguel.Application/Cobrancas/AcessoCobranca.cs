@@ -24,7 +24,7 @@ public static class AcessoCobranca
                 "O módulo Cobrança não está disponível: o cliente não possui plano com emissão de NFS-e.");
 
         var plano = await planos.ObterPorIdAsync(cliente.PlanoId.Value, ct);
-        if (plano is null || !plano.PermiteModuloCobranca)
+        if (plano is null || !LimitesEfetivosDoPlano.PermiteModuloCobranca(plano, cliente.PlanoPermiteNfse))
             throw new InvalidOperationException(
                 "O módulo Cobrança está disponível apenas para planos que permitem emissão de NFS-e.");
     }
@@ -38,6 +38,7 @@ public static class AcessoCobranca
         var cliente = await clientes.ObterPorIdAsync(clienteId, ct);
         if (cliente?.PlanoId is null) return false;
         var plano = await planos.ObterPorIdAsync(cliente.PlanoId.Value, ct);
-        return plano?.PermiteModuloCobranca == true;
+        return plano is not null
+               && LimitesEfetivosDoPlano.PermiteModuloCobranca(plano, cliente.PlanoPermiteNfse);
     }
 }

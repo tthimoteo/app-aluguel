@@ -13,6 +13,8 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
 
         b.Property(x => x.TipoPessoa).HasConversion<string>().HasMaxLength(2).IsRequired();
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+        b.Property(x => x.PlanoMaxImoveis);
+        b.Property(x => x.PlanoPermiteNfse);
         b.Property(x => x.Nome).HasMaxLength(150);
         b.Property(x => x.Cpf).HasMaxLength(11);
         b.Property(x => x.RazaoSocial).HasMaxLength(150);

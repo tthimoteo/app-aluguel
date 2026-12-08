@@ -30,22 +30,23 @@ public class ImovelRepository(AppDbContext db) : IImovelRepository
 
     public async Task<bool> PodeAdicionarImovelAsync(Guid clienteId, CancellationToken ct = default)
     {
-        var planoId = await db.Clientes
+        var cliente = await db.Clientes
             .Where(c => c.Id == clienteId)
-            .Select(c => c.PlanoId)
+            .Select(c => new { c.PlanoId, c.PlanoMaxImoveis })
             .FirstOrDefaultAsync(ct);
 
-        if (planoId is null)
+        if (cliente?.PlanoId is null)
             return false;
 
-        var plano = await db.Planos.FirstOrDefaultAsync(p => p.Id == planoId, ct);
+        var plano = await db.Planos.FirstOrDefaultAsync(p => p.Id == cliente.PlanoId, ct);
         if (plano is null)
             return false;
 
         var ativos = await db.Imoveis
             .CountAsync(i => i.ClienteId == clienteId && i.Status == StatusAtivoInativo.Ativo, ct);
 
-        return plano.PermiteMaisImoveis(ativos);
+        return Domain.Assinaturas.LimitesEfetivosDoPlano.PermiteMaisImoveis(
+            plano, cliente.PlanoMaxImoveis, ativos);
     }
 
     public Task<bool> PossuiContratoAtivoAsync(Guid imovelId, CancellationToken ct = default) =>

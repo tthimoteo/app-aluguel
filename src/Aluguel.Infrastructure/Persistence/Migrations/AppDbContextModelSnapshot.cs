@@ -434,6 +434,18 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                             PermiteNfse = true,
                             TrialDias = 0,
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("11111111-1111-1111-1111-111111111106"),
+                            Ativo = true,
+                            Codigo = "PERSONALIZADO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Nome = "Personalizado",
+                            PermiteBoleto = false,
+                            PermiteNfse = false,
+                            TrialDias = 0,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         });
                 });
 
@@ -587,6 +599,14 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("PlanoId")
                         .HasColumnType("uuid")
                         .HasColumnName("plano_id");
+
+                    b.Property<int?>("PlanoMaxImoveis")
+                        .HasColumnType("integer")
+                        .HasColumnName("plano_max_imoveis");
+
+                    b.Property<bool?>("PlanoPermiteNfse")
+                        .HasColumnType("boolean")
+                        .HasColumnName("plano_permite_nfse");
 
                     b.Property<string>("RazaoSocial")
                         .HasMaxLength(150)

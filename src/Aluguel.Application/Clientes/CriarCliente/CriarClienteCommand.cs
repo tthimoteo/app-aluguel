@@ -1,6 +1,7 @@
 using Aluguel.Application.Abstractions;
 using Aluguel.Application.Auditoria;
 using Aluguel.Application.Common.Validacoes;
+using Aluguel.Domain.Assinaturas;
 using Aluguel.Domain.Auditoria;
 using Aluguel.Domain.Clientes;
 using MediatR;
@@ -10,6 +11,8 @@ namespace Aluguel.Application.Clientes.CriarCliente;
 public sealed record CriarClienteCommand(
     TipoPessoa TipoPessoa,
     Guid? PlanoId,
+    int? PlanoMaxImoveis,
+    bool? PlanoPermiteNfse,
     string? Nome,
     string? Cpf,
     DateOnly? DataNascimento,
@@ -24,24 +27,32 @@ public sealed record CriarClienteCommand(
 
 public sealed class CriarClienteCommandHandler(
     IClienteRepository repositorio,
+    IPlanoRepository planos,
     ICurrentTenant tenant,
+    ICurrentUser currentUser,
     IAuditoriaService auditoria)
     : IRequestHandler<CriarClienteCommand, ClienteDto>
 {
     public async Task<ClienteDto> Handle(CriarClienteCommand request, CancellationToken cancellationToken)
     {
+        if (!currentUser.EhAdministrador)
+            throw new InvalidOperationException("Somente o Administrador pode cadastrar clientes manualmente.");
+
         var tenantId = tenant.TenantId
             ?? throw new InvalidOperationException("Tenant não resolvido no token da requisição.");
 
         var endereco = request.Endereco?.ParaValueObject();
 
         var cliente = request.TipoPessoa == TipoPessoa.PF
-            ? Cliente.CriarPessoaFisica(tenantId, request.PlanoId, request.Nome!,
+            ? Cliente.CriarPessoaFisica(tenantId, planoId: null, request.Nome!,
                 Documento.SomenteDigitos(request.Cpf)!, request.DataNascimento,
                 request.Telefone, request.Email, endereco)
-            : Cliente.CriarPessoaJuridica(tenantId, request.PlanoId, request.RazaoSocial!, request.NomeFantasia,
+            : Cliente.CriarPessoaJuridica(tenantId, planoId: null, request.RazaoSocial!, request.NomeFantasia,
                 Documento.SomenteDigitos(request.Cnpj)!, request.InscricaoMunicipal, request.CnaePrincipal,
                 request.Telefone, request.Email, endereco);
+
+        if (request.PlanoId is { } planoId)
+            await AplicarPlanoAsync(cliente, planoId, request.PlanoMaxImoveis, request.PlanoPermiteNfse, cancellationToken);
 
         repositorio.Adicionar(cliente);
         await repositorio.SalvarAlteracoesAsync(cancellationToken);
@@ -53,5 +64,26 @@ public sealed class CriarClienteCommandHandler(
             resumo: $"Cliente «{dto.NomeExibicao}» cadastrado",
             cancellationToken: cancellationToken);
         return dto;
+    }
+
+    private async Task AplicarPlanoAsync(
+        Cliente cliente, Guid planoId, int? maxImoveis, bool? permiteNfse, CancellationToken ct)
+    {
+        var plano = await planos.ObterPorIdAsync(planoId, ct)
+            ?? throw new InvalidOperationException("Plano informado não foi encontrado.");
+
+        if (!plano.Ativo)
+            throw new InvalidOperationException("Plano inativo não pode ser alocado.");
+
+        if (LimitesEfetivosDoPlano.EhPersonalizado(plano))
+        {
+            if (maxImoveis is null)
+                throw new InvalidOperationException(
+                    "Informe a quantidade máxima de imóveis para o plano Personalizado.");
+            cliente.DefinirPlanoPersonalizado(plano.Id, maxImoveis.Value, permiteNfse ?? false);
+            return;
+        }
+
+        cliente.DefinirPlano(plano.Id);
     }
 }

@@ -95,6 +95,22 @@ public class PlanoConfiguration : IEntityTypeConfiguration<Plano>
                 Ativo = true,
                 CreatedAt = Seed,
                 UpdatedAt = Seed,
+            },
+            new
+            {
+                Id = Guid.Parse("11111111-1111-1111-1111-111111111106"),
+                Codigo = PlanoCodigo.Personalizado,
+                Nome = "Personalizado",
+                // Limites reais ficam no cliente (PlanoMaxImoveis / PlanoPermiteNfse).
+                MaxImoveis = (int?)null,
+                MaxUsuarios = (int?)null,
+                PermiteNfse = false,
+                PermiteBoleto = false,
+                TrialDias = 0,
+                ValorMensal = (decimal?)null,
+                Ativo = true,
+                CreatedAt = Seed,
+                UpdatedAt = Seed,
             });
     }
 }
