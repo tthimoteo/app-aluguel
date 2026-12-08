@@ -112,7 +112,9 @@ export function PainelPagamentosAssinatura({
           </p>
         ) : (
           <p className="mt-4 text-xs text-muted-foreground">
-            Após a confirmação do PIX, o acesso é renovado por 30 dias a partir da data do pagamento.
+            Após o PIX, o próximo vencimento é contado a partir da data de vencimento do ciclo (30 dias),
+            mesmo se o pagamento for feito depois. Há 7 dias de tolerância após o vencimento sem pagamento;
+            depois disso o acesso fica restrito até a regularização.
           </p>
         )}
       </section>

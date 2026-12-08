@@ -74,4 +74,34 @@ public class PoliticaAcessoAssinaturaTests
                 StatusCliente.Ativo, PlanoCodigo.Avancado, null, DateTimeOffset.UtcNow)
             .Should().Be(NivelAcessoAssinatura.Pleno);
     }
+
+    [Fact]
+    public void Pendente_dentro_de_7_dias_apos_vencimento_tem_acesso_pleno()
+    {
+        var vencimento = DateTimeOffset.Parse("2026-11-01T00:00:00Z");
+        var a = new Assinatura(Tenant, ClienteId, PlanoId, 49.99m, StatusAssinatura.PendentePagamento);
+        typeof(Assinatura).GetProperty(nameof(Assinatura.ProximaCobranca))!
+            .SetValue(a, vencimento);
+        typeof(Assinatura).GetProperty(nameof(Assinatura.InicioTolerancia))!
+            .SetValue(a, vencimento);
+
+        PoliticaAcessoAssinatura.Avaliar(
+                StatusCliente.Ativo, PlanoCodigo.Basico, a, vencimento.AddDays(7))
+            .Should().Be(NivelAcessoAssinatura.Pleno);
+    }
+
+    [Fact]
+    public void Pendente_apos_7_dias_do_vencimento_fica_restrito()
+    {
+        var vencimento = DateTimeOffset.Parse("2026-11-01T00:00:00Z");
+        var a = new Assinatura(Tenant, ClienteId, PlanoId, 49.99m, StatusAssinatura.PendentePagamento);
+        typeof(Assinatura).GetProperty(nameof(Assinatura.ProximaCobranca))!
+            .SetValue(a, vencimento);
+        typeof(Assinatura).GetProperty(nameof(Assinatura.InicioTolerancia))!
+            .SetValue(a, vencimento);
+
+        PoliticaAcessoAssinatura.Avaliar(
+                StatusCliente.Ativo, PlanoCodigo.Basico, a, vencimento.AddDays(7).AddSeconds(1))
+            .Should().Be(NivelAcessoAssinatura.RestritoPagamento);
+    }
 }

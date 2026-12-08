@@ -89,6 +89,27 @@ public class AssinaturaCicloVidaHandlersTests
     }
 
     [Fact]
+    public async Task ProcessarCiclo_suspende_apos_7_dias_do_vencimento()
+    {
+        var ctx = MontarComAssinaturaAtiva(Basico, 49.99m);
+        var assinatura = ctx.Assinaturas.Itens[0];
+        var vencimento = DateTimeOffset.UtcNow.AddDays(-8);
+        typeof(Assinatura).GetProperty(nameof(Assinatura.ProximaCobranca))!
+            .SetValue(assinatura, vencimento);
+        typeof(Assinatura).GetProperty(nameof(Assinatura.FimCicloPago))!
+            .SetValue(assinatura, vencimento);
+        assinatura.IniciarRenovacaoAguardandoPagamento(DateTimeOffset.UtcNow.AddDays(-8));
+
+        var ciclo = new ProcessarCicloAssinaturasCommandHandler(
+            ctx.Assinaturas, ctx.Clientes, ctx.Planos, ctx.Pix, TimeProvider.System);
+        var r = await ciclo.Handle(new ProcessarCicloAssinaturasCommand(), CancellationToken.None);
+
+        assinatura.Status.Should().Be(StatusAssinatura.Suspensa);
+        ctx.Assinaturas.Auditorias.Should().Contain(a => a.Evento == EventoAssinatura.Suspensao);
+        r.Mensagens.Should().Contain(m => m.Contains("suspensa por inadimplência"));
+    }
+
+    [Fact]
     public async Task GerarCobranca_proximo_vencimento_cria_pix_e_inicia_pendencia()
     {
         var ctx = MontarComAssinaturaAtiva(Basico, 49.99m);

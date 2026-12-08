@@ -27,8 +27,6 @@ public sealed class ProcessarCicloAssinaturasCommandHandler(
     TimeProvider clock)
     : IRequestHandler<ProcessarCicloAssinaturasCommand, ProcessarCicloAssinaturasResultado>
 {
-    private static readonly TimeSpan ToleranciaInadimplencia = TimeSpan.FromDays(7);
-
     public async Task<ProcessarCicloAssinaturasResultado> Handle(
         ProcessarCicloAssinaturasCommand request, CancellationToken cancellationToken)
     {
@@ -78,14 +76,16 @@ public sealed class ProcessarCicloAssinaturasCommandHandler(
 
                 if (assinatura.Status == StatusAssinatura.PendentePagamento)
                 {
-                    var inicio = assinatura.InicioTolerancia ?? assinatura.UpdatedAt;
-                    if (agora - inicio > ToleranciaInadimplencia)
+                    // Tolerância de 7 dias a partir do vencimento do ciclo (não da geração do PIX).
+                    var vencimento = PoliticaAcessoAssinatura.VencimentoParaTolerancia(assinatura);
+                    if (agora > vencimento.Add(PoliticaAcessoAssinatura.ToleranciaInadimplencia))
                     {
                         assinatura.SuspenderPorInadimplencia(agora);
                         assinaturas.AdicionarAuditoria(new AuditoriaAssinatura(
                             assinatura.TenantId, assinatura.ClienteId, EventoAssinatura.Suspensao,
                             assinaturaId: assinatura.Id,
-                            descricao: "Suspensa por inadimplência após tolerância de 7 dias"));
+                            descricao:
+                            $"Suspensa por inadimplência após 7 dias do vencimento ({vencimento:yyyy-MM-dd})"));
                         await assinaturas.SalvarAlteracoesAsync(cancellationToken);
                         msgs.Add($"Assinatura {assinatura.Id}: suspensa por inadimplência");
                     }

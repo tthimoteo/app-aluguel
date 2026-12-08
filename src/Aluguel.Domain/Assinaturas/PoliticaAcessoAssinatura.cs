@@ -14,7 +14,7 @@ public enum NivelAcessoAssinatura
 }
 
 /// <summary>
-/// Regras de acesso: Trial (7 dias), planos pagos (PIX/identificação de pagamento),
+/// Regras de acesso: Trial (7 dias), planos pagos (PIX + tolerância de 7 dias após o vencimento),
 /// Pro e demais sob controle operacional do Administrador (Ativo/Inativo/Bloqueado).
 /// </summary>
 public static class PoliticaAcessoAssinatura
@@ -40,7 +40,6 @@ public static class PoliticaAcessoAssinatura
             if (string.Equals(planoCodigo, PlanoCodigo.Trial, StringComparison.OrdinalIgnoreCase))
                 return NivelAcessoAssinatura.RestritoPagamento;
             // Plano pago sem ciclo de assinatura: alocação administrativa (Ativo) libera o acesso.
-            // Quando existir assinatura, o status/PIX passa a mandar.
             return NivelAcessoAssinatura.Pleno;
         }
 
@@ -50,7 +49,7 @@ public static class PoliticaAcessoAssinatura
             StatusAssinatura.Trial => TrialValido(assinatura, agora)
                 ? NivelAcessoAssinatura.Pleno
                 : NivelAcessoAssinatura.RestritoPagamento,
-            StatusAssinatura.PendentePagamento => DentroDaTolerancia(assinatura, agora)
+            StatusAssinatura.PendentePagamento => DentroDaToleranciaAposVencimento(assinatura, agora)
                 ? NivelAcessoAssinatura.Pleno
                 : NivelAcessoAssinatura.RestritoPagamento,
             StatusAssinatura.Suspensa => NivelAcessoAssinatura.RestritoPagamento,
@@ -63,13 +62,31 @@ public static class PoliticaAcessoAssinatura
         assinatura.Status == StatusAssinatura.Trial
         && (assinatura.DataFimTrial is null || agora < assinatura.DataFimTrial);
 
-    public static bool DentroDaTolerancia(Assinatura assinatura, DateTimeOffset agora)
+    /// <summary>
+    /// Data a partir da qual corre a tolerância de 7 dias: vencimento do ciclo
+    /// (<see cref="Assinatura.ProximaCobranca"/> / <see cref="Assinatura.FimCicloPago"/>),
+    /// com fallback para <see cref="Assinatura.InicioTolerancia"/>.
+    /// </summary>
+    public static DateTimeOffset VencimentoParaTolerancia(Assinatura assinatura) =>
+        assinatura.ProximaCobranca
+        ?? assinatura.FimCicloPago
+        ?? assinatura.InicioTolerancia
+        ?? assinatura.UpdatedAt;
+
+    /// <summary>
+    /// Planos pagos: acesso pleno até vencimento + 7 dias sem pagamento.
+    /// </summary>
+    public static bool DentroDaToleranciaAposVencimento(Assinatura assinatura, DateTimeOffset agora)
     {
         if (assinatura.Status != StatusAssinatura.PendentePagamento)
             return false;
-        var inicio = assinatura.InicioTolerancia ?? assinatura.UpdatedAt;
-        return agora - inicio <= ToleranciaInadimplencia;
+        var vencimento = VencimentoParaTolerancia(assinatura);
+        return agora <= vencimento.Add(ToleranciaInadimplencia);
     }
+
+    /// <summary>Compat: alias da tolerância pós-vencimento.</summary>
+    public static bool DentroDaTolerancia(Assinatura assinatura, DateTimeOffset agora) =>
+        DentroDaToleranciaAposVencimento(assinatura, agora);
 
     public static bool EhPlanoPagoCatalogo(string? codigo) =>
         string.Equals(codigo, PlanoCodigo.Basico, StringComparison.OrdinalIgnoreCase)
@@ -83,9 +100,9 @@ public static class PoliticaAcessoAssinatura
         NivelAcessoAssinatura.RestritoPagamento when assinatura?.Status == StatusAssinatura.Trial =>
             "Período de testes de 7 dias encerrado. Contrate um plano para continuar.",
         NivelAcessoAssinatura.RestritoPagamento when assinatura?.Status == StatusAssinatura.Suspensa =>
-            "Assinatura suspensa — regularize o pagamento para recuperar o acesso.",
+            "Assinatura suspensa — a tolerância de 7 dias após o vencimento encerrou. Regularize o pagamento.",
         NivelAcessoAssinatura.RestritoPagamento when assinatura?.Status == StatusAssinatura.PendentePagamento =>
-            "Pagamento do plano pendente. Regularize via PIX em Minha Conta.",
+            "Pagamento do plano pendente. Há até 7 dias após o vencimento para regularizar via PIX.",
         NivelAcessoAssinatura.RestritoPagamento =>
             "Acesso restrito: regularize a assinatura ou o pagamento do plano em Minha Conta.",
         _ => string.Empty,

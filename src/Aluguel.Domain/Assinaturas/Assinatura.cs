@@ -147,7 +147,10 @@ public class Assinatura : AggregateRoot, ITenantOwned, IAuditable
         return PlanoId;
     }
 
-    /// <summary>Inicia renovação do ciclo (30 dias) aguardando PIX.</summary>
+    /// <summary>
+    /// Inicia renovação do ciclo (30 dias) aguardando PIX.
+    /// A tolerância de 7 dias conta a partir do <see cref="ProximaCobranca"/> (vencimento), não do momento da geração do PIX.
+    /// </summary>
     public void IniciarRenovacaoAguardandoPagamento(DateTimeOffset agora)
     {
         if (CancelamentoSolicitadoEm is not null)
@@ -157,7 +160,8 @@ public class Assinatura : AggregateRoot, ITenantOwned, IAuditable
             throw new InvalidOperationException("Somente assinatura ativa entra em renovação.");
 
         Status = StatusAssinatura.PendentePagamento;
-        InicioTolerancia = agora;
+        // Vencimento do ciclo vigente — base da tolerância de 7 dias.
+        InicioTolerancia = ProximaCobranca ?? FimCicloPago ?? agora;
         UpdatedAt = agora;
     }
 
@@ -168,16 +172,21 @@ public class Assinatura : AggregateRoot, ITenantOwned, IAuditable
             throw new InvalidOperationException("Somente assinatura suspensa pode preparar reativação.");
 
         Status = StatusAssinatura.PendentePagamento;
-        InicioTolerancia = agora;
+        // Mantém o vencimento original do ciclo, se houver; senão a tolerância começa agora.
+        InicioTolerancia = ProximaCobranca ?? FimCicloPago ?? InicioTolerancia ?? agora;
         UpdatedAt = agora;
     }
 
     /// <summary>
     /// Ativa/reinicia o ciclo após liquidação PIX (contratação, upgrade ou renovação).
-    /// Concede <see cref="DuracaoCicloPago"/> (30 dias) de acesso a partir do pagamento.
+    /// Na renovação, o próximo vencimento é o vencimento anterior + 30 dias (não a data do pagamento).
+    /// Na primeira contratação (sem vencimento prévio), o ciclo inicia na data do pagamento.
     /// </summary>
     public void AtivarAposPagamento(DateTimeOffset agora, Guid planoPagoId, decimal valorPago)
     {
+        var vencimentoDoCiclo = ProximaCobranca ?? FimCicloPago;
+        var ancora = vencimentoDoCiclo ?? agora;
+
         PlanoId = planoPagoId;
         ValorMensal = valorPago;
         PlanoAgendadoId = null;
@@ -185,8 +194,8 @@ public class Assinatura : AggregateRoot, ITenantOwned, IAuditable
         Status = StatusAssinatura.Ativa;
         InicioTolerancia = null;
         CanceladaEm = null;
-        ProximaCobranca = agora.Add(DuracaoCicloPago);
-        FimCicloPago = agora.Add(DuracaoCicloPago);
+        ProximaCobranca = ancora.Add(DuracaoCicloPago);
+        FimCicloPago = ancora.Add(DuracaoCicloPago);
         UpdatedAt = agora;
     }
 

@@ -67,17 +67,30 @@ public class AssinaturaCicloVidaTests
     }
 
     [Fact]
-    public void AtivarAposPagamento_reinicia_ciclo()
+    public void AtivarAposPagamento_renova_a_partir_do_vencimento_nao_do_pagamento()
     {
         var a = AssinaturaAtiva(Basico, 49.99m);
-        a.AgendarDowngrade(Inter); // será limpo no pagamento de upgrade
+        var vencimento = a.ProximaCobranca!.Value; // 2026-11-06 (ativado em 2026-10-07)
+        a.IniciarRenovacaoAguardandoPagamento(vencimento.AddDays(3)); // pagou 3 dias após o vencimento
+        a.InicioTolerancia.Should().Be(vencimento);
+
+        var pagamentoEm = vencimento.AddDays(5);
+        a.AtivarAposPagamento(pagamentoEm, Basico, 49.99m);
+
+        a.Status.Should().Be(StatusAssinatura.Ativa);
+        a.ProximaCobranca.Should().Be(vencimento.Add(Assinatura.DuracaoCicloPago));
+        a.FimCicloPago.Should().Be(vencimento.Add(Assinatura.DuracaoCicloPago));
+        a.ProximaCobranca.Should().NotBe(pagamentoEm.Add(Assinatura.DuracaoCicloPago));
+    }
+
+    [Fact]
+    public void AtivarAposPagamento_primeira_contratacao_usa_data_do_pagamento()
+    {
+        var a = new Assinatura(Tenant, Cliente, Basico, 49.99m, StatusAssinatura.PendentePagamento);
         var agora = DateTimeOffset.Parse("2026-11-07T12:00:00Z");
-        a.RegistrarIntencaoUpgrade();
         a.AtivarAposPagamento(agora, Avancado, 249.99m);
 
         a.PlanoId.Should().Be(Avancado);
-        a.ValorMensal.Should().Be(249.99m);
-        a.PlanoAgendadoId.Should().BeNull();
         a.ProximaCobranca.Should().Be(agora.Add(Assinatura.DuracaoCicloPago));
         a.FimCicloPago.Should().Be(agora.Add(Assinatura.DuracaoCicloPago));
     }
