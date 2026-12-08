@@ -7,6 +7,9 @@ public interface IAssinaturaRepository
 {
     Task<Assinatura?> ObterVigentePorClienteAsync(Guid clienteId, CancellationToken ct = default);
 
+    /// <summary>Assinatura mais recente do cliente (inclui Suspensa/Cancelada para regularização).</summary>
+    Task<Assinatura?> ObterMaisRecentePorClienteAsync(Guid clienteId, CancellationToken ct = default);
+
     Task<Assinatura?> ObterPorIdAsync(Guid id, CancellationToken ct = default);
 
     Task<PagamentoPlano?> ObterPagamentoPorIdAsync(Guid pagamentoId, CancellationToken ct = default);

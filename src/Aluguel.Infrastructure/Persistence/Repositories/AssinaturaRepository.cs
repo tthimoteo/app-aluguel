@@ -18,6 +18,13 @@ public class AssinaturaRepository(AppDbContext db) : IAssinaturaRepository
             .Include(a => a.Pagamentos)
             .FirstOrDefaultAsync(a => a.ClienteId == clienteId && Vigentes.Contains(a.Status), ct);
 
+    public Task<Assinatura?> ObterMaisRecentePorClienteAsync(Guid clienteId, CancellationToken ct = default) =>
+        db.Assinaturas
+            .Include(a => a.Pagamentos)
+            .Where(a => a.ClienteId == clienteId)
+            .OrderByDescending(a => a.UpdatedAt)
+            .FirstOrDefaultAsync(ct);
+
     public Task<Assinatura?> ObterPorIdAsync(Guid id, CancellationToken ct = default) =>
         db.Assinaturas.Include(a => a.Pagamentos).FirstOrDefaultAsync(a => a.Id == id, ct);
 
@@ -45,7 +52,8 @@ public class AssinaturaRepository(AppDbContext db) : IAssinaturaRepository
             .Include(a => a.Pagamentos)
             .Where(a =>
                 a.Status == StatusAssinatura.Ativa
-                || a.Status == StatusAssinatura.PendentePagamento);
+                || a.Status == StatusAssinatura.PendentePagamento
+                || a.Status == StatusAssinatura.Trial);
 
         if (!forcarTodas)
         {
@@ -58,7 +66,10 @@ public class AssinaturaRepository(AppDbContext db) : IAssinaturaRepository
                     && a.ProximaCobranca != null
                     && a.ProximaCobranca <= agora)
                 || (a.Status == StatusAssinatura.PendentePagamento
-                    && a.InicioTolerancia != null));
+                    && (a.InicioTolerancia != null || a.UpdatedAt != default))
+                || (a.Status == StatusAssinatura.Trial
+                    && a.DataFimTrial != null
+                    && a.DataFimTrial <= agora));
         }
 
         return await query.OrderBy(a => a.ProximaCobranca).ToListAsync(ct);

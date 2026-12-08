@@ -88,6 +88,32 @@ public class AssinaturaCicloVidaHandlersTests
     }
 
     [Fact]
+    public async Task ProcessarCiclo_expira_trial_apos_7_dias()
+    {
+        var planos = new FakePlanoRepository();
+        var trialId = Guid.Parse("11111111-1111-1111-1111-111111111101");
+        planos.Itens.Add(new Plano(trialId, PlanoCodigo.Trial, "Trial", 1, 1, false, 7, 0m));
+
+        var clientes = new FakeClienteRepository();
+        var cliente = Cliente.CriarPessoaFisica(TenantId, trialId, "Trial User", "39053344705", null, null, null, null);
+        clientes.Itens.Add(cliente);
+
+        var assinaturas = new FakeAssinaturaRepository();
+        var assinatura = new Assinatura(TenantId, cliente.Id, trialId, 0m, StatusAssinatura.Trial);
+        typeof(Assinatura).GetProperty(nameof(Assinatura.DataFimTrial))!
+            .SetValue(assinatura, DateTimeOffset.UtcNow.AddDays(-1));
+        assinaturas.Itens.Add(assinatura);
+
+        var ciclo = new ProcessarCicloAssinaturasCommandHandler(
+            assinaturas, clientes, planos, new FakeInterPixProvider(), TimeProvider.System);
+        var r = await ciclo.Handle(new ProcessarCicloAssinaturasCommand(), CancellationToken.None);
+
+        r.TrialsExpirados.Should().Be(1);
+        assinatura.Status.Should().Be(StatusAssinatura.Suspensa);
+        assinaturas.Auditorias.Should().Contain(a => a.Evento == EventoAssinatura.Suspensao);
+    }
+
+    [Fact]
     public async Task ProcessarCiclo_aplica_downgrade_e_gera_renovacao()
     {
         var ctx = MontarComAssinaturaAtiva(Avancado, 249.99m);

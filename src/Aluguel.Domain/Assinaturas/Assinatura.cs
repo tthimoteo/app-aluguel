@@ -50,15 +50,17 @@ public class Assinatura : AggregateRoot, ITenantOwned, IAuditable
     /// <summary>
     /// Primeira contratação (Trial → pago): fica pendente até o PIX.
     /// </summary>
-    public void IniciarPrimeiraContratacao(Guid planoDestinoId, decimal valorMensal)
+    public void IniciarPrimeiraContratacao(Guid planoDestinoId, decimal valorMensal, DateTimeOffset? agora = null)
     {
         GarantirNaoCanceladaDefinitiva();
+        var momento = agora ?? DateTimeOffset.UtcNow;
         PlanoId = planoDestinoId;
         ValorMensal = valorMensal;
         PlanoAgendadoId = null;
         CancelamentoSolicitadoEm = null;
         Status = StatusAssinatura.PendentePagamento;
-        UpdatedAt = DateTimeOffset.UtcNow;
+        InicioTolerancia = momento;
+        UpdatedAt = momento;
     }
 
     /// <summary>
@@ -193,6 +195,18 @@ public class Assinatura : AggregateRoot, ITenantOwned, IAuditable
     public void SuspenderPorInadimplencia(DateTimeOffset agora)
     {
         if (Status is not (StatusAssinatura.PendentePagamento or StatusAssinatura.Ativa))
+            return;
+
+        Status = StatusAssinatura.Suspensa;
+        UpdatedAt = agora;
+    }
+
+    /// <summary>Trial → Suspensa ao fim dos 7 dias sem contratação (CASO 5 / máquina de estados).</summary>
+    public void ExpirarTrial(DateTimeOffset agora)
+    {
+        if (Status != StatusAssinatura.Trial)
+            return;
+        if (DataFimTrial is { } fim && agora < fim)
             return;
 
         Status = StatusAssinatura.Suspensa;

@@ -47,6 +47,14 @@ async function bffFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const body = texto ? (JSON.parse(texto) as unknown) : null;
 
   if (!res.ok) {
+    if (
+      res.status === 402 &&
+      typeof window !== "undefined" &&
+      !window.location.pathname.startsWith("/minha-conta") &&
+      !window.location.pathname.startsWith("/login")
+    ) {
+      window.location.assign("/minha-conta?regularizar=1");
+    }
     throw new BffError(res.status, mensagemApiErro(body));
   }
 

@@ -45,8 +45,15 @@ export function LoginForm() {
       return;
     }
 
+    const body = (await res.json().catch(() => null)) as {
+      usuario?: { clientes?: { acessoRestrito?: boolean }[]; roles?: string[] };
+    } | null;
+    const ehAdmin = body?.usuario?.roles?.includes("Administrador") === true;
+    const restrito =
+      !ehAdmin && body?.usuario?.clientes?.some((c) => c.acessoRestrito) === true;
+
     startTransition(() => {
-      router.push(destinoSeguro());
+      router.push(restrito ? "/minha-conta" : destinoSeguro());
       router.refresh();
     });
   }

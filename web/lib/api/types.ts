@@ -7,6 +7,9 @@ export type VinculoCliente = {
   status: string;
   /** Plano permite NFS-e e boletos (módulo Cobrança). */
   permiteCobranca?: boolean;
+  /** True quando só Minha Conta / pagamento estão liberados (trial expirado / inadimplência). */
+  acessoRestrito?: boolean;
+  motivoRestricao?: string | null;
 };
 
 export type CobrancaListItem = {

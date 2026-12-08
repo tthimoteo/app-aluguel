@@ -130,6 +130,9 @@ sealed class FakeAssinaturaRepository : IAssinaturaRepository
         Task.FromResult(Itens.FirstOrDefault(a => a.ClienteId == clienteId &&
             a.Status is StatusAssinatura.Trial or StatusAssinatura.PendentePagamento or StatusAssinatura.Ativa));
 
+    public Task<Assinatura?> ObterMaisRecentePorClienteAsync(Guid clienteId, CancellationToken ct = default) =>
+        Task.FromResult(Itens.Where(a => a.ClienteId == clienteId).OrderByDescending(a => a.UpdatedAt).FirstOrDefault());
+
     public Task<Assinatura?> ObterPorIdAsync(Guid id, CancellationToken ct = default) =>
         Task.FromResult(Itens.FirstOrDefault(a => a.Id == id));
 
@@ -146,13 +149,14 @@ sealed class FakeAssinaturaRepository : IAssinaturaRepository
         DateTimeOffset agora, bool forcarTodas, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Assinatura>>(
             forcarTodas
-                ? Itens.Where(a => a.Status is StatusAssinatura.Ativa or StatusAssinatura.PendentePagamento).ToList()
+                ? Itens.Where(a => a.Status is StatusAssinatura.Ativa or StatusAssinatura.PendentePagamento or StatusAssinatura.Trial).ToList()
                 : Itens.Where(a =>
                     (a.CancelamentoSolicitadoEm != null && a.Status == StatusAssinatura.Ativa
                         && (a.FimCicloPago == null || a.FimCicloPago <= agora))
                     || (a.Status == StatusAssinatura.Ativa && a.CancelamentoSolicitadoEm == null
                         && a.ProximaCobranca != null && a.ProximaCobranca <= agora)
-                    || a.Status == StatusAssinatura.PendentePagamento).ToList());
+                    || a.Status == StatusAssinatura.PendentePagamento
+                    || (a.Status == StatusAssinatura.Trial && a.DataFimTrial != null && a.DataFimTrial <= agora)).ToList());
 
     public void Adicionar(Assinatura assinatura) => Itens.Add(assinatura);
 

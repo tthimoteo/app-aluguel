@@ -16,6 +16,7 @@ public sealed record ProcessarCicloAssinaturasResultado(
     int CancelamentosEfetivados,
     int RenovacoesGeradas,
     int DowngradesAplicados,
+    int TrialsExpirados,
     IReadOnlyList<string> Mensagens);
 
 public sealed class ProcessarCicloAssinaturasCommandHandler(
@@ -36,6 +37,7 @@ public sealed class ProcessarCicloAssinaturasCommandHandler(
         var cancelados = 0;
         var renovacoes = 0;
         var downgrades = 0;
+        var trialsExpirados = 0;
 
         var aVencer = await assinaturas.ListarParaProcessamentoCicloAsync(agora, request.ForcarTodas, cancellationToken);
 
@@ -43,6 +45,26 @@ public sealed class ProcessarCicloAssinaturasCommandHandler(
         {
             try
             {
+                var plano = await planos.ObterPorIdAsync(assinatura.PlanoId, cancellationToken);
+                // Pro não entra no ciclo PIX — acesso controlado pelo Administrador no status do cliente.
+                if (plano is not null && LimitesEfetivosDoPlano.EhPro(plano))
+                    continue;
+
+                if (assinatura.Status == StatusAssinatura.Trial
+                    && (request.ForcarTodas
+                        || (assinatura.DataFimTrial is { } fimTrial && fimTrial <= agora)))
+                {
+                    assinatura.ExpirarTrial(agora);
+                    assinaturas.AdicionarAuditoria(new AuditoriaAssinatura(
+                        assinatura.TenantId, assinatura.ClienteId, EventoAssinatura.Suspensao,
+                        assinaturaId: assinatura.Id,
+                        descricao: "Trial expirado após 7 dias sem contratação"));
+                    await assinaturas.SalvarAlteracoesAsync(cancellationToken);
+                    trialsExpirados++;
+                    msgs.Add($"Assinatura {assinatura.Id}: trial expirado");
+                    continue;
+                }
+
                 if (assinatura.CancelamentoSolicitadoEm is not null
                     && assinatura.Status == StatusAssinatura.Ativa
                     && (request.ForcarTodas
@@ -54,17 +76,19 @@ public sealed class ProcessarCicloAssinaturasCommandHandler(
                     continue;
                 }
 
-                if (assinatura.Status == StatusAssinatura.PendentePagamento
-                    && assinatura.InicioTolerancia is { } inicio
-                    && agora - inicio > ToleranciaInadimplencia)
+                if (assinatura.Status == StatusAssinatura.PendentePagamento)
                 {
-                    assinatura.SuspenderPorInadimplencia(agora);
-                    assinaturas.AdicionarAuditoria(new AuditoriaAssinatura(
-                        assinatura.TenantId, assinatura.ClienteId, EventoAssinatura.Suspensao,
-                        assinaturaId: assinatura.Id,
-                        descricao: "Suspensa por inadimplência após tolerância de 7 dias"));
-                    await assinaturas.SalvarAlteracoesAsync(cancellationToken);
-                    msgs.Add($"Assinatura {assinatura.Id}: suspensa por inadimplência");
+                    var inicio = assinatura.InicioTolerancia ?? assinatura.UpdatedAt;
+                    if (agora - inicio > ToleranciaInadimplencia)
+                    {
+                        assinatura.SuspenderPorInadimplencia(agora);
+                        assinaturas.AdicionarAuditoria(new AuditoriaAssinatura(
+                            assinatura.TenantId, assinatura.ClienteId, EventoAssinatura.Suspensao,
+                            assinaturaId: assinatura.Id,
+                            descricao: "Suspensa por inadimplência após tolerância de 7 dias"));
+                        await assinaturas.SalvarAlteracoesAsync(cancellationToken);
+                        msgs.Add($"Assinatura {assinatura.Id}: suspensa por inadimplência");
+                    }
                     continue;
                 }
 
@@ -92,7 +116,8 @@ public sealed class ProcessarCicloAssinaturasCommandHandler(
             }
         }
 
-        return new ProcessarCicloAssinaturasResultado(cancelados, renovacoes, downgrades, msgs);
+        return new ProcessarCicloAssinaturasResultado(
+            cancelados, renovacoes, downgrades, trialsExpirados, msgs);
     }
 
     private async Task EfetivarCancelamentoAsync(

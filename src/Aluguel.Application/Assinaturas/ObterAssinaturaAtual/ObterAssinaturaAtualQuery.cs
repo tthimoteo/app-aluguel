@@ -22,7 +22,8 @@ public sealed class ObterAssinaturaAtualQueryHandler(
         if (!EscopoCliente.PodeAcessar(currentUser, clienteId))
             return null;
 
-        var assinatura = await assinaturas.ObterVigentePorClienteAsync(clienteId, cancellationToken);
+        var assinatura = await assinaturas.ObterMaisRecentePorClienteAsync(clienteId, cancellationToken)
+            ?? await assinaturas.ObterVigentePorClienteAsync(clienteId, cancellationToken);
         if (assinatura is null)
             return null;
 

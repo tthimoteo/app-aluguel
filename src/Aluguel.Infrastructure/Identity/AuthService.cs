@@ -101,6 +101,7 @@ public class AuthService(
 
     public async Task<IReadOnlyList<VinculoClienteDto>> ListarVinculosAsync(Guid userId, CancellationToken ct = default)
     {
+        var agora = DateTimeOffset.UtcNow;
         var vinculos = await (
             from v in db.UsuariosClientes.AsNoTracking()
             join c in db.Clientes.AsNoTracking() on v.ClienteId equals c.Id
@@ -115,22 +116,37 @@ public class AuthService(
                 c.RazaoSocial,
                 Perfil = v.Perfil,
                 v.Status,
+                ClienteStatus = c.Status,
                 PlanoCodigo = p != null ? p.Codigo : null,
                 CatalogoPermiteNfse = p != null && p.PermiteNfse,
                 OverridePermiteNfse = c.PlanoPermiteNfse,
             }
         ).ToListAsync(ct);
 
-        return vinculos
-            .Select(x => new VinculoClienteDto(
+        var resultado = new List<VinculoClienteDto>(vinculos.Count);
+        foreach (var x in vinculos)
+        {
+            var assinatura = await db.Assinaturas.AsNoTracking()
+                .Where(a => a.ClienteId == x.ClienteId)
+                .OrderByDescending(a => a.UpdatedAt)
+                .FirstOrDefaultAsync(ct);
+
+            var nivel = PoliticaAcessoAssinatura.Avaliar(x.ClienteStatus, x.PlanoCodigo, assinatura, agora);
+            resultado.Add(new VinculoClienteDto(
                 x.ClienteId,
                 string.IsNullOrWhiteSpace(x.Nome) ? x.RazaoSocial ?? "" : x.Nome!,
                 x.Perfil.ToString(),
                 x.Status.ToString(),
                 LimitesEfetivosDoPlano.EhPro(x.PlanoCodigo)
                     ? (x.OverridePermiteNfse ?? x.CatalogoPermiteNfse)
-                    : x.CatalogoPermiteNfse))
-            .ToList();
+                    : x.CatalogoPermiteNfse,
+                AcessoRestrito: nivel == NivelAcessoAssinatura.RestritoPagamento,
+                MotivoRestricao: nivel == NivelAcessoAssinatura.RestritoPagamento
+                    ? PoliticaAcessoAssinatura.Mensagem(nivel, assinatura)
+                    : null));
+        }
+
+        return resultado;
     }
 
     private async Task<ContextoAuth> ResolverContextoAsync(AppUser user, Guid? clienteIdPreferido, CancellationToken ct)
@@ -152,25 +168,42 @@ public class AuthService(
         if (escolhido is null)
             return ContextoAuth.Falha("Você não está vinculado a este cliente.");
 
-        var cliente = await db.Clientes.AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == escolhido.ClienteId, ct);
+        var cliente = await db.Clientes.FirstOrDefaultAsync(c => c.Id == escolhido.ClienteId, ct);
         if (cliente is null)
             return ContextoAuth.Falha("Cliente vinculado não encontrado.");
 
-        if (cliente.Status == StatusCliente.Bloqueado)
-            return ContextoAuth.Falha(
-                "Acesso bloqueado: a assinatura foi encerrada ao fim do período pago. " +
-                "Entre em contato com a Lucrare para reativar.");
+        string? planoCodigo = null;
+        if (cliente.PlanoId is { } planoId)
+        {
+            planoCodigo = await db.Planos.AsNoTracking()
+                .Where(p => p.Id == planoId)
+                .Select(p => p.Codigo)
+                .FirstOrDefaultAsync(ct);
+        }
 
-        if (cliente.Status == StatusCliente.Inativo)
-            return ContextoAuth.Falha("Cliente inativo. Entre em contato com o administrador.");
+        var agora = DateTimeOffset.UtcNow;
+        var assinatura = await db.Assinaturas
+            .Where(a => a.ClienteId == escolhido.ClienteId)
+            .OrderByDescending(a => a.UpdatedAt)
+            .FirstOrDefaultAsync(ct);
 
-        var assinaturaCancelada = await db.Assinaturas.AsNoTracking().AnyAsync(a =>
-            a.ClienteId == escolhido.ClienteId && a.Status == StatusAssinatura.Cancelada, ct);
-        if (assinaturaCancelada && cliente.Status != StatusCliente.Ativo)
-            return ContextoAuth.Falha(
-                "Assinatura cancelada. Contrate um novo plano para recuperar o acesso.");
+        // Expira trial imediatamente no login (não espera o job horário).
+        if (assinatura is { Status: StatusAssinatura.Trial }
+            && !PoliticaAcessoAssinatura.TrialValido(assinatura, agora))
+        {
+            assinatura.ExpirarTrial(agora);
+            db.AuditoriasAssinatura.Add(new AuditoriaAssinatura(
+                assinatura.TenantId, cliente.Id, EventoAssinatura.Suspensao,
+                assinaturaId: assinatura.Id,
+                descricao: "Trial expirado no login após 7 dias sem contratação"));
+            await db.SaveChangesAsync(ct);
+        }
 
+        var nivel = PoliticaAcessoAssinatura.Avaliar(cliente.Status, planoCodigo, assinatura, agora);
+        if (nivel == NivelAcessoAssinatura.Negado)
+            return ContextoAuth.Falha(PoliticaAcessoAssinatura.Mensagem(nivel, assinatura));
+
+        // RestritoPagamento: login permitido; o middleware limita as rotas (CASO 5).
         return ContextoAuth.Cliente(escolhido.ClienteId, escolhido.Perfil.ToString());
     }
 

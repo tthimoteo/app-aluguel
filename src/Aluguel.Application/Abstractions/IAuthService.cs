@@ -17,7 +17,10 @@ public record VinculoClienteDto(
     string Perfil,
     string Status,
     /// <summary>Plano do cliente permite NFS-e e boletos (módulo Cobrança).</summary>
-    bool PermiteCobranca = false);
+    bool PermiteCobranca = false,
+    /// <summary>True quando só Minha Conta / pagamento estão liberados (CASO 5).</summary>
+    bool AcessoRestrito = false,
+    string? MotivoRestricao = null);
 
 /// <summary>Par de tokens (access + refresh) e dados do usuário.</summary>
 public record TokensAutenticacao(

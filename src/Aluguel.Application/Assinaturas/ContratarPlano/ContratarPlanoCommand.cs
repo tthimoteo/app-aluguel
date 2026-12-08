@@ -159,7 +159,7 @@ public sealed class ContratarPlanoCommandHandler(
         else if (primeiraContratacao)
         {
             assinatura = vigente;
-            assinatura.IniciarPrimeiraContratacao(plano.Id, plano.ValorMensal!.Value);
+            assinatura.IniciarPrimeiraContratacao(plano.Id, plano.ValorMensal!.Value, clock.GetUtcNow());
             operacao = "Contratacao";
             evento = EventoAssinatura.Contratacao;
         }

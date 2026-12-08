@@ -26,11 +26,11 @@ public sealed class AssinaturaCicloHostedService(
                 using var scope = scopes.CreateScope();
                 var sender = scope.ServiceProvider.GetRequiredService<ISender>();
                 var r = await sender.Send(new ProcessarCicloAssinaturasCommand(), stoppingToken);
-                if (r.CancelamentosEfetivados + r.RenovacoesGeradas + r.DowngradesAplicados > 0)
+                if (r.CancelamentosEfetivados + r.RenovacoesGeradas + r.DowngradesAplicados + r.TrialsExpirados > 0)
                 {
                     logger.LogInformation(
-                        "Ciclo assinaturas: cancelados={Cancelados}, renovações={Renovacoes}, downgrades={Downgrades}",
-                        r.CancelamentosEfetivados, r.RenovacoesGeradas, r.DowngradesAplicados);
+                        "Ciclo assinaturas: cancelados={Cancelados}, renovações={Renovacoes}, downgrades={Downgrades}, trials={Trials}",
+                        r.CancelamentosEfetivados, r.RenovacoesGeradas, r.DowngradesAplicados, r.TrialsExpirados);
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

@@ -522,6 +522,12 @@ export function FormularioMinhaConta({
               : "Upgrade: cobrança imediata e novo ciclo. Downgrade: agendado na próxima renovação (sem estorno)."}
           </p>
 
+          {!ehAdmin && (assinatura?.status === "Suspensa" || assinatura?.status === "Cancelada") ? (
+            <div className="mb-4 rounded-[4px] border border-destructive/40 bg-[#f8d7da] p-3 text-sm text-[#721c24]">
+              Acesso restrito: regularize o plano via PIX abaixo para recuperar o uso completo da aplicação.
+            </div>
+          ) : null}
+
           {!ehAdmin && assinatura ? (
             <div className="mb-4 space-y-2 text-sm">
               {assinatura.proximaCobranca ? (
