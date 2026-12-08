@@ -5,10 +5,12 @@ import { EmptyState } from "@/components/data/empty-state";
 import { PageHeader } from "@/components/data/page-header";
 import { SearchForm } from "@/components/data/search-form";
 import { StatusBadge } from "@/components/data/status-badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api/server";
 import { requireSession, temPerfil } from "@/lib/auth/session";
 import { formatarCpfCnpj } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export default async function ClientesPage({
   searchParams,
@@ -26,10 +28,15 @@ export default async function ClientesPage({
       <PageHeader
         titulo="Clientes"
         descricao="Gestão de clientes da plataforma (somente Administrador)."
+        acao={
+          <Link href="/clientes/novo" className={cn(buttonVariants(), "h-9 rounded-[4px]")}>
+            Novo cliente
+          </Link>
+        }
       />
       <SearchForm placeholder="Nome, CPF ou CNPJ" defaultValue={termo} />
       {pagina.itens.length === 0 ? (
-        <EmptyState />
+        <EmptyState mensagem="Nenhum cliente encontrado. Cadastre o primeiro com “Novo cliente”." />
       ) : (
         <DataList
           desktop={

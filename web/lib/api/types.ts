@@ -116,6 +116,8 @@ export type Plano = {
   permiteBoleto: boolean;
   trialDias: number;
   valorMensal: number | null;
+  /** Plano Personalizado — só Administrador aloca. */
+  somenteAdministrador?: boolean;
 };
 
 export type BeneficiarioPix = {
@@ -228,6 +230,10 @@ export type Cliente = {
   tipoPessoa: string;
   tenantId: string;
   planoId: string | null;
+  /** Override do plano Personalizado. */
+  planoMaxImoveis?: number | null;
+  /** Override do plano Personalizado. */
+  planoPermiteNfse?: boolean | null;
   status: string;
   nomeExibicao: string;
   nome: string | null;

@@ -28,6 +28,17 @@ export function tipoMudancaPlano(
 
 /** Serviços/benefícios exibidos no modal de troca de plano (especificação §3). */
 export function beneficiosDoPlano(plano: Plano): string[] {
+  if (plano.codigo === "PERSONALIZADO" || plano.somenteAdministrador) {
+    return [
+      "Limite de imóveis definido pelo Administrador",
+      "Emissão de NFS-e configurável pelo Administrador",
+      "Usuários sem limite fixo de catálogo",
+      "Alocação exclusiva pelo Administrador (sem PIX)",
+      "Gestão de inquilinos e contratos",
+      "Dashboard e indicadores operacionais",
+    ];
+  }
+
   const imoveis = plano.maxImoveis == null ? "Imóveis ilimitados (sob consulta)" : `Até ${plano.maxImoveis} imóveis`;
   const usuarios = plano.maxUsuarios == null ? "Usuários sob consulta" : `Até ${plano.maxUsuarios} usuário(s)`;
   const itens = [
@@ -55,7 +66,13 @@ export function beneficiosDoPlano(plano: Plano): string[] {
 }
 
 export function precoRotulo(plano: Plano): string {
+  if (plano.codigo === "PERSONALIZADO" || plano.somenteAdministrador) return "Personalizado";
   if (plano.valorMensal == null) return "Sob consulta";
   if (plano.valorMensal === 0) return "Grátis";
   return `${formatarMoeda(plano.valorMensal)} / mês`;
+}
+
+export function ehPlanoPersonalizado(plano: Pick<Plano, "codigo" | "somenteAdministrador"> | null | undefined): boolean {
+  if (!plano) return false;
+  return plano.codigo === "PERSONALIZADO" || Boolean(plano.somenteAdministrador);
 }

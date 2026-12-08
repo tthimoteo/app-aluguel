@@ -218,6 +218,8 @@ export const bff = {
       method: "POST",
       body: JSON.stringify({ clienteId }),
     }),
+  criarCliente: (dados: NovoClienteInput) =>
+    bffFetch<Cliente>("/api/clientes", { method: "POST", body: JSON.stringify(dados) }),
   atualizarCliente: (id: string, dados: AtualizacaoClienteInput) =>
     bffFetch<Cliente>(`/api/clientes/${id}`, { method: "PUT", body: JSON.stringify(dados) }),
   obterParametrosCbsResidencial: () =>
@@ -289,6 +291,8 @@ export const bff = {
 
 export type AtualizacaoClienteInput = {
   planoId?: string | null;
+  planoMaxImoveis?: number | null;
+  planoPermiteNfse?: boolean | null;
   status?: "Ativo" | "Inativo" | "Bloqueado" | null;
   nome?: string | null;
   dataNascimento?: string | null;
@@ -311,4 +315,22 @@ export type AtualizacaoClienteInput = {
     uf?: string | null;
     cep?: string | null;
   } | null;
+};
+
+export type NovoClienteInput = {
+  tipoPessoa: "PF" | "PJ";
+  planoId?: string | null;
+  planoMaxImoveis?: number | null;
+  planoPermiteNfse?: boolean | null;
+  nome?: string | null;
+  cpf?: string | null;
+  dataNascimento?: string | null;
+  razaoSocial?: string | null;
+  nomeFantasia?: string | null;
+  cnpj?: string | null;
+  inscricaoMunicipal?: string | null;
+  cnaePrincipal?: string | null;
+  telefone?: string | null;
+  email?: string | null;
+  endereco?: AtualizacaoClienteInput["endereco"];
 };
