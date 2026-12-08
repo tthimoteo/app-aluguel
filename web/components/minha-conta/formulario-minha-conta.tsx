@@ -35,7 +35,13 @@ import type {
   ProvedorBoleto,
 } from "@/lib/api/types";
 import { formatarCpfCnpj, formatarData, mascaraTelefone } from "@/lib/format";
-import { beneficiosDoPlano, ehPlanoPro, precoRotulo, tipoMudancaPlano } from "@/lib/planos";
+import {
+  beneficiosDoPlano,
+  ehPlanoPro,
+  EXIBIR_EMISSAO_BOLETO_NOS_PLANOS,
+  precoRotulo,
+  tipoMudancaPlano,
+} from "@/lib/planos";
 import { cn } from "@/lib/utils";
 
 const REGIMES = [
@@ -152,7 +158,8 @@ export function FormularioMinhaConta({
     ? Boolean(cliente.planoPermiteNfse ?? planoVigente?.permiteNfse)
     : Boolean(planoVigente?.permiteNfse);
   /** Boleto só em Avançado/Pro (`permiteBoleto`); NFS-e pode existir sem boleto. */
-  const mostraBoleto = Boolean(planoVigente?.permiteBoleto);
+  const mostraBoleto =
+    EXIBIR_EMISSAO_BOLETO_NOS_PLANOS && Boolean(planoVigente?.permiteBoleto);
   const ehPj = cliente.tipoPessoa === "PJ";
 
   async function onSubmit(ev: FormEvent<HTMLFormElement>) {
@@ -619,7 +626,7 @@ export function FormularioMinhaConta({
                         ? `Até ${cliente.planoMaxImoveis ?? "∞"} imóveis · ${(cliente.planoPermiteNfse ?? p.permiteNfse) ? "NFS-e" : "sem NFS-e"}`
                         : ehPlanoPro(p)
                           ? "Limites definidos pelo Administrador"
-                          : `Até ${p.maxImoveis ?? "∞"} imóveis · ${p.maxUsuarios ?? "∞"} usuários${p.permiteNfse ? " · NFS-e" : ""}${p.permiteBoleto ? " · Boleto" : ""}`}
+                          : `Até ${p.maxImoveis ?? "∞"} imóveis · ${p.maxUsuarios ?? "∞"} usuários${p.permiteNfse ? " · NFS-e" : ""}${EXIBIR_EMISSAO_BOLETO_NOS_PLANOS && p.permiteBoleto ? " · Boleto" : ""}`}
                     </p>
                   </button>
                 </li>

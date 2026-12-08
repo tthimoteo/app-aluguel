@@ -220,7 +220,7 @@ export function FormularioCadastro({ planos, planoInicialId, modoInicial = "tria
             <div className="rounded-[8px] border border-[#e9ecef] bg-[#f8f9fa] p-4">
               <p className="font-bold text-[#2c3e50]">Trial gratuito · 7 dias</p>
               <p className="mt-1 text-sm text-[#6c757d]">
-                Explore a plataforma sem cobrança. NFS-e e boleto seguem as regras do plano Trial.
+                Explore a plataforma sem cobrança. A emissão de NFS-e segue as regras do plano Trial.
               </p>
               <Button
                 type="button"
