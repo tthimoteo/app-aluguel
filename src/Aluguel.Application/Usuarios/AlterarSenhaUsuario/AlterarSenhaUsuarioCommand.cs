@@ -28,11 +28,19 @@ public sealed class AlterarSenhaUsuarioCommandHandler(
         if (!currentUser.EhAdministrador)
             throw new InvalidOperationException("Somente o Administrador pode alterar a senha de um usuário.");
 
-        var clienteId = await EscopoVinculo.ExigirClienteComAcessoAsync(
-            currentUser, request.ClienteId, auth, cancellationToken, exigirGestor: true);
+        // Admin da plataforma (sem cliente) ou usuário de cliente: clienteId opcional para o admin.
+        Guid? clienteId = request.ClienteId;
+        if (clienteId is not null)
+        {
+            clienteId = await EscopoVinculo.ExigirClienteComAcessoAsync(
+                currentUser, clienteId, auth, cancellationToken, exigirGestor: true);
+        }
 
         var existente = await usuarios.ObterPorIdAsync(request.Id, clienteId, cancellationToken);
-        if (existente is null || !AcessoUsuarios.PodeGerenciar(currentUser, existente, clienteId))
+        if (existente is null)
+            return false;
+
+        if (clienteId is not null && !AcessoUsuarios.PodeGerenciar(currentUser, existente, clienteId.Value))
             return false;
 
         var ok = await usuarios.RedefinirSenhaAsync(request.Id, request.NovaSenha, cancellationToken);
