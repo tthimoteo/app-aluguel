@@ -25,9 +25,7 @@ public static class IdentitySeeder
             if (!await roleManager.RoleExistsAsync(role))
                 await roleManager.CreateAsync(new AppRole { Name = role });
 
-        if (!seedDemoUsers)
-            return;
-
+        // Tenant da plataforma + admin sempre (independente do seed demo).
         var tenant = await db.Tenants.FirstOrDefaultAsync(t => t.Subdominio == "demo");
         if (tenant is null)
         {
@@ -35,6 +33,12 @@ public static class IdentitySeeder
             db.Tenants.Add(tenant);
             await db.SaveChangesAsync();
         }
+
+        await GarantirUsuarioAsync(userManager, db, "admin@aluguel.local", "Admin@123456", "Administrador do Sistema",
+            tenant.Id, clienteId: null, cpf: null, PerfilUsuario.Administrador, Perfis.Administrador);
+
+        if (!seedDemoUsers)
+            return;
 
         // Demo usa Avançado: NFS-e + boleto (Básico/Intermediário emitem NFS-e sem boleto).
         var planoNfse = await db.Planos.FirstOrDefaultAsync(p => p.Codigo == PlanoCodigo.Avancado);
@@ -110,8 +114,6 @@ public static class IdentitySeeder
             await db.SaveChangesAsync();
         }
 
-        await GarantirUsuarioAsync(userManager, db, "admin@aluguel.local", "Admin@123456", "Administrador do Sistema",
-            tenant.Id, clienteId: null, cpf: null, PerfilUsuario.Administrador, Perfis.Administrador);
         await GarantirUsuarioAsync(userManager, db, "gestor@demo.local", "Gestor@123456", "Gestor Demo",
             tenant.Id, cliente.Id, "39053344705", PerfilUsuario.Gestor, Perfis.Gestor);
         await GarantirUsuarioAsync(userManager, db, "analista@demo.local", "Analista@123456", "Analista Demo",
