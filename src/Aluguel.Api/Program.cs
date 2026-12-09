@@ -167,6 +167,7 @@ app.MapBoletoEndpoints();
 app.MapAssinaturaEndpoints();
 app.MapRelatorioEndpoints();
 app.MapAuditoriaEndpoints();
+app.MapManutencaoEndpoints();
 
 // Endpoints de diagnóstico para demonstrar a autorização por role/política.
 app.MapGet("/api/admin/ping", () => Results.Ok(new { escopo = "Administrador", ok = true }))

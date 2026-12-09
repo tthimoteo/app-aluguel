@@ -57,6 +57,7 @@ public static class DependencyInjection
         services.AddScoped<IIntegracaoBoletoRepository, IntegracaoBoletoRepository>();
         services.AddScoped<IRelatorioRepository, RelatorioRepository>();
         services.AddScoped<IAuditoriaService, AuditoriaService>();
+        services.AddScoped<IManutencaoDadosService, ManutencaoDadosService>();
 
         var storageOpts = configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>()
             ?? new StorageOptions();
