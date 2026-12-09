@@ -14,6 +14,13 @@ public sealed class AtualizarContratoCommandValidator : AbstractValidator<Atuali
         RuleFor(x => x.ValorAluguel)
             .GreaterThan(0).WithMessage("Valor do aluguel deve ser positivo.");
 
+        RuleFor(x => x.PeriodicidadeCobranca)
+            .IsInEnum().WithMessage("Periodicidade de cobrança inválida.");
+
+        RuleFor(x => x.TaxaAdministrativa)
+            .GreaterThanOrEqualTo(0).When(x => x.TaxaAdministrativa is not null)
+            .WithMessage("Taxa administrativa não pode ser negativa.");
+
         RuleFor(x => x.JurosAtrasoPct)
             .InclusiveBetween(0, 999.999m).When(x => x.JurosAtrasoPct is not null)
             .WithMessage("Juros de atraso inválido.");

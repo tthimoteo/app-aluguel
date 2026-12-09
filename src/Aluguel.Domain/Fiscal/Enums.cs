@@ -15,4 +15,6 @@ public enum TipoDocumentoFiscal
     XML = 1,
     PDF = 2,
     XMLCancelamento = 3,
+    /// <summary>Recibo de pagamento ao inquilino (quando o contrato não emite NFS-e).</summary>
+    ReciboPagamento = 4,
 }

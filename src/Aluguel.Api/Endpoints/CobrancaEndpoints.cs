@@ -4,6 +4,7 @@ using Aluguel.Application.Cobrancas.BaixarArquivoCobranca;
 using Aluguel.Application.Cobrancas.GerarCobranca;
 using Aluguel.Application.Cobrancas.ListarCobrancas;
 using Aluguel.Application.Cobrancas.ObterCobranca;
+using Aluguel.Application.Cobrancas.ProcessarCobrancasAutomaticas;
 using Aluguel.Application.Cobrancas.RegistrarPagamentoCobranca;
 using Aluguel.Application.Cobrancas.RemoverCobranca;
 using MediatR;
@@ -20,6 +21,8 @@ public static class CobrancaEndpoints
         decimal? ValorCondominio = null,
         bool IncluirIptu = true,
         decimal? ValorIptu = null,
+        bool IncluirTaxaAdministrativa = true,
+        decimal? ValorTaxaAdministrativa = null,
         int DiaVencimento = 10,
         bool EmitirNfse = true);
 
@@ -54,6 +57,8 @@ public static class CobrancaEndpoints
                     req.ValorCondominio,
                     req.IncluirIptu,
                     req.ValorIptu,
+                    req.IncluirTaxaAdministrativa,
+                    req.ValorTaxaAdministrativa,
                     req.DiaVencimento,
                     req.EmitirNfse), ct);
                 return Results.Created($"/api/cobrancas/{dto.Id}", dto);
@@ -124,6 +129,18 @@ public static class CobrancaEndpoints
         grupo.MapGet("/{id:guid}/boleto.pdf", async (Guid id, ISender sender, CancellationToken ct) =>
             await Baixar(id, TipoDownloadCobranca.BoletoPdf, sender, ct))
         .WithName("BaixarBoletoPdf");
+
+        grupo.MapGet("/{id:guid}/recibo.pdf", async (Guid id, ISender sender, CancellationToken ct) =>
+            await Baixar(id, TipoDownloadCobranca.ReciboPdf, sender, ct))
+        .WithName("BaixarReciboPdf");
+
+        grupo.MapPost("/processar-automaticas", async (DateOnly? referencia, ISender sender, CancellationToken ct) =>
+        {
+            var resultado = await sender.Send(new ProcessarCobrancasAutomaticasCommand(referencia), ct);
+            return Results.Ok(resultado);
+        })
+        .WithName("ProcessarCobrancasAutomaticas")
+        .RequireAuthorization(p => p.RequireRole("Administrador"));
 
         return app;
     }

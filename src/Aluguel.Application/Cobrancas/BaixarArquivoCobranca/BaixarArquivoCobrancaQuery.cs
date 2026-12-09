@@ -18,6 +18,7 @@ public sealed class BaixarArquivoCobrancaQueryHandler(
     public const string BucketNfseXml = "nfse-xml";
     public const string BucketNfsePdf = "nfse-pdf";
     public const string BucketBoletos = "boletos";
+    public const string BucketRecibos = RegistrarPagamentoCobranca.RegistrarPagamentoCobrancaCommandHandler.BucketRecibos;
 
     public async Task<ArquivoCobrancaDto?> Handle(BaixarArquivoCobrancaQuery request, CancellationToken cancellationToken)
     {
@@ -37,6 +38,9 @@ public sealed class BaixarArquivoCobrancaQueryHandler(
                 nfse.Id, TipoDocumentoFiscal.PDF, BucketNfsePdf, "application/pdf",
                 $"nfse-{nfse.Competencia.Replace('/', '-')}.pdf", cancellationToken),
             TipoDownloadCobranca.BoletoPdf => await BaixarBoletoAsync(nfse.Id, nfse.Competencia, cancellationToken),
+            TipoDownloadCobranca.ReciboPdf => await BaixarDocumentoAsync(
+                nfse.Id, TipoDocumentoFiscal.ReciboPagamento, BucketRecibos, "application/pdf",
+                $"recibo-{nfse.Competencia.Replace('/', '-')}.pdf", cancellationToken),
             _ => null,
         };
     }

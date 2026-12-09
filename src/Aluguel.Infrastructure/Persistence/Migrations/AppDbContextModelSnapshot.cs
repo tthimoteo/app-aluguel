@@ -560,6 +560,10 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("cliente_id");
 
+                    b.Property<bool>("CobrancaAutomatica")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cobranca_automatica");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -575,6 +579,10 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                     b.Property<int>("DiaVencimento")
                         .HasColumnType("integer")
                         .HasColumnName("dia_vencimento");
+
+                    b.Property<bool>("EmiteNfse")
+                        .HasColumnType("boolean")
+                        .HasColumnName("emite_nfse");
 
                     b.Property<Guid>("ImovelId")
                         .HasColumnType("uuid")
@@ -598,11 +606,21 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("numero_contrato");
 
+                    b.Property<string>("PeriodicidadeCobranca")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("periodicidade_cobranca");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(12)
                         .HasColumnType("character varying(12)")
                         .HasColumnName("status");
+
+                    b.Property<decimal?>("TaxaAdministrativa")
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("taxa_administrativa");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -630,6 +648,10 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                     b.HasIndex("InquilinoId")
                         .HasDatabaseName("ix_contrato_inquilino_id");
 
+                    b.HasIndex("CobrancaAutomatica", "Status")
+                        .HasDatabaseName("ix_contrato_cobranca_automatica")
+                        .HasFilter("cobranca_automatica = true AND status = 'Ativo'");
+
                     b.ToTable("contrato", "app");
                 });
 
@@ -646,7 +668,8 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Competencia")
                         .IsRequired()
-                        .HasColumnType("char(7)")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
                         .HasColumnName("competencia");
 
                     b.Property<DateTimeOffset>("CreatedAt")
@@ -790,7 +813,8 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Competencia")
                         .IsRequired()
-                        .HasColumnType("char(7)")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
                         .HasColumnName("competencia");
 
                     b.Property<Guid?>("ContratoId")
@@ -959,7 +983,8 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Competencia")
                         .IsRequired()
-                        .HasColumnType("char(7)")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
                         .HasColumnName("competencia");
 
                     b.Property<Guid?>("ContratoId")

@@ -61,7 +61,9 @@ export function AcoesCobranca({
         dataPagamento,
         valorPago: valor,
       });
-      toast.success("Pagamento registrado.");
+      toast.success(
+        "Pagamento registrado. Se a cobrança não emitiu NFS-e, o recibo fica disponível para download.",
+      );
       setPainel(null);
       router.refresh();
     } catch (e) {

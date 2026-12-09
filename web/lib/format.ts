@@ -212,10 +212,14 @@ export function mascaraCompetencia(valor: string): string {
   return `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
 }
 
-/** Valida competência no formato MM/AAAA (mês 01–12). Vazio = opcional/ok. */
+/**
+ * Valida competência mensal `MM/AAAA` ou semanal `Sww/AAAA` (semana ISO 01–53).
+ * Vazio = opcional/ok.
+ */
 export function competenciaValida(valor: string): boolean {
   const s = valor.trim();
   if (!s) return true;
-  if (!/^(0[1-9]|1[0-2])\/\d{4}$/.test(s)) return false;
-  return true;
+  if (/^(0[1-9]|1[0-2])\/\d{4}$/.test(s)) return true;
+  if (/^S(0[1-9]|[1-4]\d|5[0-3])\/\d{4}$/i.test(s)) return true;
+  return false;
 }

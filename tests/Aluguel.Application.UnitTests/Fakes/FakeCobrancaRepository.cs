@@ -51,6 +51,7 @@ public sealed class FakeCobrancaRepository : ICobrancaRepository
             Documentos.Any(d => d.NfseId == id && d.Tipo == TipoDocumentoFiscal.XML),
             Documentos.Any(d => d.NfseId == id && d.Tipo == TipoDocumentoFiscal.PDF),
             boleto?.PossuiPdf == true,
+            Documentos.Any(d => d.NfseId == id && d.Tipo == TipoDocumentoFiscal.ReciboPagamento),
             boleto?.Id,
             boleto?.NossoNumero,
             boleto?.LinhaDigitavel,

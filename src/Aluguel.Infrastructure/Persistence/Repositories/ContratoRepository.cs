@@ -30,6 +30,11 @@ public class ContratoRepository(AppDbContext db) : IContratoRepository
         db.Contratos.AnyAsync(c => c.ImovelId == imovelId && c.Status == StatusContrato.Ativo
             && (ignorarId == null || c.Id != ignorarId), ct);
 
+    public async Task<IReadOnlyList<Contrato>> ListarAtivosComCobrancaAutomaticaAsync(CancellationToken ct = default) =>
+        await db.Contratos.IgnoreQueryFilters()
+            .Where(c => c.Status == StatusContrato.Ativo && c.CobrancaAutomatica)
+            .ToListAsync(ct);
+
     public void Adicionar(Contrato contrato) => db.Contratos.Add(contrato);
 
     public Task<int> SalvarAlteracoesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);

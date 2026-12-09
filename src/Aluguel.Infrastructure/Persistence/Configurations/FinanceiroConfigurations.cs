@@ -14,7 +14,7 @@ public class PagamentoConfiguration : IEntityTypeConfiguration<Pagamento>
     {
         b.ToTable("pagamento");
         b.HasKey(x => x.Id);
-        b.Property(x => x.Competencia).HasColumnType("char(7)").IsRequired();
+        b.Property(x => x.Competencia).HasMaxLength(8).IsRequired(); // MM/AAAA ou Sww/AAAA
         b.Property(x => x.ValorPago).HasColumnType("numeric(14,2)");
 
         b.HasOne<Cliente>().WithMany().HasForeignKey(x => x.ClienteId).OnDelete(DeleteBehavior.Restrict);
@@ -52,7 +52,7 @@ public class BoletoConfiguration : IEntityTypeConfiguration<Boleto>
     {
         b.ToTable("boleto");
         b.HasKey(x => x.Id);
-        b.Property(x => x.Competencia).HasColumnType("char(7)").IsRequired();
+        b.Property(x => x.Competencia).HasMaxLength(8).IsRequired(); // MM/AAAA ou Sww/AAAA
         b.Property(x => x.Valor).HasColumnType("numeric(14,2)");
         b.Property(x => x.NossoNumero).HasMaxLength(40);
         b.Property(x => x.LinhaDigitavel).HasMaxLength(80);

@@ -19,6 +19,24 @@ public class Contrato : AggregateRoot, ITenantOwned, IAuditable
     public decimal? MultaAtrasoPct { get; private set; }
     public string? AnexoPath { get; private set; }   // bucket 'contracts'
 
+    /// <summary>Mensal (competência MM/AAAA) ou Semanal (competência Sww/AAAA).</summary>
+    public PeriodicidadeCobranca PeriodicidadeCobranca { get; private set; } = PeriodicidadeCobranca.Mensal;
+
+    /// <summary>
+    /// Quando true, o sistema gera a cobrança automaticamente:
+    /// mensal no 1º dia útil; semanal toda segunda-feira.
+    /// </summary>
+    public bool CobrancaAutomatica { get; private set; }
+
+    /// <summary>Taxa administrativa adicional ao aluguel (mesmo tratamento do condomínio).</summary>
+    public decimal? TaxaAdministrativa { get; private set; }
+
+    /// <summary>
+    /// Se true, a cobrança (manual ou automática) emite NFS-e.
+    /// Se false, ao marcar pagamento é gerado recibo para o inquilino.
+    /// </summary>
+    public bool EmiteNfse { get; private set; } = true;
+
     public DateTimeOffset CreatedAt { get; private set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; private set; } = DateTimeOffset.UtcNow;
 
@@ -26,11 +44,14 @@ public class Contrato : AggregateRoot, ITenantOwned, IAuditable
 
     public Contrato(Guid tenantId, Guid clienteId, Guid imovelId, Guid inquilinoId, string numeroContrato,
         DateOnly dataInicio, int diaVencimento, decimal valorAluguel, DateOnly? dataFimPrevista = null,
-        decimal? jurosAtrasoPct = null, decimal? multaAtrasoPct = null)
+        decimal? jurosAtrasoPct = null, decimal? multaAtrasoPct = null,
+        PeriodicidadeCobranca periodicidadeCobranca = PeriodicidadeCobranca.Mensal,
+        bool cobrancaAutomatica = false, decimal? taxaAdministrativa = null, bool emiteNfse = true)
     {
         if (string.IsNullOrWhiteSpace(numeroContrato))
             throw new ArgumentException("Número do contrato é obrigatório.", nameof(numeroContrato));
-        ValidarRegras(diaVencimento, valorAluguel, dataInicio, dataFimPrevista);
+        ValidarRegras(diaVencimento, valorAluguel, dataInicio, dataFimPrevista, taxaAdministrativa,
+            periodicidadeCobranca);
 
         TenantId = tenantId;
         ClienteId = clienteId;
@@ -43,21 +64,32 @@ public class Contrato : AggregateRoot, ITenantOwned, IAuditable
         DataFimPrevista = dataFimPrevista;
         JurosAtrasoPct = jurosAtrasoPct;
         MultaAtrasoPct = multaAtrasoPct;
+        PeriodicidadeCobranca = periodicidadeCobranca;
+        CobrancaAutomatica = cobrancaAutomatica;
+        TaxaAdministrativa = taxaAdministrativa;
+        EmiteNfse = emiteNfse;
     }
 
     /// <summary>Atualiza cláusulas do contrato. Permitido apenas enquanto Ativo.</summary>
     public void Atualizar(DateOnly? dataFimPrevista, int diaVencimento, decimal valorAluguel,
-        decimal? jurosAtrasoPct, decimal? multaAtrasoPct, string? anexoPath)
+        decimal? jurosAtrasoPct, decimal? multaAtrasoPct, string? anexoPath,
+        PeriodicidadeCobranca periodicidadeCobranca, bool cobrancaAutomatica,
+        decimal? taxaAdministrativa, bool emiteNfse)
     {
         if (Status != StatusContrato.Ativo)
             throw new InvalidOperationException("Somente contratos ativos podem ser alterados.");
-        ValidarRegras(diaVencimento, valorAluguel, DataInicio, dataFimPrevista);
+        ValidarRegras(diaVencimento, valorAluguel, DataInicio, dataFimPrevista, taxaAdministrativa,
+            periodicidadeCobranca);
 
         DataFimPrevista = dataFimPrevista;
         DiaVencimento = diaVencimento;
         ValorAluguel = valorAluguel;
         JurosAtrasoPct = jurosAtrasoPct;
         MultaAtrasoPct = multaAtrasoPct;
+        PeriodicidadeCobranca = periodicidadeCobranca;
+        CobrancaAutomatica = cobrancaAutomatica;
+        TaxaAdministrativa = taxaAdministrativa;
+        EmiteNfse = emiteNfse;
         if (anexoPath is not null)
             AnexoPath = string.IsNullOrWhiteSpace(anexoPath) ? null : anexoPath.Trim();
         Touch();
@@ -92,12 +124,20 @@ public class Contrato : AggregateRoot, ITenantOwned, IAuditable
         Touch();
     }
 
-    private static void ValidarRegras(int diaVencimento, decimal valorAluguel, DateOnly dataInicio, DateOnly? dataFimPrevista)
+    private static void ValidarRegras(int diaVencimento, decimal valorAluguel, DateOnly dataInicio,
+        DateOnly? dataFimPrevista, decimal? taxaAdministrativa, PeriodicidadeCobranca periodicidade)
     {
-        if (diaVencimento is < 1 or > 31)
+        if (periodicidade is not (PeriodicidadeCobranca.Mensal or PeriodicidadeCobranca.Semanal))
+            throw new ArgumentException("Periodicidade de cobrança inválida.", nameof(periodicidade));
+        if (periodicidade == PeriodicidadeCobranca.Mensal && diaVencimento is < 1 or > 31)
+            throw new ArgumentException("Dia de vencimento deve estar entre 1 e 31.", nameof(diaVencimento));
+        if (periodicidade == PeriodicidadeCobranca.Semanal && diaVencimento is < 1 or > 31)
+            // Mantém o campo para compatibilidade; na cobrança semanal o vencimento cai na segunda.
             throw new ArgumentException("Dia de vencimento deve estar entre 1 e 31.", nameof(diaVencimento));
         if (valorAluguel <= 0)
             throw new ArgumentException("Valor do aluguel deve ser positivo.", nameof(valorAluguel));
+        if (taxaAdministrativa is < 0)
+            throw new ArgumentException("Taxa administrativa não pode ser negativa.", nameof(taxaAdministrativa));
         if (dataFimPrevista is { } fim && fim < dataInicio)
             throw new ArgumentException("Data fim prevista não pode ser anterior à data de início.", nameof(dataFimPrevista));
     }

@@ -60,7 +60,7 @@ public class CobrancaPagamentoRemocaoTests
     {
         var c = Montar();
         var handler = new RegistrarPagamentoCobrancaCommandHandler(
-            c.Cobrancas, c.Clientes, c.Planos, c.User);
+            c.Cobrancas, new FakeContratoRepository(), c.Clientes, c.Planos, new FakeFileStorage(), c.User);
 
         var dto = await handler.Handle(
             new RegistrarPagamentoCobrancaCommand(c.Nfse.Id, new DateOnly(2026, 10, 15), 2500m),
@@ -73,6 +73,38 @@ public class CobrancaPagamentoRemocaoTests
         c.Cobrancas.Pagamentos.Should().HaveCount(1);
         c.Boleto.Status.Should().Be(StatusBoleto.Pago);
         c.Cobrancas.SalvouVezes.Should().Be(1);
+        // NFS-e já emitida → não gera recibo
+        dto.TemRecibo.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Registrar_pagamento_sem_nfse_gera_recibo()
+    {
+        var plano = new Plano(Guid.NewGuid(), PlanoCodigo.Avancado, "Avançado", 10, 5, true, 0, 249.99m);
+        var cliente = Cliente.CriarPessoaFisica(Tenant, plano.Id, "Locador", "39053344705", null, null, null, null);
+        var clientes = new FakeClienteRepository();
+        clientes.Adicionar(cliente);
+        var planos = new FakePlanoRepository();
+        planos.Itens.Add(plano);
+
+        var cobrancas = new FakeCobrancaRepository();
+        var nfse = new NotaFiscalServico(Tenant, ClienteId, ImovelId, "10/2026", 2500m); // Rascunho
+        cobrancas.AdicionarNfse(nfse);
+        cobrancas.AdicionarBoleto(new Boleto(Tenant, ClienteId, ImovelId, "10/2026", 2500m,
+            new DateOnly(2026, 10, 10), nfse.Id, "BOL1", "23790"));
+
+        var storage = new FakeFileStorage();
+        var handler = new RegistrarPagamentoCobrancaCommandHandler(
+            cobrancas, new FakeContratoRepository(), clientes, planos, storage,
+            new FakeCurrentUser(Guid.NewGuid(), clienteId: null, ehAdministrador: true));
+
+        var dto = await handler.Handle(
+            new RegistrarPagamentoCobrancaCommand(nfse.Id, new DateOnly(2026, 10, 15), 2500m),
+            default);
+
+        dto.TemRecibo.Should().BeTrue();
+        cobrancas.Documentos.Should().Contain(d => d.Tipo == TipoDocumentoFiscal.ReciboPagamento);
+        storage.Arquivos.Should().NotBeEmpty();
     }
 
     [Fact]
@@ -80,7 +112,7 @@ public class CobrancaPagamentoRemocaoTests
     {
         var c = Montar(comPagamento: true);
         var handler = new RegistrarPagamentoCobrancaCommandHandler(
-            c.Cobrancas, c.Clientes, c.Planos, c.User);
+            c.Cobrancas, new FakeContratoRepository(), c.Clientes, c.Planos, new FakeFileStorage(), c.User);
 
         await handler.Invoking(h => h.Handle(new RegistrarPagamentoCobrancaCommand(c.Nfse.Id), default))
             .Should().ThrowAsync<InvalidOperationException>()

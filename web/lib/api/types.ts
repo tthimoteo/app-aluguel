@@ -23,6 +23,7 @@ export type CobrancaListItem = {
   temXml: boolean;
   temPdfNfse: boolean;
   temBoletoPdf: boolean;
+  temRecibo: boolean;
 };
 
 export type CobrancaDetalhe = {
@@ -50,6 +51,7 @@ export type CobrancaDetalhe = {
   temXml: boolean;
   temPdfNfse: boolean;
   temBoletoPdf: boolean;
+  temRecibo: boolean;
   boletoId: string | null;
   nossoNumero: string | null;
   linhaDigitavel: string | null;
@@ -182,6 +184,8 @@ export type Inquilino = {
   endereco: Endereco;
 };
 
+export type PeriodicidadeCobranca = "Mensal" | "Semanal";
+
 export type Contrato = {
   id: string;
   tenantId: string;
@@ -197,6 +201,10 @@ export type Contrato = {
   jurosAtrasoPct: number | null;
   multaAtrasoPct: number | null;
   anexoPath: string | null;
+  periodicidadeCobranca: PeriodicidadeCobranca | string;
+  cobrancaAutomatica: boolean;
+  taxaAdministrativa: number | null;
+  emiteNfse: boolean;
 };
 
 export type Usuario = {

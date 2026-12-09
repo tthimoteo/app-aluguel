@@ -80,7 +80,8 @@ public class ContratoTests
     {
         var c = NovoAtivo();
         c.Encerrar();
-        c.Invoking(x => x.Atualizar(null, 5, 3000m, null, null, null))
+        c.Invoking(x => x.Atualizar(null, 5, 3000m, null, null, null,
+                PeriodicidadeCobranca.Mensal, false, null, true))
             .Should().Throw<InvalidOperationException>();
     }
 
@@ -88,12 +89,17 @@ public class ContratoTests
     public void Atualizar_ativo_aplica_alteracoes()
     {
         var c = NovoAtivo();
-        c.Atualizar(new DateOnly(2027, 1, 1), 15, 3200m, 1m, 2m, "contracts/ct-001.pdf");
+        c.Atualizar(new DateOnly(2027, 1, 1), 15, 3200m, 1m, 2m, "contracts/ct-001.pdf",
+            PeriodicidadeCobranca.Semanal, true, 150m, false);
 
         c.DiaVencimento.Should().Be(15);
         c.ValorAluguel.Should().Be(3200m);
         c.MultaAtrasoPct.Should().Be(2m);
         c.AnexoPath.Should().Be("contracts/ct-001.pdf");
+        c.PeriodicidadeCobranca.Should().Be(PeriodicidadeCobranca.Semanal);
+        c.CobrancaAutomatica.Should().BeTrue();
+        c.TaxaAdministrativa.Should().Be(150m);
+        c.EmiteNfse.Should().BeFalse();
     }
 
     [Fact]
@@ -101,7 +107,8 @@ public class ContratoTests
     {
         var c = NovoAtivo();
         c.DefinirAnexo("contracts/ct-001.pdf");
-        c.Atualizar(null, 10, 2500m, null, null, null);
+        c.Atualizar(null, 10, 2500m, null, null, null,
+            PeriodicidadeCobranca.Mensal, false, null, true);
         c.AnexoPath.Should().Be("contracts/ct-001.pdf");
     }
 

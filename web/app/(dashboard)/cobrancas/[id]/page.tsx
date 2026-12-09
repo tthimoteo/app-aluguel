@@ -120,6 +120,21 @@ export default async function DetalheCobrancaPage({
           </div>
         </section>
 
+        {cobranca.temRecibo ? (
+          <section className="rounded-lg bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border lg:col-span-2">
+            <h3 className="mb-3 text-sm font-semibold">Recibo de pagamento</h3>
+            <p className="mb-3 text-sm text-muted-foreground">
+              Gerado porque a cobrança não emitiu NFS-e. Entregue ao inquilino.
+            </p>
+            <a
+              href={`/api/cobrancas/${cobranca.id}/recibo.pdf`}
+              className={cn(buttonVariants(), "h-9 rounded-[4px]")}
+            >
+              Baixar recibo (PDF)
+            </a>
+          </section>
+        ) : null}
+
         <section className="rounded-lg bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border lg:col-span-2">
           <h3 className="mb-3 text-sm font-semibold">Boleto</h3>
           {cobranca.temBoletoPdf || cobranca.boletoId ? (

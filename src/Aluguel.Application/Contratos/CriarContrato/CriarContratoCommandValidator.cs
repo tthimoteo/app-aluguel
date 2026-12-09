@@ -22,6 +22,13 @@ public sealed class CriarContratoCommandValidator : AbstractValidator<CriarContr
         RuleFor(x => x.ValorAluguel)
             .GreaterThan(0).WithMessage("Valor do aluguel deve ser positivo.");
 
+        RuleFor(x => x.PeriodicidadeCobranca)
+            .IsInEnum().WithMessage("Periodicidade de cobrança inválida.");
+
+        RuleFor(x => x.TaxaAdministrativa)
+            .GreaterThanOrEqualTo(0).When(x => x.TaxaAdministrativa is not null)
+            .WithMessage("Taxa administrativa não pode ser negativa.");
+
         RuleFor(x => x.DataFimPrevista)
             .Must((cmd, fim) => fim is null || fim >= cmd.DataInicio)
             .WithMessage("Data fim prevista não pode ser anterior à data de início.");

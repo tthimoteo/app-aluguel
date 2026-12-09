@@ -1,0 +1,100 @@
+using System.Globalization;
+using Aluguel.Domain.Contratos;
+
+namespace Aluguel.Domain.Cobrancas;
+
+/// <summary>
+/// Utilitários de competência e calendário de cobrança (mensal MM/AAAA, semanal Sww/AAAA — semana ISO).
+/// </summary>
+public static class CompetenciaCobranca
+{
+    public static string Mensal(DateOnly data) =>
+        $"{data.Month:D2}/{data.Year}";
+
+    /// <summary>Competência semanal no formato Sww/AAAA (semana ISO).</summary>
+    public static string Semanal(DateOnly data)
+    {
+        var (ano, semana) = IsoWeek(data);
+        return $"S{semana:D2}/{ano}";
+    }
+
+    public static string ParaData(DateOnly data, PeriodicidadeCobranca periodicidade) =>
+        periodicidade == PeriodicidadeCobranca.Semanal ? Semanal(data) : Mensal(data);
+
+    public static bool EhMensal(string competencia) =>
+        competencia.Length == 7 && competencia[2] == '/' && competencia[0] != 'S';
+
+    public static bool EhSemanal(string competencia) =>
+        competencia.Length == 8 && competencia[0] == 'S' && competencia[3] == '/';
+
+    public static bool Valida(string competencia) =>
+        EhMensal(competencia)
+            ? int.TryParse(competencia.AsSpan(0, 2), out var mes) && mes is >= 1 and <= 12
+              && int.TryParse(competencia.AsSpan(3, 4), out var ano) && ano is >= 2000 and <= 2100
+            : EhSemanal(competencia)
+              && int.TryParse(competencia.AsSpan(1, 2), out var sem) && sem is >= 1 and <= 53
+              && int.TryParse(competencia.AsSpan(4, 4), out var anoS) && anoS is >= 2000 and <= 2100;
+
+    public static DateOnly CalcularVencimentoMensal(string competencia, int dia)
+    {
+        var mes = int.Parse(competencia.AsSpan(0, 2), CultureInfo.InvariantCulture);
+        var ano = int.Parse(competencia.AsSpan(3, 4), CultureInfo.InvariantCulture);
+        var diaOk = Math.Clamp(dia, 1, DateTime.DaysInMonth(ano, mes));
+        return new DateOnly(ano, mes, diaOk);
+    }
+
+    /// <summary>Vencimento da cobrança semanal = segunda-feira da semana ISO.</summary>
+    public static DateOnly CalcularVencimentoSemanal(string competencia)
+    {
+        var semana = int.Parse(competencia.AsSpan(1, 2), CultureInfo.InvariantCulture);
+        var ano = int.Parse(competencia.AsSpan(4, 4), CultureInfo.InvariantCulture);
+        return SegundaDaSemanaIso(ano, semana);
+    }
+
+    public static DateOnly CalcularVencimento(string competencia, int diaVencimentoMensal) =>
+        EhSemanal(competencia)
+            ? CalcularVencimentoSemanal(competencia)
+            : CalcularVencimentoMensal(competencia, diaVencimentoMensal);
+
+    /// <summary>Primeiro dia útil (seg–sex) do mês da data informada.</summary>
+    public static DateOnly PrimeiroDiaUtilDoMes(DateOnly referencia)
+    {
+        var d = new DateOnly(referencia.Year, referencia.Month, 1);
+        while (EhFimDeSemana(d))
+            d = d.AddDays(1);
+        return d;
+    }
+
+    public static bool EhFimDeSemana(DateOnly data) =>
+        data.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+
+    public static bool EhSegunda(DateOnly data) => data.DayOfWeek == DayOfWeek.Monday;
+
+    public static bool DeveGerarAutomaticaHoje(DateOnly hoje, PeriodicidadeCobranca periodicidade) =>
+        periodicidade == PeriodicidadeCobranca.Semanal
+            ? EhSegunda(hoje)
+            : hoje == PrimeiroDiaUtilDoMes(hoje);
+
+    public static DateOnly HojeSaoPaulo(TimeProvider? clock = null)
+    {
+        var agora = (clock ?? TimeProvider.System).GetUtcNow();
+        var tz = TimeZoneInfo.FindSystemTimeZoneById(
+            OperatingSystem.IsWindows() ? "E. South America Standard Time" : "America/Sao_Paulo");
+        var local = TimeZoneInfo.ConvertTimeFromUtc(agora.UtcDateTime, tz);
+        return DateOnly.FromDateTime(local);
+    }
+
+    private static (int Ano, int Semana) IsoWeek(DateOnly data)
+    {
+        var dt = data.ToDateTime(TimeOnly.MinValue);
+        var semana = ISOWeek.GetWeekOfYear(dt);
+        var ano = ISOWeek.GetYear(dt);
+        return (ano, semana);
+    }
+
+    private static DateOnly SegundaDaSemanaIso(int ano, int semana)
+    {
+        var segunda = ISOWeek.ToDateTime(ano, semana, DayOfWeek.Monday);
+        return DateOnly.FromDateTime(segunda);
+    }
+}

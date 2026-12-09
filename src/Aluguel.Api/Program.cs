@@ -25,6 +25,7 @@ builder.Host.UseSerilog((context, config) =>
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHostedService<Aluguel.Api.Jobs.CobrancaAutomaticaHostedService>();
 
 // Resolução de tenant a partir do JWT (sobrescreve o provider nulo registrado na Infraestrutura).
 builder.Services.AddHttpContextAccessor();
@@ -112,9 +113,12 @@ if (builder.Configuration.GetValue("Database:MigrateOnStartup", true))
     await db.Database.MigrateAsync();
 }
 
-// Roles sempre; usuários demo apenas em Development.
-await IdentitySeeder.SeedAsync(app.Services, seedDemoUsers: app.Environment.IsDevelopment());
-if (app.Environment.IsDevelopment())
+// Roles sempre; usuários demo apenas quando Database:SeedDemoUsers=true (padrão: Development).
+var seedDemoUsers = builder.Configuration.GetValue(
+    "Database:SeedDemoUsers",
+    defaultValue: app.Environment.IsDevelopment());
+await IdentitySeeder.SeedAsync(app.Services, seedDemoUsers: seedDemoUsers);
+if (seedDemoUsers)
     await CobrancaDemoSeeder.SeedAsync(app.Services);
 
 if (app.Environment.IsDevelopment())

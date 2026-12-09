@@ -104,6 +104,10 @@ public sealed class FakeContratoRepository : IContratoRepository
         Task.FromResult(Itens.Any(c => c.ImovelId == imovelId && c.Status == StatusContrato.Ativo
             && (ignorarId == null || c.Id != ignorarId)));
 
+    public Task<IReadOnlyList<Contrato>> ListarAtivosComCobrancaAutomaticaAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Contrato>>(
+            Itens.Where(c => c.Status == StatusContrato.Ativo && c.CobrancaAutomatica).ToList());
+
     public void Adicionar(Contrato contrato) => Itens.Add(contrato);
 
     public Task<int> SalvarAlteracoesAsync(CancellationToken ct = default)

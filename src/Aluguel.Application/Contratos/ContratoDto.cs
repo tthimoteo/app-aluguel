@@ -16,5 +16,9 @@ public sealed record ContratoDto(
     decimal? JurosAtrasoPct,
     decimal? MultaAtrasoPct,
     string? AnexoPath,
+    string PeriodicidadeCobranca,
+    bool CobrancaAutomatica,
+    decimal? TaxaAdministrativa,
+    bool EmiteNfse,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);

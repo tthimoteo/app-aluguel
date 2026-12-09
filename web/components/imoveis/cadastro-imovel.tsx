@@ -91,8 +91,12 @@ export function CadastroImovel({
   const [documentoMascarado, setDocumentoMascarado] = useState("");
   const [telefoneMascarado, setTelefoneMascarado] = useState("");
   const [valorAluguelMascarado, setValorAluguelMascarado] = useState("");
+  const [taxaAdminMascarada, setTaxaAdminMascarada] = useState("");
   const [jurosMascarado, setJurosMascarado] = useState("");
   const [multaMascarada, setMultaMascarada] = useState("");
+  const [periodicidade, setPeriodicidade] = useState<"Mensal" | "Semanal">("Mensal");
+  const [cobrancaAutomatica, setCobrancaAutomatica] = useState(false);
+  const [emiteNfse, setEmiteNfse] = useState(true);
   const [anexoArquivo, setAnexoArquivo] = useState<File | null>(null);
   const inquilino = inquilinoProp ?? inquilinoLocal;
 
@@ -102,16 +106,24 @@ export function CadastroImovel({
     setDocumentoMascarado("");
     setTelefoneMascarado("");
     setValorAluguelMascarado("");
+    setTaxaAdminMascarada("");
     setJurosMascarado("");
     setMultaMascarada("");
+    setPeriodicidade("Mensal");
+    setCobrancaAutomatica(false);
+    setEmiteNfse(true);
     setAnexoArquivo(null);
   }
 
   function abrirPainelContrato(tipo: "contrato-criar" | "contrato-renovar" | "contrato-editar") {
     setErro(null);
     setValorAluguelMascarado(moedaParaInput(contratoAtivo?.valorAluguel));
+    setTaxaAdminMascarada(moedaParaInput(contratoAtivo?.taxaAdministrativa));
     setJurosMascarado(percentualParaInput(contratoAtivo?.jurosAtrasoPct));
     setMultaMascarada(percentualParaInput(contratoAtivo?.multaAtrasoPct));
+    setPeriodicidade(contratoAtivo?.periodicidadeCobranca === "Semanal" ? "Semanal" : "Mensal");
+    setCobrancaAutomatica(contratoAtivo?.cobrancaAutomatica ?? false);
+    setEmiteNfse(contratoAtivo?.emiteNfse ?? true);
     setAnexoArquivo(null);
     setPainel({ tipo });
   }
@@ -230,6 +242,11 @@ export function CadastroImovel({
     const valores = validarCamposContrato();
     if (!valores) return;
     if (!validarAnexoSelecionado(anexoArquivo)) return;
+    const taxa = parseMoeda(taxaAdminMascarada);
+    if (taxaAdminMascarada.trim() && (Number.isNaN(taxa) || taxa < 0)) {
+      setErro("Informe uma taxa administrativa válida.");
+      return;
+    }
     const dados: NovoContratoInput = {
       imovelId: imovel.id,
       inquilinoId: String(form.get("inquilinoId") ?? inquilino?.id ?? ""),
@@ -240,6 +257,10 @@ export function CadastroImovel({
       valorAluguel: valores.valorAluguel,
       jurosAtrasoPct: valores.jurosAtrasoPct,
       multaAtrasoPct: valores.multaAtrasoPct,
+      periodicidadeCobranca: periodicidade,
+      cobrancaAutomatica,
+      taxaAdministrativa: taxaAdminMascarada.trim() ? taxa : null,
+      emiteNfse,
     };
     setPending(true);
     try {
@@ -266,12 +287,21 @@ export function CadastroImovel({
     const valores = validarCamposContrato();
     if (!valores) return;
     if (!validarAnexoSelecionado(anexoArquivo)) return;
+    const taxa = parseMoeda(taxaAdminMascarada);
+    if (taxaAdminMascarada.trim() && (Number.isNaN(taxa) || taxa < 0)) {
+      setErro("Informe uma taxa administrativa válida.");
+      return;
+    }
     const dados: AtualizacaoContratoInput = {
       dataFimPrevista: textoOuNulo(form.get("dataFimPrevista")),
       diaVencimento: Number(form.get("diaVencimento") || contratoAtivo.diaVencimento),
       valorAluguel: valores.valorAluguel,
       jurosAtrasoPct: valores.jurosAtrasoPct,
       multaAtrasoPct: valores.multaAtrasoPct,
+      periodicidadeCobranca: periodicidade,
+      cobrancaAutomatica,
+      taxaAdministrativa: taxaAdminMascarada.trim() ? taxa : null,
+      emiteNfse,
     };
     setPending(true);
     try {
@@ -515,8 +545,25 @@ export function CadastroImovel({
             <CampoDetalhe rotulo="Status" valor={<StatusBadge status={contratoAtivo.status} />} />
             <CampoDetalhe rotulo="Início" valor={formatarData(contratoAtivo.dataInicio)} />
             <CampoDetalhe rotulo="Fim previsto" valor={formatarData(contratoAtivo.dataFimPrevista)} />
-            <CampoDetalhe rotulo="Vencimento" valor={`Dia ${contratoAtivo.diaVencimento}`} />
+            <CampoDetalhe rotulo="Periodicidade" valor={contratoAtivo.periodicidadeCobranca ?? "Mensal"} />
+            <CampoDetalhe
+              rotulo="Vencimento"
+              valor={
+                contratoAtivo.periodicidadeCobranca === "Semanal"
+                  ? "Toda segunda-feira"
+                  : `Dia ${contratoAtivo.diaVencimento}`
+              }
+            />
             <CampoDetalhe rotulo="Aluguel" valor={formatarMoeda(contratoAtivo.valorAluguel)} />
+            <CampoDetalhe
+              rotulo="Taxa administrativa"
+              valor={formatarMoeda(contratoAtivo.taxaAdministrativa)}
+            />
+            <CampoDetalhe
+              rotulo="Cobrança automática"
+              valor={contratoAtivo.cobrancaAutomatica ? "Sim" : "Não"}
+            />
+            <CampoDetalhe rotulo="Emite NFS-e" valor={contratoAtivo.emiteNfse ? "Sim" : "Não (recibo)"} />
             <CampoDetalhe
               rotulo="Juros atraso"
               valor={
@@ -707,9 +754,39 @@ export function CadastroImovel({
                 <Campo rotulo="Fim previsto" htmlFor="dataFimPrevista">
                   <Input id="dataFimPrevista" name="dataFimPrevista" type="date" defaultValue={isoDate(contratoAtivo?.dataFimPrevista)} className="h-10 rounded-[4px]" />
                 </Campo>
-                <Campo rotulo="Dia de vencimento" htmlFor="diaVencimento">
-                  <Input id="diaVencimento" name="diaVencimento" type="number" min={1} max={31} required defaultValue={contratoAtivo?.diaVencimento ?? 10} className="h-10 rounded-[4px]" />
+                <Campo rotulo="Periodicidade da cobrança" htmlFor="periodicidadeCobranca">
+                  <select
+                    id="periodicidadeCobranca"
+                    name="periodicidadeCobranca"
+                    className={selectClass}
+                    value={periodicidade}
+                    onChange={(e) => setPeriodicidade(e.target.value === "Semanal" ? "Semanal" : "Mensal")}
+                  >
+                    <option value="Mensal">Mensal</option>
+                    <option value="Semanal">Semanal</option>
+                  </select>
                 </Campo>
+                {periodicidade === "Mensal" ? (
+                  <Campo rotulo="Dia de vencimento" htmlFor="diaVencimento">
+                    <Input
+                      id="diaVencimento"
+                      name="diaVencimento"
+                      type="number"
+                      min={1}
+                      max={31}
+                      required
+                      defaultValue={contratoAtivo?.diaVencimento ?? 10}
+                      className="h-10 rounded-[4px]"
+                    />
+                  </Campo>
+                ) : (
+                  <>
+                    <input type="hidden" name="diaVencimento" value={contratoAtivo?.diaVencimento ?? 1} />
+                    <p className="text-sm text-muted-foreground sm:col-span-1">
+                      Na cobrança semanal o vencimento cai na segunda-feira da semana.
+                    </p>
+                  </>
+                )}
                 <Campo rotulo="Valor do aluguel" htmlFor="valorAluguel">
                   <Input
                     id="valorAluguel"
@@ -724,6 +801,21 @@ export function CadastroImovel({
                     placeholder="R$ 0,00"
                     className="h-10 rounded-[4px]"
                   />
+                </Campo>
+                <Campo rotulo="Taxa administrativa" htmlFor="taxaAdministrativa">
+                  <Input
+                    id="taxaAdministrativa"
+                    name="taxaAdministrativa"
+                    inputMode="numeric"
+                    value={taxaAdminMascarada}
+                    onChange={(e) => {
+                      setErro(null);
+                      setTaxaAdminMascarada(mascaraMoeda(e.target.value));
+                    }}
+                    placeholder="R$ 0,00"
+                    className="h-10 rounded-[4px]"
+                  />
+                  <p className="text-xs text-muted-foreground">Adicional ao aluguel (como condomínio).</p>
                 </Campo>
                 <Campo rotulo="Juros atraso (%)" htmlFor="jurosAtrasoPct">
                   <Input
@@ -753,6 +845,39 @@ export function CadastroImovel({
                     className="h-10 rounded-[4px]"
                   />
                 </Campo>
+                <label className="flex items-start gap-2 text-sm sm:col-span-2">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={cobrancaAutomatica}
+                    onChange={(e) => setCobrancaAutomatica(e.target.checked)}
+                  />
+                  <span>
+                    Cobrança automática
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      {periodicidade === "Semanal"
+                        ? "Gera toda segunda-feira."
+                        : "Gera no primeiro dia útil do mês."}
+                      {emiteNfse
+                        ? " Emite NFS-e com os valores cadastrados."
+                        : " Sem NFS-e: gera recibo ao marcar o pagamento."}
+                    </span>
+                  </span>
+                </label>
+                <label className="flex items-start gap-2 text-sm sm:col-span-2">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={emiteNfse}
+                    onChange={(e) => setEmiteNfse(e.target.checked)}
+                  />
+                  <span>
+                    Emitir NFS-e na cobrança
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      Se desmarcado, ao registrar o pagamento é gerado recibo para o inquilino.
+                    </span>
+                  </span>
+                </label>
                 <Campo rotulo="Anexo do contrato (PDF)" htmlFor="anexoContrato" classe="sm:col-span-2">
                   <Input
                     id="anexoContrato"

@@ -18,7 +18,11 @@ public sealed record CriarContratoCommand(
     int DiaVencimento,
     decimal ValorAluguel,
     decimal? JurosAtrasoPct,
-    decimal? MultaAtrasoPct) : IRequest<ContratoDto>;
+    decimal? MultaAtrasoPct,
+    PeriodicidadeCobranca PeriodicidadeCobranca = PeriodicidadeCobranca.Mensal,
+    bool CobrancaAutomatica = false,
+    decimal? TaxaAdministrativa = null,
+    bool EmiteNfse = true) : IRequest<ContratoDto>;
 
 public sealed class CriarContratoCommandHandler(
     IContratoRepository contratos,
@@ -59,7 +63,11 @@ public sealed class CriarContratoCommandHandler(
             request.ValorAluguel,
             request.DataFimPrevista,
             request.JurosAtrasoPct,
-            request.MultaAtrasoPct);
+            request.MultaAtrasoPct,
+            request.PeriodicidadeCobranca,
+            request.CobrancaAutomatica,
+            request.TaxaAdministrativa,
+            request.EmiteNfse);
 
         contratos.Adicionar(contrato);
         await contratos.SalvarAlteracoesAsync(cancellationToken);

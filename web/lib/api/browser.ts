@@ -142,6 +142,10 @@ export type NovoContratoInput = {
   valorAluguel: number;
   jurosAtrasoPct?: number | null;
   multaAtrasoPct?: number | null;
+  periodicidadeCobranca?: "Mensal" | "Semanal";
+  cobrancaAutomatica?: boolean;
+  taxaAdministrativa?: number | null;
+  emiteNfse?: boolean;
 };
 
 export type AtualizacaoContratoInput = {
@@ -150,6 +154,10 @@ export type AtualizacaoContratoInput = {
   valorAluguel: number;
   jurosAtrasoPct?: number | null;
   multaAtrasoPct?: number | null;
+  periodicidadeCobranca?: "Mensal" | "Semanal";
+  cobrancaAutomatica?: boolean;
+  taxaAdministrativa?: number | null;
+  emiteNfse?: boolean;
 };
 
 export const bff = {
@@ -220,6 +228,8 @@ export const bff = {
     valorCondominio?: number | null;
     incluirIptu: boolean;
     valorIptu?: number | null;
+    incluirTaxaAdministrativa?: boolean;
+    valorTaxaAdministrativa?: number | null;
     diaVencimento: number;
     emitirNfse: boolean;
   }) => bffFetch<CobrancaDetalhe>("/api/cobrancas", { method: "POST", body: JSON.stringify(dados) }),

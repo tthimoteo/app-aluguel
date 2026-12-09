@@ -18,6 +18,14 @@ public class ContratoConfiguration : IEntityTypeConfiguration<Contrato>
         b.Property(x => x.ValorAluguel).HasColumnType("numeric(14,2)");
         b.Property(x => x.JurosAtrasoPct).HasColumnType("numeric(6,3)");
         b.Property(x => x.MultaAtrasoPct).HasColumnType("numeric(6,3)");
+        b.Property(x => x.PeriodicidadeCobranca).HasConversion<string>().HasMaxLength(12).IsRequired();
+        b.Property(x => x.CobrancaAutomatica).IsRequired();
+        b.Property(x => x.TaxaAdministrativa).HasColumnType("numeric(14,2)");
+        b.Property(x => x.EmiteNfse).IsRequired();
+
+        b.HasIndex(x => new { x.CobrancaAutomatica, x.Status })
+            .HasFilter("cobranca_automatica = true AND status = 'Ativo'")
+            .HasDatabaseName("ix_contrato_cobranca_automatica");
 
         b.HasOne<Cliente>().WithMany().HasForeignKey(x => x.ClienteId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Imovel>().WithMany().HasForeignKey(x => x.ImovelId).OnDelete(DeleteBehavior.Restrict);
