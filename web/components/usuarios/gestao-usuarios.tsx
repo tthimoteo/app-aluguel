@@ -80,20 +80,24 @@ export function GestaoUsuarios({
     });
   }
 
-  async function onCriar(form: FormData) {
+  async function onCriar(
+    form: FormData,
+    vinculandoExistente: boolean,
+    identidade?: { nome: string; email: string; telefone: string | null } | null,
+  ) {
     setErro(null);
     const dados: NovoUsuarioInput = {
       clienteId,
-      nome: String(form.get("nome") ?? "").trim(),
-      email: String(form.get("email") ?? "").trim(),
+      nome: (identidade?.nome ?? String(form.get("nome") ?? "")).trim(),
+      email: (identidade?.email ?? String(form.get("email") ?? "")).trim(),
       cpf: String(form.get("cpf") ?? "").trim() || null,
-      telefone: String(form.get("telefone") ?? "").trim() || null,
+      telefone: (identidade?.telefone ?? String(form.get("telefone") ?? "").trim()) || null,
       perfil: form.get("perfil") === "Gestor" ? "Gestor" : "Analista",
-      senha: String(form.get("senha") ?? "") || null,
+      senha: vinculandoExistente ? null : String(form.get("senha") ?? "") || null,
     };
     try {
       await bff.criarUsuario(dados);
-      toast.success("Usuário incluído.");
+      toast.success(vinculandoExistente ? "Usuário vinculado a este cliente." : "Usuário incluído.");
       fechar();
       recarregar();
     } catch (e) {
@@ -323,28 +327,13 @@ export function GestaoUsuarios({
       <Dialog open={painel !== null} onOpenChange={(aberto) => { if (!aberto) fechar(); }}>
         {painel?.tipo === "criar" ? (
           <DialogContent>
-            <DialogHeader>
-              <DialogTitle className="pl-4">Incluir usuário</DialogTitle>
-              <DialogDescription className="pl-4">Cria ou vincula um Gestor ou Analista neste cliente. O CPF identifica a pessoa.</DialogDescription>
-            </DialogHeader>
-            <form
-              className="flex flex-col gap-4 px-6 py-4"
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                void onCriar(new FormData(ev.currentTarget));
-              }}
-            >
-              <CamposUsuario modo="criar" clienteId={clienteId} />
-              <AlertaErro mensagem={erro} />
-              <DialogFooter className="border-0 px-0 pb-0">
-                <Button type="button" variant="secondary" className="h-9 rounded-[4px] bg-[#95A5A6] text-white hover:bg-[#7F8C8D]" onClick={fechar}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={pending} className="h-9 rounded-[4px] px-4">
-                  Cadastrar
-                </Button>
-              </DialogFooter>
-            </form>
+            <FormularioIncluirUsuario
+              clienteId={clienteId}
+              erro={erro}
+              pending={pending}
+              onCancelar={fechar}
+              onCriar={onCriar}
+            />
           </DialogContent>
         ) : null}
 
@@ -524,52 +513,206 @@ function statusDoForm(valor: FormDataEntryValue | null): AtualizacaoUsuarioInput
   return "Ativo";
 }
 
+type ModoInclusao = "novo" | "existente";
+type EstadoVinculo = "buscando" | "novo" | "existente" | "duplicado" | "nao-encontrado" | null;
+
+function FormularioIncluirUsuario({
+  clienteId,
+  erro,
+  pending,
+  onCancelar,
+  onCriar,
+}: {
+  clienteId: string;
+  erro: string | null;
+  pending: boolean;
+  onCancelar: () => void;
+  onCriar: (
+    form: FormData,
+    vinculandoExistente: boolean,
+    identidade?: { nome: string; email: string; telefone: string | null } | null,
+  ) => Promise<void>;
+}) {
+  const [modoInclusao, setModoInclusao] = useState<ModoInclusao>("novo");
+  const [vinculo, setVinculo] = useState<EstadoVinculo>(null);
+  const [existente, setExistente] = useState<{
+    nome: string;
+    email: string;
+    telefone: string | null;
+  } | null>(null);
+
+  const vinculando = modoInclusao === "existente";
+  const usuarioExistente = vinculo === "existente";
+  const podeEnviar =
+    !pending &&
+    vinculo !== "duplicado" &&
+    vinculo !== "buscando" &&
+    vinculo !== "nao-encontrado" &&
+    (!vinculando || usuarioExistente);
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle className="pl-4">Incluir usuário</DialogTitle>
+        <DialogDescription className="pl-4">
+          Cadastre uma pessoa nova ou vincule alguém que já usa o sistema em outro cliente. O CPF identifica a
+          pessoa.
+        </DialogDescription>
+      </DialogHeader>
+      <form
+        className="flex flex-col gap-4 px-6 py-4"
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          if (!podeEnviar) return;
+          void onCriar(new FormData(ev.currentTarget), usuarioExistente, existente);
+        }}
+      >
+        <div className="grid grid-cols-2 gap-2 rounded-[4px] bg-[#F5F5F5] p-1 dark:bg-input/30">
+          <button
+            type="button"
+            className={cn(
+              "h-9 rounded-[4px] text-sm font-medium transition-colors",
+              modoInclusao === "novo"
+                ? "bg-white text-[#2C3E50] shadow-sm dark:bg-background dark:text-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            onClick={() => {
+              setModoInclusao("novo");
+              setVinculo(null);
+              setExistente(null);
+            }}
+          >
+            Novo usuário
+          </button>
+          <button
+            type="button"
+            className={cn(
+              "h-9 rounded-[4px] text-sm font-medium transition-colors",
+              modoInclusao === "existente"
+                ? "bg-white text-[#2C3E50] shadow-sm dark:bg-background dark:text-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            onClick={() => {
+              setModoInclusao("existente");
+              setVinculo(null);
+              setExistente(null);
+            }}
+          >
+            Já cadastrado
+          </button>
+        </div>
+
+        <CamposUsuario
+          modo="criar"
+          clienteId={clienteId}
+          modoInclusao={modoInclusao}
+          vinculo={vinculo}
+          existente={existente}
+          onVinculoChange={(proximo, dados) => {
+            setVinculo(proximo);
+            setExistente(dados);
+          }}
+        />
+        <AlertaErro mensagem={erro} />
+        <DialogFooter className="border-0 px-0 pb-0">
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-9 rounded-[4px] bg-[#95A5A6] text-white hover:bg-[#7F8C8D]"
+            onClick={onCancelar}
+          >
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={!podeEnviar} className="h-9 rounded-[4px] px-4">
+            {usuarioExistente ? "Vincular" : "Cadastrar"}
+          </Button>
+        </DialogFooter>
+      </form>
+    </>
+  );
+}
+
 function CamposUsuario({
   modo,
   usuario,
   clienteId,
+  modoInclusao = "novo",
+  vinculo: vinculoControlado,
+  existente: existenteControlado,
+  onVinculoChange,
 }: {
   modo: "criar" | "editar";
   usuario?: Usuario;
   clienteId?: string;
+  modoInclusao?: ModoInclusao;
+  vinculo?: EstadoVinculo;
+  existente?: { nome: string; email: string; telefone: string | null } | null;
+  onVinculoChange?: (
+    vinculo: EstadoVinculo,
+    existente: { nome: string; email: string; telefone: string | null } | null,
+  ) => void;
 }) {
-  const [vinculo, setVinculo] = useState<"novo" | "existente" | "duplicado" | null>(null);
-  const [existente, setExistente] = useState<{ nome: string; email: string; telefone: string | null } | null>(null);
+  const [vinculoInterno, setVinculoInterno] = useState<EstadoVinculo>(null);
+  const [existenteInterno, setExistenteInterno] = useState<{
+    nome: string;
+    email: string;
+    telefone: string | null;
+  } | null>(null);
   const [cpfMascarado, setCpfMascarado] = useState(usuario?.cpf ?? "");
   const [telefoneMascarado, setTelefoneMascarado] = useState(usuario?.telefone ?? "");
 
-  // Atualizar telefone quando existente muda (após consultarCpf)
-  useEffect(() => {
-    if (existente?.telefone) {
-      setTelefoneMascarado(existente.telefone);
+  const vinculo = onVinculoChange ? (vinculoControlado ?? null) : vinculoInterno;
+  const existente = onVinculoChange ? (existenteControlado ?? null) : existenteInterno;
+  const vinculando = modo === "criar" && modoInclusao === "existente";
+
+  function definirVinculo(
+    proximo: EstadoVinculo,
+    dados: { nome: string; email: string; telefone: string | null } | null,
+  ) {
+    if (onVinculoChange) onVinculoChange(proximo, dados);
+    else {
+      setVinculoInterno(proximo);
+      setExistenteInterno(dados);
     }
+  }
+
+  useEffect(() => {
+    if (existente?.telefone) setTelefoneMascarado(existente.telefone);
   }, [existente]);
+
+  useEffect(() => {
+    if (modo !== "criar") return;
+    setCpfMascarado("");
+    setTelefoneMascarado("");
+    definirVinculo(null, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset ao trocar modo de inclusão
+  }, [modoInclusao]);
 
   async function consultarCpf(valor: string) {
     if (modo !== "criar" || !clienteId) return;
     const cpf = valor.replace(/\D/g, "");
     if (cpf.length !== 11) {
-      setVinculo(null);
-      setExistente(null);
+      definirVinculo(null, null);
       return;
     }
+    definirVinculo("buscando", null);
     try {
       const achado = await bff.usuarioPorCpf(clienteId, cpf);
       if (!achado) {
-        setVinculo("novo");
-        setExistente(null);
+        definirVinculo(vinculando ? "nao-encontrado" : "novo", null);
         return;
       }
       if (achado.jaNoCliente) {
-        setVinculo("duplicado");
-        setExistente(null);
+        definirVinculo("duplicado", null);
         return;
       }
-      setVinculo("existente");
-      setExistente({ nome: achado.nome, email: achado.email, telefone: achado.telefone });
+      definirVinculo("existente", {
+        nome: achado.nome,
+        email: achado.email,
+        telefone: achado.telefone,
+      });
     } catch {
-      setVinculo(null);
-      setExistente(null);
+      definirVinculo(null, null);
     }
   }
 
@@ -579,8 +722,9 @@ function CamposUsuario({
     <>
       {vinculo === "existente" ? (
         <p className="rounded-[4px] bg-[#d1ecf1] px-3 py-2 text-sm text-[#0c5460]">
-          Este CPF já possui cadastro. Vamos vinculá-lo a este cliente com o perfil escolhido — a senha e o e-mail
-          atuais são mantidos.
+          {vinculando
+            ? "Usuário encontrado. Escolha o perfil neste cliente — e-mail e senha atuais são mantidos."
+            : "Este CPF já possui cadastro. Vamos vinculá-lo a este cliente com o perfil escolhido — a senha e o e-mail atuais são mantidos."}
         </p>
       ) : null}
       {vinculo === "duplicado" ? (
@@ -588,62 +732,87 @@ function CamposUsuario({
           Já existe um usuário com este CPF neste cliente.
         </p>
       ) : null}
+      {vinculo === "nao-encontrado" ? (
+        <p className="rounded-[4px] bg-[#fff3cd] px-3 py-2 text-sm text-[#856404]" role="alert">
+          Nenhum usuário com este CPF. Use a aba &quot;Novo usuário&quot; para cadastrar a pessoa.
+        </p>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Campo rotulo="Nome" htmlFor="nome">
-          <Input
-            id="nome"
-            name="nome"
-            required
-            defaultValue={existente?.nome ?? usuario?.nome}
-            readOnly={vinculo === "existente"}
-            key={`nome-${existente?.nome ?? usuario?.nome ?? "novo"}`}
-            className="h-10 rounded-[4px]"
-          />
-        </Campo>
-        <Campo rotulo="E-mail" htmlFor="email">
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            required={vinculo !== "existente"}
-            defaultValue={existente?.email ?? usuario?.email}
-            readOnly={vinculo === "existente"}
-            key={`email-${existente?.email ?? usuario?.email ?? "novo"}`}
-            className="h-10 rounded-[4px]"
-          />
-        </Campo>
+        {!vinculando || vinculo === "existente" ? (
+          <>
+            <Campo rotulo="Nome" htmlFor="nome">
+              <Input
+                id="nome"
+                name="nome"
+                required
+                defaultValue={existente?.nome ?? usuario?.nome}
+                readOnly={vinculo === "existente"}
+                key={`nome-${existente?.nome ?? usuario?.nome ?? "novo"}`}
+                className="h-10 rounded-[4px]"
+              />
+            </Campo>
+            <Campo rotulo="E-mail" htmlFor="email">
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                required={vinculo !== "existente"}
+                defaultValue={existente?.email ?? usuario?.email}
+                readOnly={vinculo === "existente"}
+                key={`email-${existente?.email ?? usuario?.email ?? "novo"}`}
+                className="h-10 rounded-[4px]"
+              />
+            </Campo>
+          </>
+        ) : null}
         <Campo rotulo="CPF" htmlFor="cpf">
           <Input
             id="cpf"
             name="cpf"
             required={modo === "criar"}
             value={cpfMascarado}
-            onChange={(e) => setCpfMascarado(mascaraCpfCnpj(e.target.value))}
+            onChange={(e) => {
+              const mascarado = mascaraCpfCnpj(e.target.value);
+              setCpfMascarado(mascarado);
+              const digitos = mascarado.replace(/\D/g, "");
+              if (digitos.length === 11) void consultarCpf(mascarado);
+              else definirVinculo(null, null);
+            }}
             disabled={modo === "editar"}
             onBlur={(ev) => void consultarCpf(ev.target.value)}
             className="h-10 rounded-[4px]"
-            placeholder="Obrigatório"
+            placeholder={vinculando ? "Informe o CPF do usuário" : "Obrigatório"}
+            autoFocus={vinculando}
           />
         </Campo>
-        <Campo rotulo="Telefone" htmlFor="telefone">
-          <Input
-            id="telefone"
-            name="telefone"
-            value={telefoneMascarado}
-            onChange={(e) => setTelefoneMascarado(mascaraTelefone(e.target.value))}
-            readOnly={identidadeBloqueada && modo === "criar"}
-            className="h-10 rounded-[4px]"
-          />
-        </Campo>
-        <Campo rotulo="Perfil" htmlFor="perfil">
-          <select id="perfil" name="perfil" defaultValue={usuario?.perfil === "Gestor" ? "Gestor" : "Analista"} className={selectClass}>
-            {PERFIS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </Campo>
+        {!vinculando || vinculo === "existente" ? (
+          <Campo rotulo="Telefone" htmlFor="telefone">
+            <Input
+              id="telefone"
+              name="telefone"
+              value={telefoneMascarado}
+              onChange={(e) => setTelefoneMascarado(mascaraTelefone(e.target.value))}
+              readOnly={identidadeBloqueada && modo === "criar"}
+              className="h-10 rounded-[4px]"
+            />
+          </Campo>
+        ) : null}
+        {!vinculando || vinculo === "existente" ? (
+          <Campo rotulo="Perfil" htmlFor="perfil">
+            <select
+              id="perfil"
+              name="perfil"
+              defaultValue={usuario?.perfil === "Gestor" ? "Gestor" : "Analista"}
+              className={selectClass}
+            >
+              {PERFIS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          </Campo>
+        ) : null}
         {modo === "editar" ? (
           <Campo rotulo="Status" htmlFor="status">
             <select id="status" name="status" defaultValue={usuario?.status ?? "Ativo"} className={selectClass}>
@@ -658,14 +827,22 @@ function CamposUsuario({
           <p className="text-sm text-muted-foreground sm:col-span-1">
             Senha não é solicitada: o usuário já entra com o e-mail e a senha atuais.
           </p>
-        ) : (
+        ) : !vinculando ? (
           <Campo rotulo="Senha" htmlFor="senha">
-            <Input id="senha" name="senha" type="password" required minLength={10} autoComplete="new-password" className="h-10 rounded-[4px]" />
+            <Input
+              id="senha"
+              name="senha"
+              type="password"
+              required
+              minLength={10}
+              autoComplete="new-password"
+              className="h-10 rounded-[4px]"
+            />
             <p className="mt-1 text-xs text-muted-foreground">
               Mínimo 10 caracteres, com maiúscula, minúscula, número e símbolo.
             </p>
           </Campo>
-        )}
+        ) : null}
       </div>
     </>
   );
