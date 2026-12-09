@@ -1,5 +1,6 @@
 using Aluguel.Application.Abstractions;
 using Aluguel.Application.Usuarios;
+using Aluguel.Application.Usuarios.AlterarSenhaUsuario;
 using Aluguel.Application.Usuarios.AtualizarUsuario;
 using Aluguel.Application.Usuarios.CriarUsuario;
 using Aluguel.Application.Usuarios.ListarUsuarios;
@@ -8,6 +9,7 @@ using Aluguel.Application.Usuarios.RemoverUsuario;
 using Aluguel.Application.UnitTests.Fakes;
 using Aluguel.Domain.Usuarios;
 using FluentAssertions;
+using FluentValidation.TestHelper;
 using Xunit;
 
 namespace Aluguel.Application.UnitTests;
@@ -232,5 +234,54 @@ public class UsuarioHandlersTests
 
         var act = () => handler.Handle(new ListarUsuariosQuery(), default);
         await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task Administrador_redefine_senha_do_usuario()
+    {
+        var service = new FakeUsuarioService();
+        var alvo = Usuario(Guid.NewGuid(), ClienteB);
+        service.Itens.Add(alvo);
+
+        var admin = new FakeCurrentUser(Guid.NewGuid(), clienteId: null, ehAdministrador: true);
+        var auditoria = new FakeAuditoriaService();
+        var handler = new AlterarSenhaUsuarioCommandHandler(service, admin, Auth(), auditoria);
+
+        var ok = await handler.Handle(
+            new AlterarSenhaUsuarioCommand(alvo.Id, ClienteB, "NovaSenha@123"), default);
+
+        ok.Should().BeTrue();
+        service.RedefiniuSenhaVezes.Should().Be(1);
+        service.UltimoIdSenhaRedefinida.Should().Be(alvo.Id);
+        service.UltimaSenhaRedefinida.Should().Be("NovaSenha@123");
+        auditoria.Registros.Should().ContainSingle(r =>
+            r.Resumo != null && r.Resumo.Contains("Senha redefinida", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Gestor_nao_pode_redefinir_senha()
+    {
+        var service = new FakeUsuarioService();
+        var alvo = Usuario(Guid.NewGuid(), ClienteA);
+        service.Itens.Add(alvo);
+
+        var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
+        var handler = new AlterarSenhaUsuarioCommandHandler(service, gestor, Auth(), new FakeAuditoriaService());
+
+        var act = () => handler.Handle(
+            new AlterarSenhaUsuarioCommand(alvo.Id, ClienteA, "NovaSenha@123"), default);
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*Administrador*");
+        service.RedefiniuSenhaVezes.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Alterar_senha_exige_minimo_10_caracteres()
+    {
+        var result = await new AlterarSenhaUsuarioCommandValidator()
+            .TestValidateAsync(new AlterarSenhaUsuarioCommand(Guid.NewGuid(), ClienteA, "curta"));
+
+        result.ShouldHaveValidationErrorFor(x => x.NovaSenha);
     }
 }

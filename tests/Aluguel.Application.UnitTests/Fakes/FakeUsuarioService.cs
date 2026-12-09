@@ -18,6 +18,9 @@ public sealed class FakeUsuarioService : IUsuarioService
     public AtualizacaoUsuario? UltimaAtualizacao { get; private set; }
     public Guid? UltimoClienteAtualizado { get; private set; }
     public Guid? UltimoClienteRemovido { get; private set; }
+    public int RedefiniuSenhaVezes { get; private set; }
+    public Guid? UltimoIdSenhaRedefinida { get; private set; }
+    public string? UltimaSenhaRedefinida { get; private set; }
 
     public Task<UsuarioDto?> ObterPorIdAsync(Guid id, Guid? clienteId, CancellationToken ct = default) =>
         Task.FromResult(Itens.FirstOrDefault(u => u.Id == id && (clienteId is null || u.ClienteId == clienteId)));
@@ -87,6 +90,17 @@ public sealed class FakeUsuarioService : IUsuarioService
         };
         Itens[indice] = atualizado;
         return Task.FromResult<UsuarioDto?>(atualizado);
+    }
+
+    public Task<bool> RedefinirSenhaAsync(Guid id, string novaSenha, CancellationToken ct = default)
+    {
+        if (!Itens.Any(u => u.Id == id))
+            return Task.FromResult(false);
+
+        RedefiniuSenhaVezes++;
+        UltimoIdSenhaRedefinida = id;
+        UltimaSenhaRedefinida = novaSenha;
+        return Task.FromResult(true);
     }
 
     public Task<bool> RemoverAsync(Guid id, Guid clienteId, CancellationToken ct = default)

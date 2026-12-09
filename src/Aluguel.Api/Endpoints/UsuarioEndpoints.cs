@@ -1,6 +1,7 @@
 using Aluguel.Application.Abstractions;
 using Aluguel.Application.Autorizacao;
 using Aluguel.Application.Common.Acesso;
+using Aluguel.Application.Usuarios.AlterarSenhaUsuario;
 using Aluguel.Application.Usuarios.AtualizarUsuario;
 using Aluguel.Application.Usuarios.CriarUsuario;
 using Aluguel.Application.Usuarios.ListarUsuarios;
@@ -27,6 +28,8 @@ public sealed record AtualizarUsuarioRequest(
     string? Telefone,
     PerfilUsuario Perfil,
     StatusUsuario Status);
+
+public sealed record AlterarSenhaUsuarioRequest(string NovaSenha);
 
 public static class UsuarioEndpoints
 {
@@ -93,6 +96,15 @@ public static class UsuarioEndpoints
             return removido ? Results.NoContent() : Results.NotFound();
         })
         .WithName("RemoverUsuario");
+
+        grupo.MapPost("/{id:guid}/senha", async (Guid id, Guid? clienteId, AlterarSenhaUsuarioRequest req,
+            ISender sender, CancellationToken ct) =>
+        {
+            var ok = await sender.Send(new AlterarSenhaUsuarioCommand(id, clienteId, req.NovaSenha), ct);
+            return ok ? Results.NoContent() : Results.NotFound();
+        })
+        .WithName("AlterarSenhaUsuario")
+        .RequireAuthorization(p => p.RequireRole(Perfis.Administrador));
 
         return app;
     }

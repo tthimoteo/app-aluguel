@@ -30,6 +30,7 @@ type Painel =
   | { tipo: "criar" }
   | { tipo: "detalhe"; usuario: Usuario }
   | { tipo: "editar"; usuario: Usuario }
+  | { tipo: "senha"; usuario: Usuario }
   | { tipo: "excluir"; usuario: Usuario };
 
 const PERFIS = ["Gestor", "Analista"] as const;
@@ -44,12 +45,15 @@ export function GestaoUsuarios({
   clienteId,
   clienteNome,
   termo,
+  podeAlterarSenha = false,
 }: {
   usuarios: Usuario[];
   total: number;
   clienteId: string;
   clienteNome?: string;
   termo?: string;
+  /** Somente Administrador pode redefinir senha de outro usuário. */
+  podeAlterarSenha?: boolean;
 }) {
   const router = useRouter();
   const [painel, setPainel] = useState<Painel | null>(null);
@@ -128,6 +132,27 @@ export function GestaoUsuarios({
     }
   }
 
+  async function onAlterarSenha(usuario: Usuario, form: FormData) {
+    setErro(null);
+    const novaSenha = String(form.get("novaSenha") ?? "");
+    const confirmacao = String(form.get("confirmacao") ?? "");
+    if (novaSenha.length < 10) {
+      setErro("A senha deve ter ao menos 10 caracteres.");
+      return;
+    }
+    if (novaSenha !== confirmacao) {
+      setErro("A confirmação não confere com a nova senha.");
+      return;
+    }
+    try {
+      await bff.alterarSenhaUsuario(usuario.id, novaSenha, clienteId);
+      toast.success("Senha alterada.");
+      setPainel({ tipo: "detalhe", usuario });
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível alterar a senha.");
+    }
+  }
+
   return (
     <div>
       <p className="mb-3">
@@ -200,7 +225,7 @@ export function GestaoUsuarios({
                         <StatusBadge status={u.status} />
                       </TableCell>
                       <TableCell>
-                        <div className="flex gap-2" onClick={(ev) => ev.stopPropagation()}>
+                        <div className="flex flex-wrap gap-2" onClick={(ev) => ev.stopPropagation()}>
                           <Button
                             type="button"
                             className="h-8 rounded-[4px] bg-primary px-3 text-xs text-primary-foreground hover:bg-[#C55A32]"
@@ -211,6 +236,19 @@ export function GestaoUsuarios({
                           >
                             Editar
                           </Button>
+                          {podeAlterarSenha ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="h-8 rounded-[4px] px-3 text-xs"
+                              onClick={() => {
+                                setErro(null);
+                                setPainel({ tipo: "senha", usuario: u });
+                              }}
+                            >
+                              Senha
+                            </Button>
+                          ) : null}
                           <Button
                             type="button"
                             className="h-8 rounded-[4px] bg-[#E74C3C] px-3 text-xs text-white hover:bg-[#C0392B]"
@@ -241,7 +279,7 @@ export function GestaoUsuarios({
               <CardField label="Status">
                 <StatusBadge status={u.status} />
               </CardField>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <Button
                   type="button"
                   className="h-8 flex-1 rounded-[4px] bg-primary text-xs text-primary-foreground hover:bg-[#C55A32]"
@@ -252,6 +290,19 @@ export function GestaoUsuarios({
                 >
                   Editar
                 </Button>
+                {podeAlterarSenha ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-8 flex-1 rounded-[4px] text-xs"
+                    onClick={() => {
+                      setErro(null);
+                      setPainel({ tipo: "senha", usuario: u });
+                    }}
+                  >
+                    Senha
+                  </Button>
+                ) : null}
                 <Button
                   type="button"
                   className="h-8 flex-1 rounded-[4px] bg-[#E74C3C] text-xs text-white hover:bg-[#C0392B]"
@@ -320,6 +371,19 @@ export function GestaoUsuarios({
               >
                 Remover
               </Button>
+              {podeAlterarSenha ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-9 rounded-[4px] px-4"
+                  onClick={() => {
+                    setErro(null);
+                    setPainel({ tipo: "senha", usuario: painel.usuario });
+                  }}
+                >
+                  Alterar senha
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 className="h-9 rounded-[4px] px-4"
@@ -331,6 +395,68 @@ export function GestaoUsuarios({
                 Editar
               </Button>
             </DialogFooter>
+          </DialogContent>
+        ) : null}
+
+        {painel?.tipo === "senha" ? (
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="pl-4">Alterar senha</DialogTitle>
+              <DialogDescription className="pl-4">
+                Defina uma nova senha para {painel.usuario.nome} ({painel.usuario.email}). A senha vale para
+                todos os clientes vinculados a esta pessoa.
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              className="flex flex-col gap-4 px-6 py-4"
+              onSubmit={(ev) => {
+                ev.preventDefault();
+                void onAlterarSenha(painel.usuario, new FormData(ev.currentTarget));
+              }}
+            >
+              <Campo rotulo="Nova senha" htmlFor="novaSenha">
+                <Input
+                  id="novaSenha"
+                  name="novaSenha"
+                  type="password"
+                  required
+                  minLength={10}
+                  autoComplete="new-password"
+                  className="h-10 rounded-[4px]"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Mínimo 10 caracteres, com maiúscula, minúscula, número e símbolo.
+                </p>
+              </Campo>
+              <Campo rotulo="Confirmar senha" htmlFor="confirmacao">
+                <Input
+                  id="confirmacao"
+                  name="confirmacao"
+                  type="password"
+                  required
+                  minLength={10}
+                  autoComplete="new-password"
+                  className="h-10 rounded-[4px]"
+                />
+              </Campo>
+              <AlertaErro mensagem={erro} />
+              <DialogFooter className="border-0 px-0 pb-0">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-9 rounded-[4px] bg-[#95A5A6] text-white hover:bg-[#7F8C8D]"
+                  onClick={() => {
+                    setErro(null);
+                    setPainel({ tipo: "detalhe", usuario: painel.usuario });
+                  }}
+                >
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={pending} className="h-9 rounded-[4px] px-4">
+                  Salvar senha
+                </Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         ) : null}
 

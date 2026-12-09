@@ -51,6 +51,7 @@ export default async function UsuariosPage({
         clienteId={clienteId}
         clienteNome={clienteNome}
         termo={termo}
+        podeAlterarSenha={ehAdmin}
       />
     );
   } catch (e) {

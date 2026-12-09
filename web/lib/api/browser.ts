@@ -189,6 +189,11 @@ export const bff = {
       `/api/usuarios/${id}${clienteId ? `?clienteId=${encodeURIComponent(clienteId)}` : ""}`,
       { method: "DELETE" },
     ),
+  alterarSenhaUsuario: (id: string, novaSenha: string, clienteId?: string) =>
+    bffFetch<void>(
+      `/api/usuarios/${id}/senha${clienteId ? `?clienteId=${encodeURIComponent(clienteId)}` : ""}`,
+      { method: "POST", body: JSON.stringify({ novaSenha }) },
+    ),
   criarImovel: (dados: NovoImovelInput) =>
     bffFetch<Imovel>("/api/imoveis", { method: "POST", body: JSON.stringify(dados) }),
   atualizarImovel: (id: string, dados: AtualizacaoImovelInput) =>

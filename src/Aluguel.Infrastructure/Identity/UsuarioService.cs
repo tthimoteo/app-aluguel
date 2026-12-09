@@ -187,6 +187,26 @@ public class UsuarioService(UserManager<AppUser> userManager, AppDbContext db, I
         return user.ParaDto(vinculo);
     }
 
+    public async Task<bool> RedefinirSenhaAsync(Guid id, string novaSenha, CancellationToken ct = default)
+    {
+        var user = await ConsultaUsuarios().FirstOrDefaultAsync(u => u.Id == id, ct);
+        if (user is null)
+            return false;
+
+        if (await userManager.HasPasswordAsync(user))
+        {
+            var remove = await userManager.RemovePasswordAsync(user);
+            if (!remove.Succeeded)
+                throw new InvalidOperationException(DescreverErros(remove));
+        }
+
+        var add = await userManager.AddPasswordAsync(user, novaSenha);
+        if (!add.Succeeded)
+            throw new InvalidOperationException(DescreverErros(add));
+
+        return true;
+    }
+
     public async Task<bool> RemoverAsync(Guid id, Guid clienteId, CancellationToken ct = default)
     {
         var user = await ConsultaUsuarios().FirstOrDefaultAsync(u => u.Id == id, ct);

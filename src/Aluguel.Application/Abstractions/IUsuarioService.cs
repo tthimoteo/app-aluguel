@@ -35,6 +35,12 @@ public interface IUsuarioService
 
     Task<UsuarioDto?> AtualizarAsync(Guid id, Guid clienteId, AtualizacaoUsuario dados, CancellationToken ct = default);
 
+    /// <summary>
+    /// Redefine a senha da identidade (ASP.NET Identity). Usado pelo Administrador;
+    /// a senha é única por pessoa (compartilhada entre vínculos de cliente).
+    /// </summary>
+    Task<bool> RedefinirSenhaAsync(Guid id, string novaSenha, CancellationToken ct = default);
+
     /// <summary>Desativa a vinculação com o cliente (Status = Inativo), preservando a identidade.</summary>
     Task<bool> RemoverAsync(Guid id, Guid clienteId, CancellationToken ct = default);
 }
