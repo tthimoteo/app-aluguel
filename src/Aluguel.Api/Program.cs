@@ -125,9 +125,9 @@ if (builder.Configuration.GetValue("Database:MigrateOnStartup", true))
     await db.Database.MigrateAsync();
 }
 
-// Roles sempre; usuários/cobranças demo em Development ou quando Database:SeedDemoUsers=true (smoke em produção).
-var seedDemo = app.Environment.IsDevelopment()
-    || builder.Configuration.GetValue("Database:SeedDemoUsers", false);
+// Roles + admin sempre. Demo: Development por padrão; Database:SeedDemoUsers=false desliga mesmo em Development.
+var seedDemoExplicit = builder.Configuration.GetValue<bool?>("Database:SeedDemoUsers");
+var seedDemo = seedDemoExplicit ?? app.Environment.IsDevelopment();
 await IdentitySeeder.SeedAsync(app.Services, seedDemoUsers: seedDemo);
 if (seedDemo)
     await CobrancaDemoSeeder.SeedAsync(app.Services);
