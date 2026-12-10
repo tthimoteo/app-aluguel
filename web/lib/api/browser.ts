@@ -143,6 +143,7 @@ export type NovoContratoInput = {
   jurosAtrasoPct?: number | null;
   multaAtrasoPct?: number | null;
   periodicidadeCobranca?: "Mensal" | "Semanal";
+  tipoSemanaCobranca?: "SemanaUtil" | "SemanaCompleta" | null;
   cobrancaAutomatica?: boolean;
   taxaAdministrativa?: number | null;
   emiteNfse?: boolean;
@@ -155,6 +156,7 @@ export type AtualizacaoContratoInput = {
   jurosAtrasoPct?: number | null;
   multaAtrasoPct?: number | null;
   periodicidadeCobranca?: "Mensal" | "Semanal";
+  tipoSemanaCobranca?: "SemanaUtil" | "SemanaCompleta" | null;
   cobrancaAutomatica?: boolean;
   taxaAdministrativa?: number | null;
   emiteNfse?: boolean;

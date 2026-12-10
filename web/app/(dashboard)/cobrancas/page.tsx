@@ -80,6 +80,7 @@ export default async function CobrancasPage({
         taxaAdministrativa: contrato?.taxaAdministrativa ?? null,
         diaVencimentoContrato: contrato?.diaVencimento ?? null,
         periodicidadeCobranca: contrato?.periodicidadeCobranca ?? null,
+        tipoSemanaCobranca: contrato?.tipoSemanaCobranca ?? null,
         emiteNfse: contrato?.emiteNfse ?? true,
         temContratoAtivo: Boolean(contrato),
       };

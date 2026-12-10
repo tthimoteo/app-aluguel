@@ -185,6 +185,7 @@ export type Inquilino = {
 };
 
 export type PeriodicidadeCobranca = "Mensal" | "Semanal";
+export type TipoSemanaCobranca = "SemanaUtil" | "SemanaCompleta";
 
 export type Contrato = {
   id: string;
@@ -202,6 +203,7 @@ export type Contrato = {
   multaAtrasoPct: number | null;
   anexoPath: string | null;
   periodicidadeCobranca: PeriodicidadeCobranca | string;
+  tipoSemanaCobranca: TipoSemanaCobranca | string | null;
   cobrancaAutomatica: boolean;
   taxaAdministrativa: number | null;
   emiteNfse: boolean;

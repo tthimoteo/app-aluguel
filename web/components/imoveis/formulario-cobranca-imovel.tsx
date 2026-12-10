@@ -33,18 +33,18 @@ function rotuloProposito(valor: string | null | undefined): string {
 export function FormularioCobrancaImovel({
   imovel,
   podeGerenciar,
+  ocultarTitulo = false,
 }: {
   imovel: Imovel;
   podeGerenciar: boolean;
+  /** Quando embutido na seção unificada de Cobrança. */
+  ocultarTitulo?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [competencia, setCompetencia] = useState(imovel.competenciaInicial ?? "");
   const [proposito, setProposito] = useState(imovel.propositoLocacao ?? "");
-  const [diaVencimento, setDiaVencimento] = useState(
-    imovel.diaVencimentoCobranca != null ? String(imovel.diaVencimentoCobranca) : "",
-  );
   const [condominio, setCondominio] = useState(moedaParaInput(imovel.despesasCondominiais));
   const [iptu, setIptu] = useState(moedaParaInput(imovel.valorIptu));
 
@@ -55,15 +55,6 @@ export function FormularioCobrancaImovel({
     if (!competenciaValida(competencia)) {
       setErro("Competência inicial deve estar no formato MM/AAAA.");
       return;
-    }
-
-    let dia: number | null = null;
-    if (diaVencimento.trim()) {
-      dia = Number(diaVencimento);
-      if (!Number.isInteger(dia) || dia < 1 || dia > 31) {
-        setErro("Dia para vencimento da cobrança deve ser um número entre 1 e 31.");
-        return;
-      }
     }
 
     const despesas = condominio.trim() ? parseMoeda(condominio) : null;
@@ -81,7 +72,8 @@ export function FormularioCobrancaImovel({
     const dados: CobrancaImovelInput = {
       competenciaInicial: competencia.trim() || null,
       propositoLocacao: (proposito || null) as CobrancaImovelInput["propositoLocacao"],
-      diaVencimentoCobranca: dia,
+      // Dia de vencimento fica no contrato (mensal); semanal não usa dia.
+      diaVencimentoCobranca: null,
       despesasCondominiais: despesas,
       valorIptu,
     };
@@ -89,7 +81,7 @@ export function FormularioCobrancaImovel({
     setPending(true);
     try {
       await bff.definirCobrancaImovel(imovel.id, dados);
-      toast.success("Cobrança do imóvel salva.");
+      toast.success("Parâmetros de cobrança salvos.");
       router.refresh();
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Não foi possível salvar a cobrança.");
@@ -101,19 +93,23 @@ export function FormularioCobrancaImovel({
   if (!podeGerenciar) {
     return (
       <>
-        <div className="mb-4">
-          <h3 className="text-sm font-semibold">Cobrança</h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Parâmetros de cobrança do imóvel. Sem permissão para editar.
-          </p>
-        </div>
+        {!ocultarTitulo ? (
+          <div className="mb-4">
+            <h3 className="text-sm font-semibold">Cobrança</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Parâmetros de cobrança do imóvel. Sem permissão para editar.
+            </p>
+          </div>
+        ) : (
+          <div className="mb-3">
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Parâmetros do imóvel
+            </h4>
+          </div>
+        )}
         <dl className="grid gap-4 sm:grid-cols-2">
           <CampoDetalhe rotulo="Competência inicial" valor={imovel.competenciaInicial ?? "—"} />
           <CampoDetalhe rotulo="Propósito da locação" valor={rotuloProposito(imovel.propositoLocacao)} />
-          <CampoDetalhe
-            rotulo="Dia para vencimento da cobrança"
-            valor={imovel.diaVencimentoCobranca != null ? String(imovel.diaVencimentoCobranca) : "—"}
-          />
           <CampoDetalhe
             rotulo="Despesas condominiais"
             valor={formatarMoeda(imovel.despesasCondominiais)}
@@ -126,12 +122,23 @@ export function FormularioCobrancaImovel({
 
   return (
     <form onSubmit={onSubmit}>
-      <div className="mb-4">
-        <h3 className="text-sm font-semibold">Cobrança</h3>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Competência, propósito e encargos usados nas cobranças deste imóvel.
-        </p>
-      </div>
+      {!ocultarTitulo ? (
+        <div className="mb-4">
+          <h3 className="text-sm font-semibold">Cobrança</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Competência, propósito e encargos usados nas cobranças deste imóvel.
+          </p>
+        </div>
+      ) : (
+        <div className="mb-3">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Parâmetros do imóvel
+          </h4>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Competência, propósito e encargos. O vencimento é definido no contrato.
+          </p>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo rotulo="Competência inicial" htmlFor="competenciaInicial">
@@ -162,20 +169,6 @@ export function FormularioCobrancaImovel({
               </option>
             ))}
           </select>
-        </Campo>
-
-        <Campo rotulo="Dia para vencimento da cobrança" htmlFor="diaVencimentoCobranca">
-          <Input
-            id="diaVencimentoCobranca"
-            name="diaVencimentoCobranca"
-            type="number"
-            min={1}
-            max={31}
-            inputMode="numeric"
-            value={diaVencimento}
-            onChange={(e) => setDiaVencimento(e.target.value)}
-            className="h-10 rounded-[4px]"
-          />
         </Campo>
 
         <Campo rotulo="Despesas condominiais" htmlFor="despesasCondominiais">
@@ -209,9 +202,9 @@ export function FormularioCobrancaImovel({
         </p>
       ) : null}
 
-      <div className="mt-6">
+      <div className="mt-4">
         <Button type="submit" disabled={pending} className="h-9 rounded-[4px] px-4">
-          {pending ? "Salvando…" : "Salvar cobrança"}
+          {pending ? "Salvando…" : "Salvar parâmetros"}
         </Button>
       </div>
     </form>

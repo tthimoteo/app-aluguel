@@ -95,6 +95,7 @@ export function CadastroImovel({
   const [jurosMascarado, setJurosMascarado] = useState("");
   const [multaMascarada, setMultaMascarada] = useState("");
   const [periodicidade, setPeriodicidade] = useState<"Mensal" | "Semanal">("Mensal");
+  const [tipoSemana, setTipoSemana] = useState<"SemanaUtil" | "SemanaCompleta">("SemanaUtil");
   const [cobrancaAutomatica, setCobrancaAutomatica] = useState(false);
   const [emiteNfse, setEmiteNfse] = useState(true);
   const [anexoArquivo, setAnexoArquivo] = useState<File | null>(null);
@@ -110,6 +111,7 @@ export function CadastroImovel({
     setJurosMascarado("");
     setMultaMascarada("");
     setPeriodicidade("Mensal");
+    setTipoSemana("SemanaUtil");
     setCobrancaAutomatica(false);
     setEmiteNfse(true);
     setAnexoArquivo(null);
@@ -122,6 +124,9 @@ export function CadastroImovel({
     setJurosMascarado(percentualParaInput(contratoAtivo?.jurosAtrasoPct));
     setMultaMascarada(percentualParaInput(contratoAtivo?.multaAtrasoPct));
     setPeriodicidade(contratoAtivo?.periodicidadeCobranca === "Semanal" ? "Semanal" : "Mensal");
+    setTipoSemana(
+      contratoAtivo?.tipoSemanaCobranca === "SemanaCompleta" ? "SemanaCompleta" : "SemanaUtil",
+    );
     setCobrancaAutomatica(contratoAtivo?.cobrancaAutomatica ?? false);
     setEmiteNfse(contratoAtivo?.emiteNfse ?? true);
     setAnexoArquivo(null);
@@ -253,11 +258,12 @@ export function CadastroImovel({
       numeroContrato: String(form.get("numeroContrato") ?? "").trim(),
       dataInicio: String(form.get("dataInicio") ?? ""),
       dataFimPrevista: textoOuNulo(form.get("dataFimPrevista")),
-      diaVencimento: Number(form.get("diaVencimento") || 10),
+      diaVencimento: periodicidade === "Mensal" ? Number(form.get("diaVencimento") || 10) : 1,
       valorAluguel: valores.valorAluguel,
       jurosAtrasoPct: valores.jurosAtrasoPct,
       multaAtrasoPct: valores.multaAtrasoPct,
       periodicidadeCobranca: periodicidade,
+      tipoSemanaCobranca: periodicidade === "Semanal" ? tipoSemana : null,
       cobrancaAutomatica,
       taxaAdministrativa: taxaAdminMascarada.trim() ? taxa : null,
       emiteNfse,
@@ -294,11 +300,15 @@ export function CadastroImovel({
     }
     const dados: AtualizacaoContratoInput = {
       dataFimPrevista: textoOuNulo(form.get("dataFimPrevista")),
-      diaVencimento: Number(form.get("diaVencimento") || contratoAtivo.diaVencimento),
+      diaVencimento:
+        periodicidade === "Mensal"
+          ? Number(form.get("diaVencimento") || contratoAtivo.diaVencimento)
+          : 1,
       valorAluguel: valores.valorAluguel,
       jurosAtrasoPct: valores.jurosAtrasoPct,
       multaAtrasoPct: valores.multaAtrasoPct,
       periodicidadeCobranca: periodicidade,
+      tipoSemanaCobranca: periodicidade === "Semanal" ? tipoSemana : null,
       cobrancaAutomatica,
       taxaAdministrativa: taxaAdminMascarada.trim() ? taxa : null,
       emiteNfse,
@@ -371,14 +381,6 @@ export function CadastroImovel({
             </dl>
           </>
         )}
-      </section>
-
-      <section className="rounded-lg bg-card p-6 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border">
-        <FormularioCobrancaImovel
-          key={`cobranca-${imovel.id}-${imovel.updatedAt ?? imovel.competenciaInicial ?? ""}`}
-          imovel={imovel}
-          podeGerenciar={podeGerenciar}
-        />
       </section>
 
       <section className="rounded-lg bg-card p-6 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border">
@@ -470,13 +472,33 @@ export function CadastroImovel({
       </section>
 
       <section className="rounded-lg bg-card p-6 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border">
+        <div className="mb-5">
+          <h3 className="text-sm font-semibold">Cobrança</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {podeGerenciar
+              ? "Parâmetros do imóvel e contrato que definem valores, periodicidade e vencimento."
+              : "Consulta dos parâmetros e do contrato de cobrança. Sem permissão para editar."}
+          </p>
+        </div>
+
+        <FormularioCobrancaImovel
+          key={`cobranca-${imovel.id}-${imovel.updatedAt ?? imovel.competenciaInicial ?? ""}`}
+          imovel={imovel}
+          podeGerenciar={podeGerenciar}
+          ocultarTitulo
+        />
+
+        <div className="my-6 border-t border-border" />
+
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold">Contrato</h3>
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Contrato
+            </h4>
             <p className="mt-1 text-xs text-muted-foreground">
               {podeGerenciar
                 ? "Um contrato ativo por imóvel (CASO 3). Encerrar libera renovação."
-                : "Consulta do contrato vigente e do histórico. Sem permissão para editar, renovar ou encerrar."}
+                : "Consulta do contrato vigente e do histórico."}
             </p>
             <button
               type="button"
@@ -545,12 +567,23 @@ export function CadastroImovel({
             <CampoDetalhe rotulo="Status" valor={<StatusBadge status={contratoAtivo.status} />} />
             <CampoDetalhe rotulo="Início" valor={formatarData(contratoAtivo.dataInicio)} />
             <CampoDetalhe rotulo="Fim previsto" valor={formatarData(contratoAtivo.dataFimPrevista)} />
-            <CampoDetalhe rotulo="Periodicidade" valor={contratoAtivo.periodicidadeCobranca ?? "Mensal"} />
+            <CampoDetalhe
+              rotulo="Periodicidade"
+              valor={
+                contratoAtivo.periodicidadeCobranca === "Semanal"
+                  ? contratoAtivo.tipoSemanaCobranca === "SemanaCompleta"
+                    ? "Semanal — semana completa"
+                    : "Semanal — semana útil"
+                  : "Mensal"
+              }
+            />
             <CampoDetalhe
               rotulo="Vencimento"
               valor={
                 contratoAtivo.periodicidadeCobranca === "Semanal"
-                  ? "Toda segunda-feira"
+                  ? contratoAtivo.tipoSemanaCobranca === "SemanaCompleta"
+                    ? "Sábado (geração na segunda)"
+                    : "Sexta-feira (geração na segunda)"
                   : `Dia ${contratoAtivo.diaVencimento}`
               }
             />
@@ -780,12 +813,26 @@ export function CadastroImovel({
                     />
                   </Campo>
                 ) : (
-                  <>
-                    <input type="hidden" name="diaVencimento" value={contratoAtivo?.diaVencimento ?? 1} />
-                    <p className="text-sm text-muted-foreground sm:col-span-1">
-                      Na cobrança semanal o vencimento cai na segunda-feira da semana.
+                  <Campo rotulo="Tipo de semana" htmlFor="tipoSemanaCobranca">
+                    <select
+                      id="tipoSemanaCobranca"
+                      name="tipoSemanaCobranca"
+                      className={selectClass}
+                      value={tipoSemana}
+                      onChange={(e) =>
+                        setTipoSemana(
+                          e.target.value === "SemanaCompleta" ? "SemanaCompleta" : "SemanaUtil",
+                        )
+                      }
+                    >
+                      <option value="SemanaUtil">Semana útil (vencimento na sexta)</option>
+                      <option value="SemanaCompleta">Semana completa (vencimento no sábado)</option>
+                    </select>
+                    <p className="text-xs text-muted-foreground">
+                      Geração automática na segunda-feira. Sem dia de vencimento — o fim da semana
+                      define a data.
                     </p>
-                  </>
+                  </Campo>
                 )}
                 <Campo rotulo="Valor do aluguel" htmlFor="valorAluguel">
                   <Input
@@ -856,7 +903,7 @@ export function CadastroImovel({
                     Cobrança automática
                     <span className="mt-0.5 block text-xs text-muted-foreground">
                       {periodicidade === "Semanal"
-                        ? "Gera toda segunda-feira."
+                        ? `Gera toda segunda-feira; vencimento ${tipoSemana === "SemanaCompleta" ? "no sábado" : "na sexta-feira"}.`
                         : "Gera no primeiro dia útil do mês."}
                       {emiteNfse
                         ? " Emite NFS-e com os valores cadastrados."

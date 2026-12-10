@@ -19,7 +19,8 @@ public sealed record AtualizarContratoCommand(
     PeriodicidadeCobranca PeriodicidadeCobranca = PeriodicidadeCobranca.Mensal,
     bool CobrancaAutomatica = false,
     decimal? TaxaAdministrativa = null,
-    bool EmiteNfse = true) : IRequest<ContratoDto?>;
+    bool EmiteNfse = true,
+    TipoSemanaCobranca? TipoSemanaCobranca = null) : IRequest<ContratoDto?>;
 
 public sealed class AtualizarContratoCommandHandler(IContratoRepository repositorio, ICurrentUser currentUser)
     : IRequestHandler<AtualizarContratoCommand, ContratoDto?>
@@ -40,7 +41,8 @@ public sealed class AtualizarContratoCommandHandler(IContratoRepository reposito
             request.PeriodicidadeCobranca,
             request.CobrancaAutomatica,
             request.TaxaAdministrativa,
-            request.EmiteNfse);
+            request.EmiteNfse,
+            request.TipoSemanaCobranca);
 
         await repositorio.SalvarAlteracoesAsync(cancellationToken);
         return contrato.ParaDto();

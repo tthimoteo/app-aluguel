@@ -20,6 +20,7 @@ internal static class ContratoMappings
         c.MultaAtrasoPct,
         c.AnexoPath,
         c.PeriodicidadeCobranca.ToString(),
+        c.TipoSemanaCobranca?.ToString(),
         c.CobrancaAutomatica,
         c.TaxaAdministrativa,
         c.EmiteNfse,

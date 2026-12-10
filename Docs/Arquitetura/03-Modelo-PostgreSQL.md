@@ -251,11 +251,18 @@ CREATE TABLE app.contrato (
     status varchar(12) NOT NULL DEFAULT 'Ativo' CHECK (status IN ('Ativo','Encerrado','Cancelado')),
     data_inicio date NOT NULL,
     data_fim_prevista date NULL,
-    dia_vencimento int NOT NULL CHECK (dia_vencimento BETWEEN 1 AND 31),
+    dia_vencimento int NOT NULL CHECK (dia_vencimento BETWEEN 1 AND 31), -- usado só no mensal
     valor_aluguel numeric(14,2) NOT NULL,
     juros_atraso_pct numeric(6,3) NULL,   -- % ao mês
     multa_atraso_pct numeric(6,3) NULL,   -- %
     anexo_path text NULL,                  -- bucket 'contracts'
+    periodicidade_cobranca varchar(12) NOT NULL DEFAULT 'Mensal'
+        CHECK (periodicidade_cobranca IN ('Mensal','Semanal')),
+    tipo_semana_cobranca varchar(20) NULL  -- SemanaUtil | SemanaCompleta (só semanal)
+        CHECK (tipo_semana_cobranca IS NULL OR tipo_semana_cobranca IN ('SemanaUtil','SemanaCompleta')),
+    cobranca_automatica boolean NOT NULL DEFAULT false,
+    taxa_administrativa numeric(14,2) NULL,
+    emite_nfse boolean NOT NULL DEFAULT true,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
 );

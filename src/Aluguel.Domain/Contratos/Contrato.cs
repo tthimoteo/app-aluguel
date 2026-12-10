@@ -1,4 +1,5 @@
 using Aluguel.Domain.Common;
+using EnumsTipoSemana = Aluguel.Domain.Contratos.TipoSemanaCobranca;
 
 namespace Aluguel.Domain.Contratos;
 
@@ -21,6 +22,12 @@ public class Contrato : AggregateRoot, ITenantOwned, IAuditable
 
     /// <summary>Mensal (competência MM/AAAA) ou Semanal (competência Sww/AAAA).</summary>
     public PeriodicidadeCobranca PeriodicidadeCobranca { get; private set; } = PeriodicidadeCobranca.Mensal;
+
+    /// <summary>
+    /// Quando a cobrança é semanal: semana útil (vencimento sexta) ou completa (sábado).
+    /// Nulo na cobrança mensal.
+    /// </summary>
+    public TipoSemanaCobranca? TipoSemanaCobranca { get; private set; }
 
     /// <summary>
     /// Quando true, o sistema gera a cobrança automaticamente:
@@ -46,12 +53,13 @@ public class Contrato : AggregateRoot, ITenantOwned, IAuditable
         DateOnly dataInicio, int diaVencimento, decimal valorAluguel, DateOnly? dataFimPrevista = null,
         decimal? jurosAtrasoPct = null, decimal? multaAtrasoPct = null,
         PeriodicidadeCobranca periodicidadeCobranca = PeriodicidadeCobranca.Mensal,
-        bool cobrancaAutomatica = false, decimal? taxaAdministrativa = null, bool emiteNfse = true)
+        bool cobrancaAutomatica = false, decimal? taxaAdministrativa = null, bool emiteNfse = true,
+        EnumsTipoSemana? tipoSemanaCobranca = null)
     {
         if (string.IsNullOrWhiteSpace(numeroContrato))
             throw new ArgumentException("Número do contrato é obrigatório.", nameof(numeroContrato));
         ValidarRegras(diaVencimento, valorAluguel, dataInicio, dataFimPrevista, taxaAdministrativa,
-            periodicidadeCobranca);
+            periodicidadeCobranca, tipoSemanaCobranca);
 
         TenantId = tenantId;
         ClienteId = clienteId;
@@ -59,12 +67,13 @@ public class Contrato : AggregateRoot, ITenantOwned, IAuditable
         InquilinoId = inquilinoId;
         NumeroContrato = numeroContrato;
         DataInicio = dataInicio;
-        DiaVencimento = diaVencimento;
+        DiaVencimento = NormalizarDiaVencimento(diaVencimento, periodicidadeCobranca);
         ValorAluguel = valorAluguel;
         DataFimPrevista = dataFimPrevista;
         JurosAtrasoPct = jurosAtrasoPct;
         MultaAtrasoPct = multaAtrasoPct;
         PeriodicidadeCobranca = periodicidadeCobranca;
+        TipoSemanaCobranca = NormalizarTipoSemana(periodicidadeCobranca, tipoSemanaCobranca);
         CobrancaAutomatica = cobrancaAutomatica;
         TaxaAdministrativa = taxaAdministrativa;
         EmiteNfse = emiteNfse;
@@ -74,19 +83,20 @@ public class Contrato : AggregateRoot, ITenantOwned, IAuditable
     public void Atualizar(DateOnly? dataFimPrevista, int diaVencimento, decimal valorAluguel,
         decimal? jurosAtrasoPct, decimal? multaAtrasoPct, string? anexoPath,
         PeriodicidadeCobranca periodicidadeCobranca, bool cobrancaAutomatica,
-        decimal? taxaAdministrativa, bool emiteNfse)
+        decimal? taxaAdministrativa, bool emiteNfse, EnumsTipoSemana? tipoSemanaCobranca = null)
     {
         if (Status != StatusContrato.Ativo)
             throw new InvalidOperationException("Somente contratos ativos podem ser alterados.");
         ValidarRegras(diaVencimento, valorAluguel, DataInicio, dataFimPrevista, taxaAdministrativa,
-            periodicidadeCobranca);
+            periodicidadeCobranca, tipoSemanaCobranca);
 
         DataFimPrevista = dataFimPrevista;
-        DiaVencimento = diaVencimento;
+        DiaVencimento = NormalizarDiaVencimento(diaVencimento, periodicidadeCobranca);
         ValorAluguel = valorAluguel;
         JurosAtrasoPct = jurosAtrasoPct;
         MultaAtrasoPct = multaAtrasoPct;
         PeriodicidadeCobranca = periodicidadeCobranca;
+        TipoSemanaCobranca = NormalizarTipoSemana(periodicidadeCobranca, tipoSemanaCobranca);
         CobrancaAutomatica = cobrancaAutomatica;
         TaxaAdministrativa = taxaAdministrativa;
         EmiteNfse = emiteNfse;
@@ -125,15 +135,19 @@ public class Contrato : AggregateRoot, ITenantOwned, IAuditable
     }
 
     private static void ValidarRegras(int diaVencimento, decimal valorAluguel, DateOnly dataInicio,
-        DateOnly? dataFimPrevista, decimal? taxaAdministrativa, PeriodicidadeCobranca periodicidade)
+        DateOnly? dataFimPrevista, decimal? taxaAdministrativa, PeriodicidadeCobranca periodicidade,
+        EnumsTipoSemana? tipoSemana)
     {
         if (periodicidade is not (PeriodicidadeCobranca.Mensal or PeriodicidadeCobranca.Semanal))
             throw new ArgumentException("Periodicidade de cobrança inválida.", nameof(periodicidade));
         if (periodicidade == PeriodicidadeCobranca.Mensal && diaVencimento is < 1 or > 31)
             throw new ArgumentException("Dia de vencimento deve estar entre 1 e 31.", nameof(diaVencimento));
-        if (periodicidade == PeriodicidadeCobranca.Semanal && diaVencimento is < 1 or > 31)
-            // Mantém o campo para compatibilidade; na cobrança semanal o vencimento cai na segunda.
-            throw new ArgumentException("Dia de vencimento deve estar entre 1 e 31.", nameof(diaVencimento));
+        if (periodicidade == PeriodicidadeCobranca.Semanal)
+        {
+            var tipo = tipoSemana ?? EnumsTipoSemana.SemanaUtil;
+            if (tipo is not (EnumsTipoSemana.SemanaUtil or EnumsTipoSemana.SemanaCompleta))
+                throw new ArgumentException("Tipo de semana inválido.", nameof(tipoSemana));
+        }
         if (valorAluguel <= 0)
             throw new ArgumentException("Valor do aluguel deve ser positivo.", nameof(valorAluguel));
         if (taxaAdministrativa is < 0)
@@ -141,6 +155,17 @@ public class Contrato : AggregateRoot, ITenantOwned, IAuditable
         if (dataFimPrevista is { } fim && fim < dataInicio)
             throw new ArgumentException("Data fim prevista não pode ser anterior à data de início.", nameof(dataFimPrevista));
     }
+
+    private static int NormalizarDiaVencimento(int diaVencimento, PeriodicidadeCobranca periodicidade) =>
+        periodicidade == PeriodicidadeCobranca.Semanal
+            ? (diaVencimento is >= 1 and <= 31 ? diaVencimento : 1)
+            : diaVencimento;
+
+    private static EnumsTipoSemana? NormalizarTipoSemana(
+        PeriodicidadeCobranca periodicidade, EnumsTipoSemana? tipoSemana) =>
+        periodicidade == PeriodicidadeCobranca.Semanal
+            ? tipoSemana ?? EnumsTipoSemana.SemanaUtil
+            : null;
 
     private void Touch() => UpdatedAt = DateTimeOffset.UtcNow;
 }

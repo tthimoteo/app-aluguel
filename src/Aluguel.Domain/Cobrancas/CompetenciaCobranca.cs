@@ -43,17 +43,27 @@ public static class CompetenciaCobranca
         return new DateOnly(ano, mes, diaOk);
     }
 
-    /// <summary>Vencimento da cobrança semanal = segunda-feira da semana ISO.</summary>
-    public static DateOnly CalcularVencimentoSemanal(string competencia)
+    /// <summary>
+    /// Vencimento semanal: sexta (semana útil) ou sábado (semana completa) da semana ISO.
+    /// </summary>
+    public static DateOnly CalcularVencimentoSemanal(
+        string competencia,
+        TipoSemanaCobranca tipoSemana = TipoSemanaCobranca.SemanaUtil)
     {
         var semana = int.Parse(competencia.AsSpan(1, 2), CultureInfo.InvariantCulture);
         var ano = int.Parse(competencia.AsSpan(4, 4), CultureInfo.InvariantCulture);
-        return SegundaDaSemanaIso(ano, semana);
+        var dia = tipoSemana == TipoSemanaCobranca.SemanaCompleta
+            ? DayOfWeek.Saturday
+            : DayOfWeek.Friday;
+        return DiaDaSemanaIso(ano, semana, dia);
     }
 
-    public static DateOnly CalcularVencimento(string competencia, int diaVencimentoMensal) =>
+    public static DateOnly CalcularVencimento(
+        string competencia,
+        int diaVencimentoMensal,
+        TipoSemanaCobranca? tipoSemana = null) =>
         EhSemanal(competencia)
-            ? CalcularVencimentoSemanal(competencia)
+            ? CalcularVencimentoSemanal(competencia, tipoSemana ?? TipoSemanaCobranca.SemanaUtil)
             : CalcularVencimentoMensal(competencia, diaVencimentoMensal);
 
     /// <summary>Primeiro dia útil (seg–sex) do mês da data informada.</summary>
@@ -75,6 +85,11 @@ public static class CompetenciaCobranca
             ? EhSegunda(hoje)
             : hoje == PrimeiroDiaUtilDoMes(hoje);
 
+    public static string RotuloVencimentoSemanal(TipoSemanaCobranca? tipo) =>
+        tipo == TipoSemanaCobranca.SemanaCompleta
+            ? "Sábado (semana completa)"
+            : "Sexta-feira (semana útil)";
+
     public static DateOnly HojeSaoPaulo(TimeProvider? clock = null)
     {
         var agora = (clock ?? TimeProvider.System).GetUtcNow();
@@ -92,9 +107,9 @@ public static class CompetenciaCobranca
         return (ano, semana);
     }
 
-    private static DateOnly SegundaDaSemanaIso(int ano, int semana)
+    private static DateOnly DiaDaSemanaIso(int ano, int semana, DayOfWeek dia)
     {
-        var segunda = ISOWeek.ToDateTime(ano, semana, DayOfWeek.Monday);
-        return DateOnly.FromDateTime(segunda);
+        var data = ISOWeek.ToDateTime(ano, semana, dia);
+        return DateOnly.FromDateTime(data);
     }
 }

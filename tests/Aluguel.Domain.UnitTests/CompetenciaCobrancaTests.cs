@@ -50,9 +50,20 @@ public class CompetenciaCobrancaTests
     }
 
     [Fact]
-    public void Vencimento_semanal_e_segunda_da_semana()
+    public void Vencimento_semana_util_e_sexta()
     {
-        var competencia = CompetenciaCobranca.Semanal(new DateOnly(2026, 3, 11)); // quarta
-        CompetenciaCobranca.CalcularVencimentoSemanal(competencia).DayOfWeek.Should().Be(DayOfWeek.Monday);
+        var competencia = CompetenciaCobranca.Semanal(new DateOnly(2026, 3, 11)); // quarta, semana 11
+        var venc = CompetenciaCobranca.CalcularVencimentoSemanal(competencia, TipoSemanaCobranca.SemanaUtil);
+        venc.DayOfWeek.Should().Be(DayOfWeek.Friday);
+        venc.Should().Be(new DateOnly(2026, 3, 13));
+    }
+
+    [Fact]
+    public void Vencimento_semana_completa_e_sabado()
+    {
+        var competencia = CompetenciaCobranca.Semanal(new DateOnly(2026, 3, 11));
+        var venc = CompetenciaCobranca.CalcularVencimentoSemanal(competencia, TipoSemanaCobranca.SemanaCompleta);
+        venc.DayOfWeek.Should().Be(DayOfWeek.Saturday);
+        venc.Should().Be(new DateOnly(2026, 3, 14));
     }
 }

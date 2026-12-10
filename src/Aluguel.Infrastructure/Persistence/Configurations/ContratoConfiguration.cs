@@ -19,6 +19,7 @@ public class ContratoConfiguration : IEntityTypeConfiguration<Contrato>
         b.Property(x => x.JurosAtrasoPct).HasColumnType("numeric(6,3)");
         b.Property(x => x.MultaAtrasoPct).HasColumnType("numeric(6,3)");
         b.Property(x => x.PeriodicidadeCobranca).HasConversion<string>().HasMaxLength(12).IsRequired();
+        b.Property(x => x.TipoSemanaCobranca).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.CobrancaAutomatica).IsRequired();
         b.Property(x => x.TaxaAdministrativa).HasColumnType("numeric(14,2)");
         b.Property(x => x.EmiteNfse).IsRequired();

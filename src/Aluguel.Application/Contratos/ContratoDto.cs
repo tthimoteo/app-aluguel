@@ -17,6 +17,7 @@ public sealed record ContratoDto(
     decimal? MultaAtrasoPct,
     string? AnexoPath,
     string PeriodicidadeCobranca,
+    string? TipoSemanaCobranca,
     bool CobrancaAutomatica,
     decimal? TaxaAdministrativa,
     bool EmiteNfse,

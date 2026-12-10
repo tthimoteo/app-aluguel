@@ -25,7 +25,8 @@ public sealed record CriarContratoRequest(
     PeriodicidadeCobranca PeriodicidadeCobranca = PeriodicidadeCobranca.Mensal,
     bool CobrancaAutomatica = false,
     decimal? TaxaAdministrativa = null,
-    bool EmiteNfse = true);
+    bool EmiteNfse = true,
+    TipoSemanaCobranca? TipoSemanaCobranca = null);
 
 public sealed record AtualizarContratoRequest(
     DateOnly? DataFimPrevista,
@@ -37,7 +38,8 @@ public sealed record AtualizarContratoRequest(
     PeriodicidadeCobranca PeriodicidadeCobranca = PeriodicidadeCobranca.Mensal,
     bool CobrancaAutomatica = false,
     decimal? TaxaAdministrativa = null,
-    bool EmiteNfse = true);
+    bool EmiteNfse = true,
+    TipoSemanaCobranca? TipoSemanaCobranca = null);
 
 public static class ContratoEndpoints
 {
@@ -70,7 +72,8 @@ public static class ContratoEndpoints
             var dto = await sender.Send(new CriarContratoCommand(
                 req.ImovelId, req.InquilinoId, req.NumeroContrato, req.DataInicio, req.DataFimPrevista,
                 req.DiaVencimento, req.ValorAluguel, req.JurosAtrasoPct, req.MultaAtrasoPct,
-                req.PeriodicidadeCobranca, req.CobrancaAutomatica, req.TaxaAdministrativa, req.EmiteNfse), ct);
+                req.PeriodicidadeCobranca, req.CobrancaAutomatica, req.TaxaAdministrativa, req.EmiteNfse,
+                req.TipoSemanaCobranca), ct);
             return Results.Created($"/api/contratos/{dto.Id}", dto);
         })
         .WithName("CriarContrato")
@@ -81,7 +84,8 @@ public static class ContratoEndpoints
             var dto = await sender.Send(new AtualizarContratoCommand(
                 id, req.DataFimPrevista, req.DiaVencimento, req.ValorAluguel,
                 req.JurosAtrasoPct, req.MultaAtrasoPct, req.AnexoPath,
-                req.PeriodicidadeCobranca, req.CobrancaAutomatica, req.TaxaAdministrativa, req.EmiteNfse), ct);
+                req.PeriodicidadeCobranca, req.CobrancaAutomatica, req.TaxaAdministrativa, req.EmiteNfse,
+                req.TipoSemanaCobranca), ct);
             return dto is null ? Results.NotFound() : Results.Ok(dto);
         })
         .WithName("AtualizarContrato")

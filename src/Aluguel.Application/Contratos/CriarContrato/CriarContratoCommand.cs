@@ -22,7 +22,8 @@ public sealed record CriarContratoCommand(
     PeriodicidadeCobranca PeriodicidadeCobranca = PeriodicidadeCobranca.Mensal,
     bool CobrancaAutomatica = false,
     decimal? TaxaAdministrativa = null,
-    bool EmiteNfse = true) : IRequest<ContratoDto>;
+    bool EmiteNfse = true,
+    TipoSemanaCobranca? TipoSemanaCobranca = null) : IRequest<ContratoDto>;
 
 public sealed class CriarContratoCommandHandler(
     IContratoRepository contratos,
@@ -67,7 +68,8 @@ public sealed class CriarContratoCommandHandler(
             request.PeriodicidadeCobranca,
             request.CobrancaAutomatica,
             request.TaxaAdministrativa,
-            request.EmiteNfse);
+            request.EmiteNfse,
+            request.TipoSemanaCobranca);
 
         contratos.Adicionar(contrato);
         await contratos.SalvarAlteracoesAsync(cancellationToken);

@@ -19,7 +19,8 @@ public sealed class CobrancaGeracaoService(
             throw new ArgumentException(
                 "Competência inválida. Use MM/AAAA (mensal) ou Sww/AAAA (semanal, semana ISO).");
 
-        if (p.DiaVencimento is < 1 or > 31)
+        var semanal = CompetenciaCobranca.EhSemanal(competencia);
+        if (!semanal && p.DiaVencimento is < 1 or > 31)
             throw new ArgumentException("Dia de cobrança deve estar entre 1 e 31.");
 
         if (p.ValorAluguel < 0)
@@ -43,7 +44,8 @@ public sealed class CobrancaGeracaoService(
             throw new InvalidOperationException(
                 $"Já existe cobrança para o imóvel nesta competência ({competencia}).");
 
-        var vencimento = CompetenciaCobranca.CalcularVencimento(competencia, p.DiaVencimento);
+        var vencimento = CompetenciaCobranca.CalcularVencimento(
+            competencia, p.DiaVencimento, p.Contrato.TipoSemanaCobranca);
         var agora = DateTimeOffset.UtcNow;
         var emissorId = p.UsuarioEmissorId ?? Guid.Empty;
 
