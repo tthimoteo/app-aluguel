@@ -29,6 +29,8 @@ public sealed record GerarCobrancaCommand(
     decimal? ValorCondominio,
     bool IncluirIptu,
     decimal? ValorIptu,
+    bool IncluirTaxaAdministrativa,
+    decimal? ValorTaxaAdministrativa,
     int DiaVencimento,
     bool EmitirNfse,
     OpcaoTributariaCbsResidencial? OpcaoTributariaCbs = null) : IRequest<CobrancaDetalheDto>;
@@ -69,13 +71,16 @@ public sealed class GerarCobrancaCommandHandler(
 
         var condo = request.IncluirCondominio ? (request.ValorCondominio ?? 0m) : 0m;
         var iptu = request.IncluirIptu ? (request.ValorIptu ?? 0m) : 0m;
+        var taxa = request.IncluirTaxaAdministrativa ? (request.ValorTaxaAdministrativa ?? 0m) : 0m;
         if (condo < 0)
             throw new ArgumentException("Valor do condomínio não pode ser negativo.");
         if (iptu < 0)
             throw new ArgumentException("Valor do IPTU não pode ser negativo.");
+        if (taxa < 0)
+            throw new ArgumentException("Taxa administrativa não pode ser negativa.");
 
-        // Base da nota (serviço + repasses). IBS/CBS entram depois no valor faturado/boleto.
-        var valorBaseNota = request.ValorAluguel + condo + iptu;
+        // Base da nota (aluguel + condomínio + IPTU + taxa). IBS/CBS entram depois no faturado/boleto.
+        var valorBaseNota = request.ValorAluguel + condo + iptu + taxa;
         if (valorBaseNota <= 0)
             throw new InvalidOperationException("O valor total da cobrança deve ser maior que zero.");
 
@@ -149,7 +154,7 @@ public sealed class GerarCobrancaCommandHandler(
 
             var emissao = await EmitirNfseNacionalAsync(
                 nfse, imovel, contrato.InquilinoId, competencia, valorBaseNota,
-                request.ValorAluguel, condo, iptu, cancellationToken);
+                request.ValorAluguel, condo, iptu, taxa, cancellationToken);
 
             if (!emissao.Sucesso || emissao.XmlNfse is null || string.IsNullOrWhiteSpace(emissao.ChaveAcesso))
             {
@@ -187,7 +192,7 @@ public sealed class GerarCobrancaCommandHandler(
         {
             var geracaoBoleto = await GerarBoletoBancarioAsync(
                 imovel, contrato.InquilinoId, nfse.Id, competencia, valorCobranca, vencimento,
-                request.ValorAluguel, condo, iptu, nfse.ValorCbs ?? 0m, nfse.ValorIbs ?? 0m,
+                request.ValorAluguel, condo, iptu, taxa, nfse.ValorCbs ?? 0m, nfse.ValorIbs ?? 0m,
                 cancellationToken);
 
             var boletoRel = $"{imovel.TenantId:D}/{nfse.Id:D}-boleto.pdf";
@@ -289,6 +294,7 @@ public sealed class GerarCobrancaCommandHandler(
         decimal valorAluguel,
         decimal condo,
         decimal iptu,
+        decimal taxa,
         decimal valorCbs,
         decimal valorIbs,
         CancellationToken ct)
@@ -323,7 +329,7 @@ public sealed class GerarCobrancaCommandHandler(
             PagadorNome: inquilino.Nome,
             PagadorDocumento: inquilino.Documento,
             PagadorPj: inquilino.TipoPessoa == TipoPessoa.PJ,
-            Descricao: MontarDescricaoServico(competencia, valorAluguel, condo, iptu, valorCbs, valorIbs),
+            Descricao: MontarDescricaoServico(competencia, valorAluguel, condo, iptu, taxa, valorCbs, valorIbs),
             Credenciais: credenciais);
 
         var resultado = await provider.GerarAsync(pedido, ct);
@@ -376,6 +382,7 @@ public sealed class GerarCobrancaCommandHandler(
         decimal valorAluguel,
         decimal condo,
         decimal iptu,
+        decimal taxa,
         CancellationToken ct)
     {
         var clienteId = imovel.ClienteId;
@@ -434,7 +441,7 @@ public sealed class GerarCobrancaCommandHandler(
         var cMunToma = ResolverMunicipio(inquilino.Endereco.Cidade, inquilino.Endereco.Uf) ?? cMunPrest;
 
         var desc = MontarDescricaoServico(
-            competencia, valorAluguel, condo, iptu, nfse.ValorCbs ?? 0m, nfse.ValorIbs ?? 0m);
+            competencia, valorAluguel, condo, iptu, taxa, nfse.ValorCbs ?? 0m, nfse.ValorIbs ?? 0m);
         // PF: identifica prestador por CPF e IM null (ex.: { "prestador": { "cpf": "...", "inscricaoMunicipal": null } }).
         var (prestadorEhPj, docPrest) = DocumentoFiscalIdentificacao.Resolver(
             prestadorPj,
@@ -448,6 +455,17 @@ public sealed class GerarCobrancaCommandHandler(
             inquilino.TipoPessoa == TipoPessoa.PJ,
             inquilino.Documento,
             papel: "tomador (inquilino)");
+
+        NfseTributosIbsCbs? tribIbsCbs = null;
+        if ((nfse.ValorCbs ?? 0m) > 0m || (nfse.ValorIbs ?? 0m) > 0m)
+        {
+            tribIbsCbs = new NfseTributosIbsCbs(
+                BaseCalculo: nfse.ValorBaseCbs ?? valorAluguel,
+                AliquotaCbsPercentual: nfse.AliquotaCbsPercentual ?? 0m,
+                AliquotaIbsPercentual: nfse.AliquotaIbsPercentual ?? 0m,
+                ValorCbs: nfse.ValorCbs ?? 0m,
+                ValorIbs: nfse.ValorIbs ?? 0m);
+        }
 
         var pedido = new NfseEmissaoPedido(
             nfse.Id,
@@ -496,7 +514,8 @@ public sealed class GerarCobrancaCommandHandler(
                 InscricaoImobiliaria: imovel.NumeroIptu,
                 CodigoNbs: imovel.Tipo == Domain.Imoveis.TipoImovel.Comercial
                     ? NfseCodigosPadrao.CodigoNbsNaoResidencial
-                    : NfseCodigosPadrao.CodigoNbsResidencial));
+                    : NfseCodigosPadrao.CodigoNbsResidencial),
+            TributosIbsCbs: tribIbsCbs);
 
         return await nfseProvider.EmitirAsync(pedido, ct);
     }
@@ -542,11 +561,12 @@ public sealed class GerarCobrancaCommandHandler(
 
     private static string MontarDescricaoServico(
         string competencia, decimal aluguel, decimal condo, decimal iptu,
-        decimal cbs = 0m, decimal ibs = 0m)
+        decimal taxa = 0m, decimal cbs = 0m, decimal ibs = 0m)
     {
         var partes = new List<string> { $"Aluguel competência {competencia}: R$ {F(aluguel)}" };
         if (condo > 0) partes.Add($"Condomínio: R$ {F(condo)}");
         if (iptu > 0) partes.Add($"IPTU: R$ {F(iptu)}");
+        if (taxa > 0) partes.Add($"Taxa administrativa: R$ {F(taxa)}");
         if (cbs > 0) partes.Add($"CBS: R$ {F(cbs)}");
         if (ibs > 0) partes.Add($"IBS: R$ {F(ibs)}");
         return string.Join("; ", partes);

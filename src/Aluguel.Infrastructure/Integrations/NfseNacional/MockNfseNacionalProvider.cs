@@ -24,7 +24,19 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
             && int.TryParse(competencia.AsSpan(3, 4), out var ano))
             dCompet = $"{ano:0000}-{mes:00}-01";
 
-        var valor = pedido.ValorServico.ToString("F2", CultureInfo.InvariantCulture);
+        var valorServico = pedido.ValorServico;
+        var trib = pedido.TributosIbsCbs;
+        var baseCalc = trib?.BaseCalculo ?? valorServico;
+        var pCbs = trib?.AliquotaCbsPercentual ?? 0m;
+        var pIbs = trib?.AliquotaIbsPercentual ?? 0m;
+        var vCbs = trib?.ValorCbs ?? 0m;
+        var vIbs = trib?.ValorIbs ?? 0m;
+        var vTotNf = decimal.Round(valorServico + vCbs + vIbs, 2, MidpointRounding.AwayFromZero);
+
+        var f = CultureInfo.InvariantCulture;
+        string M(decimal v) => v.ToString("F2", f);
+        string P(decimal v) => v.ToString("F2", f);
+
         var docPrest = new string((pedido.Prestador.Documento ?? "").Where(char.IsDigit).ToArray());
         var nomePrest = Escape(pedido.Prestador.RazaoSocial ?? "Prestador Mock");
         var tagDocPrest = pedido.Prestador.PessoaJuridica ? "CNPJ" : "CPF";
@@ -36,7 +48,13 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
         var idInf = $"NFS{chave}";
         var idDps = $"DPS{numero}";
 
-        // XML mínimo compatível com NfseDanfseXmlParser (namespace SEFIN + infNFSe/DPS).
+        var cClass = new string((pedido.Prestador.ClassificacaoTributaria ?? "200027").Where(char.IsDigit).ToArray());
+        if (cClass.Length != 6) cClass = "200027";
+        var cst = cClass.Length >= 3 ? cClass[..3] : "200";
+        var cInd = new string((pedido.Prestador.CodigoIndicadorOperacao ?? "020201").Where(char.IsDigit).ToArray());
+        if (cInd.Length != 6) cInd = "020201";
+
+        // XML compatível com NfseDanfseXmlParser: IBSCBS discriminado (vBC, alíquotas, vCBS, vIBS).
         var xml = Encoding.UTF8.GetBytes(
             $"""
             <?xml version="1.0" encoding="utf-8"?>
@@ -61,14 +79,36 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
                     <cMun>3550308</cMun><UF>SP</UF><CEP>01001000</CEP>
                   </enderNac>
                 </emit>
-                <valores><vLiq>{valor}</vLiq></valores>
+                <valores><vLiq>{M(valorServico)}</vLiq></valores>
                 <IBSCBS>
                   <cLocalidadeIncid>3550308</cLocalidadeIncid>
                   <xLocalidadeIncid>São Paulo</xLocalidadeIncid>
+                  <valores>
+                    <vBC>{M(baseCalc)}</vBC>
+                    <uf>
+                      <pIBSUF>{P(pIbs)}</pIBSUF>
+                      <pRedAliqUF>0.00</pRedAliqUF>
+                      <pAliqEfetUF>{P(pIbs)}</pAliqEfetUF>
+                    </uf>
+                    <mun>
+                      <pIBSMun>0.00</pIBSMun>
+                      <pRedAliqMun>0.00</pRedAliqMun>
+                      <pAliqEfetMun>0.00</pAliqEfetMun>
+                    </mun>
+                    <fed>
+                      <pCBS>{P(pCbs)}</pCBS>
+                      <pRedAliqCBS>0.00</pRedAliqCBS>
+                      <pAliqEfetCBS>{P(pCbs)}</pAliqEfetCBS>
+                    </fed>
+                  </valores>
                   <totCIBS>
-                    <vTotNF>{valor}</vTotNF>
-                    <gIBS><vIBSTot>0.00</vIBSTot></gIBS>
-                    <gCBS><vCBS>0.00</vCBS></gCBS>
+                    <vTotNF>{M(vTotNf)}</vTotNF>
+                    <gIBS>
+                      <vIBSTot>{M(vIbs)}</vIBSTot>
+                      <gIBSUFTot><vIBSUF>{M(vIbs)}</vIBSUF></gIBSUFTot>
+                      <gIBSMunTot><vIBSMun>0.00</vIBSMun></gIBSMunTot>
+                    </gIBS>
+                    <gCBS><vCBS>{M(vCbs)}</vCBS></gCBS>
                   </totCIBS>
                 </IBSCBS>
                 <DPS versao="1.01">
@@ -94,13 +134,13 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
                       </cServ>
                     </serv>
                     <valores>
-                      <vServPrest><vServ>{valor}</vServ></vServPrest>
+                      <vServPrest><vServ>{M(valorServico)}</vServ></vServPrest>
                       <trib><tribMun><tribISSQN>4</tribISSQN><tpRetISSQN>1</tpRetISSQN></tribMun>
                         <totTrib><pTotTribSN>6.00</pTotTribSN></totTrib></trib>
                     </valores>
                     <IBSCBS>
-                      <cIndOp>020201</cIndOp>
-                      <valores><trib><CST>200</CST><cClassTrib>200027</cClassTrib></trib></valores>
+                      <cIndOp>{cInd}</cIndOp>
+                      <valores><trib><CST>{cst}</CST><cClassTrib>{cClass}</cClassTrib></trib></valores>
                     </IBSCBS>
                   </infDPS>
                 </DPS>

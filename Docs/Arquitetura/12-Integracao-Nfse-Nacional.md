@@ -74,7 +74,7 @@ Na **primeira NFS-e** de locação residencial de um contrato, o operador escolh
 
 A escolha é **persistida no imóvel** (`opcaoTributariaCbs` + `contratoIdOpcaoTributariaCbs`) e reutilizada nas competências seguintes até o **encerramento/cancelamento** do contrato (quando a opção é limpa). Os percentuais ficam em `Nfse:CbsResidencial` para manutenção quando a legislação mudar. Endpoint de leitura: `GET /api/cobrancas/parametros-cbs-residencial`.
 
-O **valor faturado da cobrança/nota** (e o boleto) inclui `ValorCbs + ValorIbs` além de aluguel/condomínio/IPTU. O `vServ` enviado à SEFIN permanece a base do serviço (sem embutir os tributos no valor do serviço).
+O **valor faturado da cobrança/nota** (e o boleto) é a soma **aluguel + condomínio + IPTU + taxa administrativa + CBS + IBS**. CBS e IBS incidem **somente sobre o aluguel** (com desconto de tarifa social quando aplicável). O `vServ` enviado à SEFIN permanece a base do serviço (aluguel + repasses + taxa, sem embutir CBS/IBS). No ambiente Mock, o XML autorizado discrimina `vBC`, alíquotas, `vCBS` e `vIBS` nos campos `IBSCBS` para o DANFSe refletir esses valores.
 
 Cadastro do cliente (Minha Conta / Admin): `codigoServico` = cTribNac, `codigoIndicadorOperacao` = cIndOp, `classificacaoTributaria` = cClassTrib — cada um com **6 dígitos** (FluentValidation).
 

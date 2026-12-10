@@ -247,6 +247,8 @@ export const bff = {
     valorCondominio?: number | null;
     incluirIptu: boolean;
     valorIptu?: number | null;
+    incluirTaxaAdministrativa?: boolean;
+    valorTaxaAdministrativa?: number | null;
     diaVencimento: number;
     emitirNfse: boolean;
     opcaoTributariaCbs?: OpcaoTributariaCbs | null;

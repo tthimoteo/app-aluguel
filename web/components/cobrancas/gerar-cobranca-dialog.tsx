@@ -42,6 +42,7 @@ export type ImovelParaCobranca = {
   despesasCondominiais: number | null;
   valorIptu: number | null;
   valorAluguel: number | null;
+  taxaAdministrativa: number | null;
   diaVencimentoContrato: number | null;
   temContratoAtivo: boolean;
   contratoId: string | null;
@@ -68,10 +69,12 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
 
   const [incluirCondo, setIncluirCondo] = useState(true);
   const [incluirIptu, setIncluirIptu] = useState(true);
+  const [incluirTaxa, setIncluirTaxa] = useState(false);
   const [emitirNfse, setEmitirNfse] = useState(true);
   const [aluguelTxt, setAluguelTxt] = useState("");
   const [condoTxt, setCondoTxt] = useState("");
   const [iptuTxt, setIptuTxt] = useState("");
+  const [taxaTxt, setTaxaTxt] = useState("");
   const [diaVencimento, setDiaVencimento] = useState("10");
   const [opcaoCbs, setOpcaoCbs] = useState<OpcaoTributariaCbs | "">("");
   const [cbsParams, setCbsParams] = useState<CbsResidencialParametros>(CBS_RESIDENCIAL_PADRAO);
@@ -119,8 +122,10 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
     setAluguelTxt(moedaParaInput(selecionado.valorAluguel ?? 0));
     setCondoTxt(moedaParaInput(selecionado.despesasCondominiais ?? 0));
     setIptuTxt(moedaParaInput(selecionado.valorIptu ?? 0));
+    setTaxaTxt(moedaParaInput(selecionado.taxaAdministrativa ?? 0));
     setIncluirCondo((selecionado.despesasCondominiais ?? 0) > 0);
     setIncluirIptu((selecionado.valorIptu ?? 0) > 0);
+    setIncluirTaxa((selecionado.taxaAdministrativa ?? 0) > 0);
     const dia = selecionado.diaVencimentoCobranca ?? selecionado.diaVencimentoContrato ?? 10;
     setDiaVencimento(String(dia));
     setOpcaoCbs("");
@@ -130,10 +135,12 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
   const aluguel = parseMoeda(aluguelTxt);
   const condo = incluirCondo ? parseMoeda(condoTxt) : 0;
   const iptu = incluirIptu ? parseMoeda(iptuTxt) : 0;
+  const taxa = incluirTaxa ? parseMoeda(taxaTxt) : 0;
   const subtotal =
     (Number.isNaN(aluguel) ? 0 : aluguel) +
     (Number.isNaN(condo) ? 0 : condo) +
-    (Number.isNaN(iptu) ? 0 : iptu);
+    (Number.isNaN(iptu) ? 0 : iptu) +
+    (Number.isNaN(taxa) ? 0 : taxa);
 
   const simTarifa = simularCbsResidencial(
     Number.isNaN(aluguel) ? 0 : aluguel,
@@ -180,6 +187,10 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
       toast.error("Informe um valor válido para o IPTU.");
       return;
     }
+    if (incluirTaxa && (Number.isNaN(taxa) || taxa < 0)) {
+      toast.error("Informe um valor válido para a taxa administrativa.");
+      return;
+    }
     const dia = Number(diaVencimento);
     if (!Number.isInteger(dia) || dia < 1 || dia > 31) {
       toast.error("Dia de cobrança deve ser um número entre 1 e 31.");
@@ -205,6 +216,8 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
         valorCondominio: incluirCondo ? condo : 0,
         incluirIptu,
         valorIptu: incluirIptu ? iptu : 0,
+        incluirTaxaAdministrativa: incluirTaxa,
+        valorTaxaAdministrativa: incluirTaxa ? taxa : 0,
         diaVencimento: dia,
         emitirNfse,
         opcaoTributariaCbs: precisaEscolherCbs ? opcaoCbs || null : undefined,
@@ -372,6 +385,30 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                 </div>
               </div>
 
+              <div className="rounded-[4px] border border-border p-3">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    checked={incluirTaxa}
+                    onChange={(e) => setIncluirTaxa(e.target.checked)}
+                    className="size-4 rounded border-input accent-[#DB6838]"
+                  />
+                  Considerar taxa administrativa
+                </label>
+                <div className="mt-2 flex flex-col gap-1.5">
+                  <Label htmlFor="gerar-taxa" className="text-xs text-muted-foreground">
+                    Valor da taxa administrativa
+                  </Label>
+                  <Input
+                    id="gerar-taxa"
+                    value={taxaTxt}
+                    onChange={(e) => setTaxaTxt(mascaraMoeda(e.target.value))}
+                    disabled={!incluirTaxa}
+                    className="h-10 rounded-[4px]"
+                  />
+                </div>
+              </div>
+
               <label className="flex items-center gap-2 rounded-[4px] border border-border p-3 text-sm font-medium">
                 <input
                   type="checkbox"
@@ -496,10 +533,14 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                 rotulo="IPTU"
                 valor={incluirIptu ? formatarMoeda(Number.isNaN(iptu) ? 0 : iptu) : "Não considerado"}
               />
+              <Linha
+                rotulo="Taxa administrativa"
+                valor={incluirTaxa ? formatarMoeda(Number.isNaN(taxa) ? 0 : taxa) : "Não considerada"}
+              />
               {simEfetiva ? (
                 <>
-                  <Linha rotulo="CBS" valor={formatarMoeda(simEfetiva.valorCbs)} />
-                  <Linha rotulo="IBS" valor={formatarMoeda(simEfetiva.valorIbs)} />
+                  <Linha rotulo="CBS (só sobre aluguel)" valor={formatarMoeda(simEfetiva.valorCbs)} />
+                  <Linha rotulo="IBS (só sobre aluguel)" valor={formatarMoeda(simEfetiva.valorIbs)} />
                 </>
               ) : null}
               <Linha rotulo="Total da cobrança" valor={formatarMoeda(total)} destaque />

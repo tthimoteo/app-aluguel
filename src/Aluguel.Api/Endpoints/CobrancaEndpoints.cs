@@ -24,6 +24,8 @@ public static class CobrancaEndpoints
         decimal? ValorCondominio = null,
         bool IncluirIptu = true,
         decimal? ValorIptu = null,
+        bool IncluirTaxaAdministrativa = true,
+        decimal? ValorTaxaAdministrativa = null,
         int DiaVencimento = 10,
         bool EmitirNfse = true,
         OpcaoTributariaCbsResidencial? OpcaoTributariaCbs = null);
@@ -85,6 +87,8 @@ public static class CobrancaEndpoints
                     req.ValorCondominio,
                     req.IncluirIptu,
                     req.ValorIptu,
+                    req.IncluirTaxaAdministrativa,
+                    req.ValorTaxaAdministrativa,
                     req.DiaVencimento,
                     req.EmitirNfse,
                     req.OpcaoTributariaCbs), ct);

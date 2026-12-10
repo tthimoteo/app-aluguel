@@ -75,6 +75,31 @@ public class CbsResidencialCalculoTests
     }
 
     [Fact]
+    public void Total_faturado_soma_repasses_taxa_e_tributos_com_cbs_so_sobre_aluguel()
+    {
+        // Caso anexado: aluguel 2500 + condo 400 + IPTU 115 + taxa 50 = 3065 (vServ);
+        // CBS/IBS 3,65% + 0,1% só sobre 2500 → 91,25 + 2,50; total faturado 3158,75.
+        const decimal aluguel = 2500m;
+        const decimal condo = 400m;
+        const decimal iptu = 115m;
+        const decimal taxa = 50m;
+        var valorServico = aluguel + condo + iptu + taxa;
+
+        var nfse = new NotaFiscalServico(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "12/2026",
+            valorServico, valorAluguel: aluguel, valorIptu: iptu, valorCondominio: condo);
+
+        var calc = CbsResidencialCalculo.Calcular(aluguel, OpcaoTributariaCbsResidencial.SemTarifaSocial);
+        calc.BaseCalculo.Should().Be(aluguel);
+        calc.ValorCbs.Should().Be(91.25m);
+        calc.ValorIbs.Should().Be(2.50m);
+
+        nfse.DefinirCalculoCbsResidencial(calc);
+        nfse.ValorServico.Should().Be(3065m);
+        nfse.ValorFaturado.Should().Be(3158.75m);
+    }
+
+    [Fact]
     public void Imovel_residencial_por_proposito_ou_tipo()
     {
         var porProposito = new Imovel(Guid.NewGuid(), Guid.NewGuid(), "Loja", TipoImovel.Comercial);

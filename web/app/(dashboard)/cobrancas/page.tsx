@@ -79,6 +79,7 @@ export default async function CobrancasPage({
         despesasCondominiais: i.despesasCondominiais,
         valorIptu: i.valorIptu,
         valorAluguel: contrato?.valorAluguel ?? null,
+        taxaAdministrativa: null,
         diaVencimentoContrato: contrato?.diaVencimento ?? null,
         temContratoAtivo: Boolean(contrato),
         contratoId: contrato?.id ?? null,

@@ -14,6 +14,17 @@ public interface INfseNacionalProvider
     Task<NfseCancelamentoResultado> CancelarAsync(NfseCancelamentoPedido pedido, CancellationToken ct = default);
 }
 
+/// <summary>
+/// Tributos IBS/CBS calculados pelo app (CBS/IBS só sobre o aluguel na locação residencial).
+/// Usados no mock DANFSe e para discriminar valores; a SEFIN real calcula pelos códigos fiscais.
+/// </summary>
+public sealed record NfseTributosIbsCbs(
+    decimal BaseCalculo,
+    decimal AliquotaCbsPercentual,
+    decimal AliquotaIbsPercentual,
+    decimal ValorCbs,
+    decimal ValorIbs);
+
 /// <summary>Pedido de emissão (prestador = cliente; tomador = inquilino).</summary>
 public sealed record NfseEmissaoPedido(
     Guid NfseId,
@@ -24,7 +35,8 @@ public sealed record NfseEmissaoPedido(
     NfseParteTomador Tomador,
     byte[] CertificadoPfx,
     string SenhaCertificado,
-    NfseDadosImovel? Imovel = null);
+    NfseDadosImovel? Imovel = null,
+    NfseTributosIbsCbs? TributosIbsCbs = null);
 
 /// <summary>Dados do imóvel para IBSCBS/imovel (obrigatório com cIndOp de locação, ex. 020201).</summary>
 public sealed record NfseDadosImovel(
