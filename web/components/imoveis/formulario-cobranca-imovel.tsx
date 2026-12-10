@@ -392,7 +392,7 @@ export function FormularioCobrancaImovel({
               />
               <CampoDetalhe
                 rotulo="Emite NFS-e"
-                valor={contratoAtivo.emiteNfse ? "Sim" : "Não (recibo)"}
+                valor={contratoAtivo.emiteNfse ? "Sim" : "Não"}
               />
               <CampoDetalhe
                 rotulo="Anexo"
@@ -721,12 +721,7 @@ export function FormularioCobrancaImovel({
               checked={emiteNfse}
               onChange={(e) => setEmiteNfse(e.target.checked)}
             />
-            <span>
-              Emitir NFS-e na cobrança
-              <span className="mt-0.5 block text-xs text-muted-foreground">
-                Se desmarcado, ao registrar o pagamento é gerado recibo para o inquilino.
-              </span>
-            </span>
+            <span>Emitir NFS-e na cobrança</span>
           </label>
         </div>
 

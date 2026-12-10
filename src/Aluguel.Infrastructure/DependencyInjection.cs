@@ -1,5 +1,6 @@
 using Aluguel.Application.Abstractions;
 using Aluguel.Infrastructure.Identity;
+using Aluguel.Infrastructure.Integrations.Recibo;
 using Aluguel.Infrastructure.Persistence;
 using Aluguel.Infrastructure.Persistence.Repositories;
 using Aluguel.Infrastructure.Security;
@@ -44,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<IContratoRepository, ContratoRepository>();
         services.AddScoped<ICertificadoDigitalRepository, CertificadoDigitalRepository>();
         services.AddScoped<ICobrancaRepository, CobrancaRepository>();
+        services.AddSingleton<IReciboPagamentoPdfGenerator, ReciboPagamentoPdfGenerator>();
 
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<ISecretProtector, AesSecretProtector>();

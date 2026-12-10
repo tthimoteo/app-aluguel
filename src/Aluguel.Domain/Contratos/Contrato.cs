@@ -40,7 +40,7 @@ public class Contrato : AggregateRoot, ITenantOwned, IAuditable
 
     /// <summary>
     /// Se true, a cobrança (manual ou automática) emite NFS-e.
-    /// Se false, ao marcar pagamento é gerado recibo para o inquilino.
+    /// O recibo de pagamento é sempre gerado ao marcar pagamento; com NFS-e emitida, ambos os PDFs ficam disponíveis.
     /// </summary>
     public bool EmiteNfse { get; private set; } = true;
 

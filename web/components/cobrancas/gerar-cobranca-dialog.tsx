@@ -372,7 +372,7 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
               <Linha rotulo="Total da cobrança" valor={formatarMoeda(total)} destaque />
               <Linha
                 rotulo="NFS-e"
-                valor={emitirNfse ? "Será emitida" : "Não emitir (recibo no pagamento)"}
+                valor={emitirNfse ? "Será emitida" : "Não emitir"}
               />
             </dl>
 
