@@ -14,7 +14,7 @@ Base: análise integral de [`../APP-Aluguel-Especificacao.md`](../APP-Aluguel-Es
 | 04 | [ERD](04-ERD.md) | Diagrama entidade-relacionamento e cardinalidades. |
 | 05 | [Entidades do Entity Framework](05-Entidades-EntityFramework.md) | Entidades C#, VOs, enums, `AppUser` (Identity), `DbContext`, interceptors. |
 | 06 | [Estratégia Multi-Tenant](06-Estrategia-Multi-Tenant.md) | Isolamento (coluna + RLS), resolução de tenant, limites de plano. |
-| 07 | [Estratégia Supabase Storage](07-Estrategia-Supabase-Storage.md) | Buckets `contracts/certificates/nfse-xml/nfse-pdf/reports`, signed URLs, certificado A1. |
+| 07 | [Estratégia Supabase Storage](07-Estrategia-Supabase-Storage.md) | Buckets privados de contratos, certificados, NFS-e, boletos, recibos e relatórios; signed URLs. |
 | 08 | [Estratégia de Autenticação](08-Estrategia-Autenticacao.md) | ASP.NET Identity + JWT, perfis Gestor/Analista/AdminSistema, RBAC + guarda de plano. |
 | 09 | [Plano de Implementação (Sprints)](09-Plano-de-Implementacao-Sprints.md) | Incrementos alinhados ao MVP, UC e BDD; rastreabilidade e riscos. |
 | 10 | [Requisitos Funcionais e Telas](10-Requisitos-Funcionais-e-Telas.md) | Home, emissão, pagamentos, histórico, menu, contabilidade, RNF. |

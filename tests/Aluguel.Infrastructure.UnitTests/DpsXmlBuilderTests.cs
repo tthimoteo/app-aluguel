@@ -43,8 +43,10 @@ public class DpsXmlBuilderTests
         mun.Should().BeNull();
     }
 
-    [Fact]
-    public void Montar_gera_xml_com_codigos_padrao_lucrare_e_ibscbs()
+    [Theory]
+    [InlineData("10/2026", "2026-10-01")]
+    [InlineData("S01/2026", "2025-12-29")]
+    public void Montar_gera_xml_com_codigos_padrao_lucrare_e_ibscbs(string competencia, string dataFiscal)
     {
         var opts = new NfseOptions
         {
@@ -56,9 +58,9 @@ public class DpsXmlBuilderTests
 
         var pedido = new NfseEmissaoPedido(
             Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
-            "10/2026",
+            competencia,
             1500.50m,
-            "Aluguel competência 10/2026",
+            $"Aluguel competência {competencia}",
             new NfsePartePrestador(
                 "15809930000168", true, "45556059", "PRESTADOR TESTE",
                 "11999999999", "prestador@teste.com",
@@ -87,6 +89,7 @@ public class DpsXmlBuilderTests
             new DateTimeOffset(2026, 10, 24, 15, 0, 0, TimeSpan.FromHours(-3)), out var idDps);
 
         idDps.Should().StartWith("DPS3550308");
+        xml.Should().Contain($"<dCompet>{dataFiscal}</dCompet>");
         xml.Should().Contain("infDPS");
         xml.Should().Contain("finNFSe>0<");
         xml.Should().Contain("indDest>0<");

@@ -38,6 +38,7 @@ public class CobrancaRepository(AppDbContext db) : ICobrancaRepository
                 Status = n.Status.ToString(),
                 TemXml = n.Documentos.Any(d => d.Tipo == TipoDocumentoFiscal.XML),
                 TemPdf = n.Documentos.Any(d => d.Tipo == TipoDocumentoFiscal.PDF),
+                TemRecibo = n.Documentos.Any(d => d.Tipo == TipoDocumentoFiscal.ReciboPagamento),
             })
             .ToListAsync(ct);
 
@@ -81,7 +82,8 @@ public class CobrancaRepository(AppDbContext db) : ICobrancaRepository
                 dataPagamento,
                 p.TemXml,
                 p.TemPdf,
-                boletos.GetValueOrDefault(p.Id));
+                boletos.GetValueOrDefault(p.Id),
+                p.TemRecibo);
         }).ToList();
 
         return (itens, total);
@@ -163,6 +165,7 @@ public class CobrancaRepository(AppDbContext db) : ICobrancaRepository
             n.Documentos.Any(d => d.Tipo == TipoDocumentoFiscal.XML),
             n.Documentos.Any(d => d.Tipo == TipoDocumentoFiscal.PDF),
             boleto?.PossuiPdf == true,
+            n.Documentos.Any(d => d.Tipo == TipoDocumentoFiscal.ReciboPagamento),
             boleto?.Id,
             boleto?.NossoNumero,
             boleto?.LinhaDigitavel,

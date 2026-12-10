@@ -6,6 +6,7 @@ using Aluguel.Infrastructure.Integrations.NfseNacional;
 using Aluguel.Infrastructure.Assinaturas;
 using Aluguel.Infrastructure.Email;
 using Aluguel.Infrastructure.Integrations.PixInter;
+using Aluguel.Infrastructure.Integrations.Recibo;
 using Aluguel.Infrastructure.Persistence;
 using Aluguel.Infrastructure.Persistence.Repositories;
 using Aluguel.Infrastructure.Security;
@@ -85,6 +86,7 @@ public static class DependencyInjection
         {
             services.AddSingleton<IFileStorage, LocalFileStorage>();
         }
+        services.AddSingleton<IReciboPagamentoPdfGenerator, ReciboPagamentoPdfGenerator>();
 
         services.AddSingleton<ISecretProtector, AesSecretProtector>();
         services.AddSingleton<INfsePdfGenerator, NfseDanfsePdfGenerator>();

@@ -19,6 +19,11 @@ internal static class ContratoMappings
         c.JurosAtrasoPct,
         c.MultaAtrasoPct,
         c.AnexoPath,
+        c.PeriodicidadeCobranca.ToString(),
+        c.TipoSemanaCobranca?.ToString(),
+        c.CobrancaAutomatica,
+        c.TaxaAdministrativa,
+        c.EmiteNfse,
         c.CreatedAt,
         c.UpdatedAt);
 }

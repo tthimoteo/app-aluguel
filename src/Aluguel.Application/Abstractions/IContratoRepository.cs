@@ -16,6 +16,9 @@ public interface IContratoRepository
     /// <summary>CASO 3: indica se o imóvel já possui um contrato ativo (opcionalmente ignorando um id).</summary>
     Task<bool> ImovelPossuiContratoAtivoAsync(Guid imovelId, Guid? ignorarId, CancellationToken ct = default);
 
+    /// <summary>Contratos ativos com cobrança automática (job diário; ignora filtro de tenant).</summary>
+    Task<IReadOnlyList<Contrato>> ListarAtivosComCobrancaAutomaticaAsync(CancellationToken ct = default);
+
     void Adicionar(Contrato contrato);
 
     Task<int> SalvarAlteracoesAsync(CancellationToken ct = default);

@@ -2,6 +2,7 @@ using Aluguel.Application.Abstractions;
 using Aluguel.Application.Auditoria;
 using Aluguel.Application.Common.Acesso;
 using Aluguel.Domain.Auditoria;
+using Aluguel.Domain.Contratos;
 using MediatR;
 
 namespace Aluguel.Application.Contratos.AtualizarContrato;
@@ -16,7 +17,12 @@ public sealed record AtualizarContratoCommand(
     decimal ValorAluguel,
     decimal? JurosAtrasoPct,
     decimal? MultaAtrasoPct,
-    string? AnexoPath) : IRequest<ContratoDto?>;
+    string? AnexoPath,
+    PeriodicidadeCobranca PeriodicidadeCobranca = PeriodicidadeCobranca.Mensal,
+    bool CobrancaAutomatica = false,
+    decimal? TaxaAdministrativa = null,
+    bool EmiteNfse = true,
+    TipoSemanaCobranca? TipoSemanaCobranca = null) : IRequest<ContratoDto?>;
 
 public sealed class AtualizarContratoCommandHandler(
     IContratoRepository repositorio,
@@ -38,7 +44,12 @@ public sealed class AtualizarContratoCommandHandler(
             request.ValorAluguel,
             request.JurosAtrasoPct,
             request.MultaAtrasoPct,
-            request.AnexoPath);
+            request.AnexoPath,
+            request.PeriodicidadeCobranca,
+            request.CobrancaAutomatica,
+            request.TaxaAdministrativa,
+            request.EmiteNfse,
+            request.TipoSemanaCobranca);
 
         await repositorio.SalvarAlteracoesAsync(cancellationToken);
         var dto = contrato.ParaDto();

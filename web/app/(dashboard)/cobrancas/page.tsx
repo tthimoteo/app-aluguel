@@ -79,8 +79,11 @@ export default async function CobrancasPage({
         despesasCondominiais: i.despesasCondominiais,
         valorIptu: i.valorIptu,
         valorAluguel: contrato?.valorAluguel ?? null,
-        taxaAdministrativa: null,
+        taxaAdministrativa: contrato?.taxaAdministrativa ?? null,
         diaVencimentoContrato: contrato?.diaVencimento ?? null,
+        periodicidadeCobranca: contrato?.periodicidadeCobranca ?? null,
+        tipoSemanaCobranca: contrato?.tipoSemanaCobranca ?? null,
+        emiteNfse: contrato?.emiteNfse ?? true,
         temContratoAtivo: Boolean(contrato),
         contratoId: contrato?.id ?? null,
         opcaoTributariaCbs: i.opcaoTributariaCbs ?? null,
@@ -158,7 +161,7 @@ export default async function CobrancasPage({
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         <Link href={`/cobrancas/${c.id}`} className="block">
-                          {[c.temXml && "XML", c.temPdfNfse && "PDF", c.temBoletoPdf && "Boleto"]
+                          {[c.temXml && "XML", c.temPdfNfse && "PDF", c.temBoletoPdf && "Boleto", c.temRecibo && "Recibo"]
                             .filter(Boolean)
                             .join(" · ") || "—"}
                         </Link>

@@ -13,7 +13,8 @@ public sealed record CobrancaListItemDto(
     DateOnly? DataPagamento,
     bool TemXml,
     bool TemPdfNfse,
-    bool TemBoletoPdf);
+    bool TemBoletoPdf,
+    bool TemRecibo);
 
 public sealed record CobrancaDetalheDto(
     Guid Id,
@@ -40,6 +41,7 @@ public sealed record CobrancaDetalheDto(
     bool TemXml,
     bool TemPdfNfse,
     bool TemBoletoPdf,
+    bool TemRecibo,
     Guid? BoletoId,
     string? NossoNumero,
     string? LinhaDigitavel,
@@ -52,6 +54,7 @@ public enum TipoDownloadCobranca
     NfseXml = 1,
     NfsePdf = 2,
     BoletoPdf = 3,
+    ReciboPdf = 4,
 }
 
 public sealed record ArquivoCobrancaDto(

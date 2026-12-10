@@ -1,4 +1,6 @@
 using System.Reflection;
+using Aluguel.Application.Abstractions;
+using Aluguel.Application.Cobrancas.GerarCobranca;
 using Aluguel.Application.Common.Behaviors;
 using FluentValidation;
 using MediatR;
@@ -14,6 +16,7 @@ public static class DependencyInjection
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(assembly));
         services.AddValidatorsFromAssembly(assembly);
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+        services.AddScoped<ICobrancaGeracaoService, CobrancaGeracaoService>();
         return services;
     }
 }

@@ -3,6 +3,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using Aluguel.Application.Abstractions;
+using Aluguel.Domain.Cobrancas;
 
 namespace Aluguel.Infrastructure.Integrations.NfseNacional;
 
@@ -31,7 +32,7 @@ public static class DpsXmlBuilder
         idDps = MontarId(cMun, tpInsc, docPrest, serie, nDps);
 
         var (cTribNac, cTribMun) = ResolverCodigosServico(pedido.Prestador.CodigoServico, options);
-        var competencia = ParseCompetencia(pedido.Competencia);
+        var competencia = CompetenciaCobranca.Inicio(pedido.Competencia);
         var dhEmi = emitidoEm.ToOffset(ObterOffsetSaoPaulo(emitidoEm)).ToString(
             "yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
         var verAplic = Truncar(options.VerAplic, 20);
@@ -319,13 +320,6 @@ public static class DpsXmlBuilder
 
         end.Add(new XElement(Ns + "xBairro", Truncar(bai, 60)));
         parent.Add(end);
-    }
-
-    private static DateOnly ParseCompetencia(string competencia)
-    {
-        var mes = int.Parse(competencia.AsSpan(0, 2), CultureInfo.InvariantCulture);
-        var ano = int.Parse(competencia.AsSpan(3, 4), CultureInfo.InvariantCulture);
-        return new DateOnly(ano, mes, 1);
     }
 
     private static TimeSpan ObterOffsetSaoPaulo(DateTimeOffset utcLike)

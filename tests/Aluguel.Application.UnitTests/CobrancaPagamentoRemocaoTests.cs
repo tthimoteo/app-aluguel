@@ -7,6 +7,7 @@ using Aluguel.Domain.Assinaturas;
 using Aluguel.Domain.Clientes;
 using Aluguel.Domain.Financeiro;
 using Aluguel.Domain.Fiscal;
+using Aluguel.Domain.Imoveis;
 using FluentAssertions;
 using Xunit;
 
@@ -15,11 +16,12 @@ namespace Aluguel.Application.UnitTests;
 public class CobrancaPagamentoRemocaoTests
 {
     private static readonly Guid Tenant = Guid.Parse("2e8c8210-56a6-4078-9cde-f61fd6142ae8");
-    private static readonly Guid ImovelId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
 
     private sealed record Cenario(
         FakeCobrancaRepository Cobrancas,
         FakeClienteRepository Clientes,
+        FakeImovelRepository Imoveis,
+        FakeReciboPagamentoPdfGenerator ReciboPdf,
         FakePlanoRepository Planos,
         FakeCurrentUser User,
         Cliente Cliente,
@@ -46,8 +48,12 @@ public class CobrancaPagamentoRemocaoTests
         var planos = new FakePlanoRepository();
         planos.Itens.Add(plano);
 
+        var imoveis = new FakeImovelRepository();
+        var imovel = new Imovel(Tenant, cliente.Id, "Apto 101", TipoImovel.Residencial);
+        imoveis.Adicionar(imovel);
+
         var cobrancas = new FakeCobrancaRepository();
-        var nfse = new NotaFiscalServico(Tenant, cliente.Id, ImovelId, "10/2026", 2500m);
+        var nfse = new NotaFiscalServico(Tenant, cliente.Id, imovel.Id, "10/2026", 2500m);
         if (nfseEmitida)
         {
             var quando = emitidaEm ?? DateTimeOffset.UtcNow;
@@ -56,13 +62,13 @@ public class CobrancaPagamentoRemocaoTests
 
         cobrancas.AdicionarNfse(nfse);
 
-        var boleto = new Boleto(Tenant, cliente.Id, ImovelId, "10/2026", 2500m,
+        var boleto = new Boleto(Tenant, cliente.Id, imovel.Id, "10/2026", 2500m,
             new DateOnly(2026, 10, 10), nfse.Id, "BOL1", "23790");
         cobrancas.AdicionarBoleto(boleto);
 
         if (comPagamento)
         {
-            cobrancas.AdicionarPagamento(new Pagamento(Tenant, cliente.Id, ImovelId, "10/2026", 2500m,
+            cobrancas.AdicionarPagamento(new Pagamento(Tenant, cliente.Id, imovel.Id, "10/2026", 2500m,
                 new DateOnly(2026, 10, 12), nfseId: nfse.Id));
             boleto.MarcarPago();
         }
@@ -79,7 +85,7 @@ public class CobrancaPagamentoRemocaoTests
         var relogio = new FakeTimeProvider(DateTimeOffset.Parse("2026-10-28T15:00:00Z"));
 
         var user = new FakeCurrentUser(Guid.NewGuid(), clienteId: null, ehAdministrador: true);
-        return new Cenario(cobrancas, clientes, planos, user, cliente, nfse, boleto,
+        return new Cenario(cobrancas, clientes, imoveis, new FakeReciboPagamentoPdfGenerator(), planos, user, cliente, nfse, boleto,
             nfseProvider, storage, protector, certs, relogio);
     }
 
@@ -87,14 +93,14 @@ public class CobrancaPagamentoRemocaoTests
         new(c.Cobrancas, c.Clientes, c.Planos, c.Certificados, c.Storage, c.Protector,
             c.NfseProvider, c.User, c.Relogio, new FakeAuditoriaService());
 
-    [Fact]
-    public async Task Registrar_pagamento_cria_pagamento_e_marca_boleto()
-    {
-        var c = Montar();
-        var handler = new RegistrarPagamentoCobrancaCommandHandler(
-            c.Cobrancas, c.Clientes, c.Planos, c.User, new FakeAuditoriaService());
+    private static RegistrarPagamentoCobrancaCommandHandler HandlerPagamento(Cenario c) =>
+        new(c.Cobrancas, c.Clientes, c.Imoveis, new FakeInquilinoRepository(), c.Planos, c.Storage, c.ReciboPdf, c.User, new FakeAuditoriaService());
 
-        var dto = await handler.Handle(
+    [Fact]
+    public async Task Registrar_pagamento_cria_pagamento_marca_boleto_e_gera_recibo_com_nfse()
+    {
+        var c = Montar(nfseEmitida: true);
+        var dto = await HandlerPagamento(c).Handle(
             new RegistrarPagamentoCobrancaCommand(c.Nfse.Id, new DateOnly(2026, 10, 15), 2500m),
             default);
 
@@ -102,19 +108,37 @@ public class CobrancaPagamentoRemocaoTests
         dto.ValorPago.Should().Be(2500m);
         dto.DataPagamento.Should().Be(new DateOnly(2026, 10, 15));
         dto.StatusBoleto.Should().Be(nameof(StatusBoleto.Pago));
+        dto.TemRecibo.Should().BeTrue();
         c.Cobrancas.Pagamentos.Should().HaveCount(1);
         c.Boleto.Status.Should().Be(StatusBoleto.Pago);
         c.Cobrancas.SalvouVezes.Should().Be(1);
+        c.Cobrancas.Documentos.Should().Contain(d => d.Tipo == TipoDocumentoFiscal.ReciboPagamento);
+        c.ReciboPdf.Gerados.Should().ContainSingle(m =>
+            m.TemNfseEmitida && m.NumeroNfse == 1 && m.ImovelNome == "Apto 101");
+        c.Storage.Arquivos.Keys.Should().Contain(k => k.StartsWith("recibos/"));
+    }
+
+    [Fact]
+    public async Task Registrar_pagamento_sem_nfse_tambem_gera_recibo()
+    {
+        var c = Montar(nfseEmitida: false);
+
+        var dto = await HandlerPagamento(c).Handle(
+            new RegistrarPagamentoCobrancaCommand(c.Nfse.Id, new DateOnly(2026, 10, 15), 2500m),
+            default);
+
+        dto.TemRecibo.Should().BeTrue();
+        c.Cobrancas.Documentos.Should().Contain(d => d.Tipo == TipoDocumentoFiscal.ReciboPagamento);
+        c.ReciboPdf.Gerados.Should().ContainSingle(m => !m.TemNfseEmitida);
+        c.Storage.Arquivos.Keys.Should().Contain(k => k.StartsWith("recibos/"));
     }
 
     [Fact]
     public async Task Registrar_pagamento_ja_pago_lanca()
     {
         var c = Montar(comPagamento: true);
-        var handler = new RegistrarPagamentoCobrancaCommandHandler(
-            c.Cobrancas, c.Clientes, c.Planos, c.User, new FakeAuditoriaService());
 
-        await handler.Invoking(h => h.Handle(new RegistrarPagamentoCobrancaCommand(c.Nfse.Id), default))
+        await HandlerPagamento(c).Invoking(h => h.Handle(new RegistrarPagamentoCobrancaCommand(c.Nfse.Id), default))
             .Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*já está marcada como paga*");
     }
@@ -216,33 +240,6 @@ internal sealed class FakeNfseNacionalProvider : INfseNacionalProvider
 
         var xml = Encoding.UTF8.GetBytes($"<evento><nProt>PROT-{Cancelamentos.Count}</nProt></evento>");
         return Task.FromResult(new NfseCancelamentoResultado(true, $"PROT-{Cancelamentos.Count}", xml, null));
-    }
-}
-
-internal sealed class FakeFileStorage : IFileStorage
-{
-    public Dictionary<string, byte[]> Arquivos { get; } = new(StringComparer.Ordinal);
-
-    public Task<string> UploadAsync(string bucket, string path, Stream conteudo, string contentType,
-        CancellationToken ct = default)
-    {
-        using var ms = new MemoryStream();
-        conteudo.CopyTo(ms);
-        Arquivos[$"{bucket}/{path}"] = ms.ToArray();
-        return Task.FromResult(path);
-    }
-
-    public Task<Stream> DownloadAsync(string bucket, string path, CancellationToken ct = default)
-    {
-        if (!Arquivos.TryGetValue($"{bucket}/{path}", out var bytes))
-            throw new FileNotFoundException(path);
-        return Task.FromResult<Stream>(new MemoryStream(bytes));
-    }
-
-    public Task DeleteAsync(string bucket, string path, CancellationToken ct = default)
-    {
-        Arquivos.Remove($"{bucket}/{path}");
-        return Task.CompletedTask;
     }
 }
 

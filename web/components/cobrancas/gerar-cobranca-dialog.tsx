@@ -44,6 +44,9 @@ export type ImovelParaCobranca = {
   valorAluguel: number | null;
   taxaAdministrativa: number | null;
   diaVencimentoContrato: number | null;
+  periodicidadeCobranca: string | null;
+  tipoSemanaCobranca: string | null;
+  emiteNfse: boolean;
   temContratoAtivo: boolean;
   contratoId: string | null;
   opcaoTributariaCbs: OpcaoTributariaCbs | string | null;
@@ -126,6 +129,7 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
     setIncluirCondo((selecionado.despesasCondominiais ?? 0) > 0);
     setIncluirIptu((selecionado.valorIptu ?? 0) > 0);
     setIncluirTaxa((selecionado.taxaAdministrativa ?? 0) > 0);
+    setEmitirNfse(selecionado.emiteNfse);
     const dia = selecionado.diaVencimentoCobranca ?? selecionado.diaVencimentoContrato ?? 10;
     setDiaVencimento(String(dia));
     setOpcaoCbs("");
@@ -163,7 +167,13 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
       toast.error("Selecione um imóvel.");
       return;
     }
-    if (!competenciaValida(competencia)) {
+    const semanal = selecionado.periodicidadeCobranca === "Semanal";
+    if (semanal) {
+      if (!/^S\d{2}\/\d{4}$/.test(competencia.trim())) {
+        toast.error("Informe a competência semanal no formato Sww/AAAA (ex.: S11/2026).");
+        return;
+      }
+    } else if (!competenciaValida(competencia)) {
       toast.error("Informe a competência no formato MM/AAAA.");
       return;
     }
@@ -191,8 +201,8 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
       toast.error("Informe um valor válido para a taxa administrativa.");
       return;
     }
-    const dia = Number(diaVencimento);
-    if (!Number.isInteger(dia) || dia < 1 || dia > 31) {
+    const dia = semanal ? 1 : Number(diaVencimento);
+    if (!semanal && (!Number.isInteger(dia) || dia < 1 || dia > 31)) {
       toast.error("Dia de cobrança deve ser um número entre 1 e 31.");
       return;
     }
@@ -303,8 +313,16 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                   <Input
                     id="gerar-competencia"
                     value={competencia}
-                    onChange={(e) => setCompetencia(mascaraCompetencia(e.target.value))}
-                    placeholder="MM/AAAA"
+                    onChange={(e) =>
+                      setCompetencia(
+                        selecionado?.periodicidadeCobranca === "Semanal"
+                          ? e.target.value.toUpperCase()
+                          : mascaraCompetencia(e.target.value),
+                      )
+                    }
+                    placeholder={
+                      selecionado?.periodicidadeCobranca === "Semanal" ? "Sww/AAAA" : "MM/AAAA"
+                    }
                     className="h-10 rounded-[4px]"
                   />
                   {selecionado?.competenciaInicial ? (
@@ -313,18 +331,30 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                     </p>
                   ) : null}
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="gerar-dia">Dia de cobrança</Label>
-                  <Input
-                    id="gerar-dia"
-                    type="number"
-                    min={1}
-                    max={31}
-                    value={diaVencimento}
-                    onChange={(e) => setDiaVencimento(e.target.value)}
-                    className="h-10 rounded-[4px]"
-                  />
-                </div>
+                {selecionado?.periodicidadeCobranca === "Semanal" ? (
+                  <div className="flex flex-col justify-end gap-1.5">
+                    <p className="text-sm text-muted-foreground">
+                      Vencimento:{" "}
+                      {selecionado.tipoSemanaCobranca === "SemanaCompleta"
+                        ? "sábado (semana completa)"
+                        : "sexta-feira (semana útil)"}
+                      . Sem dia de vencimento.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="gerar-dia">Dia de cobrança</Label>
+                    <Input
+                      id="gerar-dia"
+                      type="number"
+                      min={1}
+                      max={31}
+                      value={diaVencimento}
+                      onChange={(e) => setDiaVencimento(e.target.value)}
+                      className="h-10 rounded-[4px]"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -521,6 +551,13 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                   ) : null}
                 </div>
               ) : null}
+              {selecionado?.periodicidadeCobranca === "Semanal" ? (
+                <p className="text-xs text-muted-foreground">
+                  Contrato semanal: competência Sww/AAAA (semana ISO). Geração automática na segunda;
+                  vencimento:{" "}
+                  {selecionado.tipoSemanaCobranca === "SemanaCompleta" ? "sábado" : "sexta-feira"}.
+                </p>
+              ) : null}
             </div>
 
             <dl className="grid gap-2 rounded-[4px] border border-border bg-[#F8F9FA] p-3 text-sm dark:bg-muted/40">
@@ -544,7 +581,10 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                 </>
               ) : null}
               <Linha rotulo="Total da cobrança" valor={formatarMoeda(total)} destaque />
-              <Linha rotulo="NFS-e" valor={emitirNfse ? "Será emitida" : "Não emitir"} />
+              <Linha
+                rotulo="NFS-e"
+                valor={emitirNfse ? "Será emitida" : "Não emitir"}
+              />
             </dl>
 
             <DialogFooter className="border-0 p-0">

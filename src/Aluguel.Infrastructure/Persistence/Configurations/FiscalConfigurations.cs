@@ -14,7 +14,7 @@ public class NotaFiscalServicoConfiguration : IEntityTypeConfiguration<NotaFisca
     {
         b.ToTable("nota_fiscal_servico");
         b.HasKey(x => x.Id);
-        b.Property(x => x.Competencia).HasColumnType("char(7)").IsRequired();
+        b.Property(x => x.Competencia).HasMaxLength(8).IsRequired(); // MM/AAAA ou Sww/AAAA
         b.Property(x => x.Serie).HasMaxLength(5);
         b.Property(x => x.ChaveAcesso).HasMaxLength(50);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(25).IsRequired();

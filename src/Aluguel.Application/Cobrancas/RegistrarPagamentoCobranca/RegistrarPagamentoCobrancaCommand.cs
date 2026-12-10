@@ -2,7 +2,7 @@ using Aluguel.Application.Abstractions;
 using Aluguel.Application.Auditoria;
 using Aluguel.Application.Common.Acesso;
 using Aluguel.Domain.Auditoria;
-using Aluguel.Domain.Financeiro;
+using Aluguel.Domain.Fiscal;
 using MediatR;
 
 namespace Aluguel.Application.Cobrancas.RegistrarPagamentoCobranca;
@@ -15,11 +15,17 @@ public sealed record RegistrarPagamentoCobrancaCommand(
 public sealed class RegistrarPagamentoCobrancaCommandHandler(
     ICobrancaRepository cobrancas,
     IClienteRepository clientes,
+    IImovelRepository imoveis,
+    IInquilinoRepository inquilinos,
     IPlanoRepository planos,
+    IFileStorage storage,
+    IReciboPagamentoPdfGenerator reciboPdf,
     ICurrentUser currentUser,
     IAuditoriaService auditoria)
     : IRequestHandler<RegistrarPagamentoCobrancaCommand, CobrancaDetalheDto>
 {
+    public const string BucketRecibos = "recibos";
+
     public async Task<CobrancaDetalheDto> Handle(
         RegistrarPagamentoCobrancaCommand request, CancellationToken cancellationToken)
     {
@@ -41,7 +47,7 @@ public sealed class RegistrarPagamentoCobrancaCommandHandler(
 
         var data = request.DataPagamento ?? DateOnly.FromDateTime(DateTime.UtcNow);
 
-        cobrancas.AdicionarPagamento(new Pagamento(
+        cobrancas.AdicionarPagamento(new Domain.Financeiro.Pagamento(
             nfse.TenantId,
             nfse.ClienteId,
             nfse.ImovelId,
@@ -54,6 +60,8 @@ public sealed class RegistrarPagamentoCobrancaCommandHandler(
         var boleto = await cobrancas.ObterBoletoPorNfseAsync(nfse.Id, cancellationToken);
         boleto?.MarcarPago();
 
+        await GerarReciboSeNecessarioAsync(nfse, valor, data, cancellationToken);
+
         await cobrancas.SalvarAlteracoesAsync(cancellationToken);
 
         await auditoria.RegistrarAsync(
@@ -64,5 +72,38 @@ public sealed class RegistrarPagamentoCobrancaCommandHandler(
             cancellationToken: cancellationToken);
 
         return (await cobrancas.ObterDetalheAsync(nfse.Id, cancellationToken))!;
+    }
+
+    private async Task GerarReciboSeNecessarioAsync(
+        NotaFiscalServico nfse, decimal valor, DateOnly data, CancellationToken ct)
+    {
+        var jaTem = await cobrancas.ObterDocumentoAsync(
+            nfse.Id, TipoDocumentoFiscal.ReciboPagamento, ct);
+        if (jaTem is not null)
+            return;
+
+        var cliente = await clientes.ObterPorIdAsync(nfse.ClienteId, ct);
+        var imovel = await imoveis.ObterPorIdAsync(nfse.ImovelId, ct);
+        string? inquilinoNome = null;
+        if (nfse.InquilinoId is { } inqId)
+            inquilinoNome = (await inquilinos.ObterPorIdAsync(inqId, ct))?.Nome;
+
+        var pdfBytes = reciboPdf.Gerar(new ReciboPagamentoModelo(
+            Competencia: nfse.Competencia,
+            ValorPago: valor,
+            DataPagamento: data,
+            LocadorNome: cliente?.NomeExibicao ?? "Locador",
+            ImovelNome: imovel?.Nome ?? "Imóvel",
+            InquilinoNome: inquilinoNome,
+            NumeroNfse: nfse.Numero,
+            TemNfseEmitida: nfse.Status == StatusNfse.Emitida && nfse.Numero is not null));
+
+        var rel = $"{nfse.TenantId:D}/{nfse.Id:D}-recibo.pdf";
+        string path;
+        await using (var s = new MemoryStream(pdfBytes))
+            path = await storage.UploadAsync(BucketRecibos, rel, s, "application/pdf", ct);
+
+        cobrancas.AdicionarDocumento(new DocumentoFiscal(
+            nfse.TenantId, nfse.Id, TipoDocumentoFiscal.ReciboPagamento, path, tamanhoBytes: pdfBytes.Length));
     }
 }

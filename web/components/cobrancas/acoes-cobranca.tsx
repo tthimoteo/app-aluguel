@@ -36,6 +36,29 @@ function nfseEmitidaHaMenosDe24h(dataEmissao: string | null, statusNfse: string)
   return Date.now() - em < PRAZO_CANCELAMENTO_MS;
 }
 
+async function baixarPdf(url: string, nomeArquivo: string): Promise<boolean> {
+  try {
+    const res = await fetch(url, { cache: "no-store", credentials: "same-origin" });
+    if (!res.ok) return false;
+    const blob = await res.blob();
+    const obj = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = obj;
+    a.download = nomeArquivo;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(obj);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function competenciaArquivo(competencia: string): string {
+  return competencia.replaceAll("/", "-");
+}
+
 type Painel = "pagamento" | "remover" | null;
 
 export function AcoesCobranca({
@@ -82,11 +105,46 @@ export function AcoesCobranca({
 
     setPending(true);
     try {
-      await bff.registrarPagamentoCobranca(cobrancaId, {
+      const atualizada = await bff.registrarPagamentoCobranca(cobrancaId, {
         dataPagamento,
         valorPago: valor,
       });
-      toast.success("Pagamento registrado.");
+
+      const sufixo = competenciaArquivo(competencia);
+      const baixados: string[] = [];
+
+      if (atualizada.temRecibo) {
+        const ok = await baixarPdf(
+          `/api/cobrancas/${cobrancaId}/recibo.pdf`,
+          `recibo-${sufixo}.pdf`,
+        );
+        if (ok) baixados.push("recibo");
+      }
+
+      if (atualizada.temPdfNfse) {
+        // Pequeno intervalo evita bloqueio de múltiplos downloads no navegador.
+        await new Promise((r) => setTimeout(r, 350));
+        const ok = await baixarPdf(
+          `/api/cobrancas/${cobrancaId}/nfse.pdf`,
+          `nfse-${sufixo}.pdf`,
+        );
+        if (ok) baixados.push("NFS-e");
+      }
+
+      if (baixados.length === 2) {
+        toast.success("Pagamento registrado. Recibo e NFS-e baixados.");
+      } else if (baixados.includes("recibo")) {
+        toast.success(
+          atualizada.temPdfNfse
+            ? "Pagamento registrado. Recibo baixado; baixe a NFS-e na página se o download não iniciou."
+            : "Pagamento registrado. Recibo baixado.",
+        );
+      } else if (baixados.includes("NFS-e")) {
+        toast.success("Pagamento registrado. NFS-e baixada.");
+      } else {
+        toast.success("Pagamento registrado. Os PDFs ficam disponíveis nesta página.");
+      }
+
       setPainel(null);
       router.refresh();
     } catch (e) {
@@ -130,7 +188,7 @@ export function AcoesCobranca({
             ? "Esta cobrança está cancelada. A NFS-e permanece no histórico fiscal."
             : temPagamento
               ? "Esta cobrança já está paga e não pode ser removida."
-              : "Marque o pagamento quando receber o valor, ou remova a cobrança se foi gerada por engano."}
+              : "Ao marcar o pagamento, você recebe o recibo e, se emitida, a NFS-e em PDF. Uma cobrança não paga pode ser removida."}
         </p>
         <div className="flex flex-wrap gap-2">
           {podeRemover ? (
@@ -166,7 +224,8 @@ export function AcoesCobranca({
           <DialogHeader>
             <DialogTitle className="pl-4">Marcar pagamento</DialogTitle>
             <DialogDescription className="pl-4">
-              Competência {competencia} · valor faturado {formatarMoeda(valorFaturado)}.
+              Competência {competencia} · valor faturado {formatarMoeda(valorFaturado)}. Ao confirmar, o
+              recibo é gerado; se houver NFS-e, os dois PDFs são baixados.
             </DialogDescription>
           </DialogHeader>
           <div className="m-[10px] space-y-3">

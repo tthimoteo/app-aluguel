@@ -148,6 +148,11 @@ erDiagram
         numeric juros_atraso_pct
         numeric multa_atraso_pct
         text anexo_path
+        varchar periodicidade_cobranca
+        varchar tipo_semana_cobranca
+        bool cobranca_automatica
+        numeric taxa_administrativa
+        bool emite_nfse
     }
     NOTA_FISCAL_SERVICO {
         uuid id PK

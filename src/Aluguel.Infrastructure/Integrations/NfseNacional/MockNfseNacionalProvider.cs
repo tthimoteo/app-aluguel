@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Aluguel.Application.Abstractions;
+using Aluguel.Domain.Cobrancas;
 
 namespace Aluguel.Infrastructure.Integrations.NfseNacional;
 
@@ -17,12 +18,7 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
         var chave = $"355030822{numero:D20}{DateTime.UtcNow:yyMMddHHmm}";
         if (chave.Length > 50) chave = chave[..50];
 
-        var competencia = pedido.Competencia;
-        var dCompet = "2026-11-01";
-        if (competencia.Length >= 7
-            && int.TryParse(competencia.AsSpan(0, 2), out var mes)
-            && int.TryParse(competencia.AsSpan(3, 4), out var ano))
-            dCompet = $"{ano:0000}-{mes:00}-01";
+        var dCompet = CompetenciaCobranca.Inicio(pedido.Competencia).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         var valorServico = pedido.ValorServico;
         var trib = pedido.TributosIbsCbs;

@@ -25,6 +25,7 @@ builder.Host.UseSerilog((context, config) =>
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHostedService<Aluguel.Api.Jobs.CobrancaAutomaticaHostedService>();
 
 // Resolução de tenant a partir do JWT (sobrescreve o provider nulo registrado na Infraestrutura).
 builder.Services.AddHttpContextAccessor();

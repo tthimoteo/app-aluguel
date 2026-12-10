@@ -29,9 +29,7 @@ import { Label } from "@/components/ui/label";
 import {
   bff,
   BffError,
-  type AtualizacaoContratoInput,
   type AtualizacaoInquilinoInput,
-  type NovoContratoInput,
   type NovoInquilinoInput,
 } from "@/lib/api/browser";
 import type { HistoricoInquilinoItem } from "@/components/imoveis/historico-types";
@@ -42,14 +40,7 @@ import {
   formatarEndereco,
   formatarMoeda,
   mascaraCpfCnpj,
-  mascaraMoeda,
-  mascaraPercentual,
   mascaraTelefone,
-  moedaParaInput,
-  parseMoeda,
-  parsePercentual,
-  percentualParaInput,
-  percentualValido,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -57,9 +48,6 @@ type Painel =
   | { tipo: "inquilino-criar" }
   | { tipo: "inquilino-editar" }
   | { tipo: "inquilino-remover" }
-  | { tipo: "contrato-criar" | "contrato-renovar" }
-  | { tipo: "contrato-editar" }
-  | { tipo: "contrato-encerrar" }
   | { tipo: "historico-inquilinos" }
   | { tipo: "historico-contratos" }
   | { tipo: "detalhe-inquilino"; item: HistoricoInquilinoItem }
@@ -90,10 +78,6 @@ export function CadastroImovel({
   const [inquilinoLocal, setInquilinoLocal] = useState<Inquilino | null>(null);
   const [documentoMascarado, setDocumentoMascarado] = useState("");
   const [telefoneMascarado, setTelefoneMascarado] = useState("");
-  const [valorAluguelMascarado, setValorAluguelMascarado] = useState("");
-  const [jurosMascarado, setJurosMascarado] = useState("");
-  const [multaMascarada, setMultaMascarada] = useState("");
-  const [anexoArquivo, setAnexoArquivo] = useState<File | null>(null);
   const inquilino = inquilinoProp ?? inquilinoLocal;
 
   function fechar() {
@@ -101,54 +85,6 @@ export function CadastroImovel({
     setErro(null);
     setDocumentoMascarado("");
     setTelefoneMascarado("");
-    setValorAluguelMascarado("");
-    setJurosMascarado("");
-    setMultaMascarada("");
-    setAnexoArquivo(null);
-  }
-
-  function abrirPainelContrato(tipo: "contrato-criar" | "contrato-renovar" | "contrato-editar") {
-    setErro(null);
-    setValorAluguelMascarado(moedaParaInput(contratoAtivo?.valorAluguel));
-    setJurosMascarado(percentualParaInput(contratoAtivo?.jurosAtrasoPct));
-    setMultaMascarada(percentualParaInput(contratoAtivo?.multaAtrasoPct));
-    setAnexoArquivo(null);
-    setPainel({ tipo });
-  }
-
-  function validarAnexoSelecionado(arquivo: File | null): boolean {
-    if (!arquivo) return true;
-    const nome = arquivo.name.toLowerCase();
-    if (!nome.endsWith(".pdf")) {
-      setErro("Anexe o contrato em PDF (.pdf).");
-      return false;
-    }
-    if (arquivo.size > 10 * 1024 * 1024) {
-      setErro("O anexo do contrato deve ter no máximo 10 MB.");
-      return false;
-    }
-    return true;
-  }
-
-  function validarCamposContrato(): { valorAluguel: number; jurosAtrasoPct: number | null; multaAtrasoPct: number | null } | null {
-    const valorAluguel = parseMoeda(valorAluguelMascarado);
-    if (!Number.isFinite(valorAluguel) || valorAluguel <= 0) {
-      setErro("Informe um valor do aluguel válido maior que zero.");
-      return null;
-    }
-    if (!percentualValido(jurosMascarado)) {
-      setErro("Juros atraso deve ser numérico, maior que zero e com no máximo 2 casas decimais.");
-      return null;
-    }
-    if (!percentualValido(multaMascarada)) {
-      setErro("Multa atraso deve ser numérica, maior que zero e com no máximo 2 casas decimais.");
-      return null;
-    }
-    return {
-      valorAluguel,
-      jurosAtrasoPct: parsePercentual(jurosMascarado),
-      multaAtrasoPct: parsePercentual(multaMascarada),
-    };
   }
 
   function recarregar() {
@@ -225,86 +161,6 @@ export function CadastroImovel({
     }
   }
 
-  async function onSalvarContrato(form: FormData, renovar: boolean) {
-    setErro(null);
-    const valores = validarCamposContrato();
-    if (!valores) return;
-    if (!validarAnexoSelecionado(anexoArquivo)) return;
-    const dados: NovoContratoInput = {
-      imovelId: imovel.id,
-      inquilinoId: String(form.get("inquilinoId") ?? inquilino?.id ?? ""),
-      numeroContrato: String(form.get("numeroContrato") ?? "").trim(),
-      dataInicio: String(form.get("dataInicio") ?? ""),
-      dataFimPrevista: textoOuNulo(form.get("dataFimPrevista")),
-      diaVencimento: Number(form.get("diaVencimento") || 10),
-      valorAluguel: valores.valorAluguel,
-      jurosAtrasoPct: valores.jurosAtrasoPct,
-      multaAtrasoPct: valores.multaAtrasoPct,
-    };
-    setPending(true);
-    try {
-      if (renovar && contratoAtivo) {
-        await bff.encerrarContrato(contratoAtivo.id);
-      }
-      const criado = await bff.criarContrato(dados);
-      if (anexoArquivo) {
-        await bff.anexarContrato(criado.id, anexoArquivo);
-      }
-      toast.success(renovar ? "Contrato renovado." : "Contrato incluído.");
-      fechar();
-      recarregar();
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível salvar o contrato.");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function onEditarContrato(form: FormData) {
-    if (!contratoAtivo) return;
-    setErro(null);
-    const valores = validarCamposContrato();
-    if (!valores) return;
-    if (!validarAnexoSelecionado(anexoArquivo)) return;
-    const dados: AtualizacaoContratoInput = {
-      dataFimPrevista: textoOuNulo(form.get("dataFimPrevista")),
-      diaVencimento: Number(form.get("diaVencimento") || contratoAtivo.diaVencimento),
-      valorAluguel: valores.valorAluguel,
-      jurosAtrasoPct: valores.jurosAtrasoPct,
-      multaAtrasoPct: valores.multaAtrasoPct,
-    };
-    setPending(true);
-    try {
-      await bff.atualizarContrato(contratoAtivo.id, dados);
-      if (anexoArquivo) {
-        await bff.anexarContrato(contratoAtivo.id, anexoArquivo);
-      }
-      toast.success("Contrato atualizado.");
-      fechar();
-      recarregar();
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível atualizar o contrato.");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function onEncerrarContrato() {
-    if (!contratoAtivo) return;
-    setErro(null);
-    setPending(true);
-    try {
-      await bff.encerrarContrato(contratoAtivo.id);
-      toast.success("Contrato encerrado. O imóvel pode receber um novo contrato.");
-      fechar();
-      recarregar();
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível encerrar o contrato.");
-    } finally {
-      setPending(false);
-    }
-  }
-
   const listaInquilinos = inquilino
     ? [inquilino, ...inquilinosCliente.filter((i) => i.id !== inquilino.id)]
     : inquilinosCliente;
@@ -341,14 +197,6 @@ export function CadastroImovel({
             </dl>
           </>
         )}
-      </section>
-
-      <section className="rounded-lg bg-card p-6 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border">
-        <FormularioCobrancaImovel
-          key={`cobranca-${imovel.id}-${imovel.updatedAt ?? imovel.competenciaInicial ?? ""}`}
-          imovel={imovel}
-          podeGerenciar={podeGerenciar}
-        />
       </section>
 
       <section className="rounded-lg bg-card p-6 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border">
@@ -439,126 +287,18 @@ export function CadastroImovel({
         )}
       </section>
 
-      <section className="rounded-lg bg-card p-6 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold">Contrato</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {podeGerenciar
-                ? "Um contrato ativo por imóvel (CASO 3). Encerrar libera renovação."
-                : "Consulta do contrato vigente e do histórico. Sem permissão para editar, renovar ou encerrar."}
-            </p>
-            <button
-              type="button"
-              className="mt-1 text-xs font-medium text-[#DB6838] underline-offset-2 hover:underline"
-              onClick={() => {
-                setErro(null);
-                setPainel({ tipo: "historico-contratos" });
-              }}
-            >
-              Ver histórico de contratos
-            </button>
-          </div>
-          {podeGerenciar ? (
-            <div className="flex flex-wrap gap-2">
-              {contratoAtivo ? (
-                <>
-                  <Button
-                    type="button"
-                    className="h-8 rounded-[4px] px-3 text-xs"
-                    onClick={() => {
-                      abrirPainelContrato("contrato-editar");
-                    }}
-                  >
-                    Editar
-                  </Button>
-                  <Button
-                    type="button"
-                    className="h-8 rounded-[4px] px-3 text-xs"
-                    onClick={() => {
-                      abrirPainelContrato("contrato-renovar");
-                    }}
-                  >
-                    Renovar
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-8 rounded-[4px] px-3 text-xs"
-                    onClick={() => {
-                      setErro(null);
-                      setPainel({ tipo: "contrato-encerrar" });
-                    }}
-                  >
-                    Encerrar
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  type="button"
-                  className="h-8 rounded-[4px] px-3 text-xs"
-                  disabled={listaInquilinos.length === 0}
-                  title={listaInquilinos.length === 0 ? "Inclua o inquilino antes do contrato." : undefined}
-                  onClick={() => {
-                    abrirPainelContrato("contrato-criar");
-                  }}
-                >
-                  Incluir contrato
-                </Button>
-              )}
-            </div>
-          ) : null}
-        </div>
-        {contratoAtivo ? (
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <CampoDetalhe rotulo="Número" valor={contratoAtivo.numeroContrato} />
-            <CampoDetalhe rotulo="Status" valor={<StatusBadge status={contratoAtivo.status} />} />
-            <CampoDetalhe rotulo="Início" valor={formatarData(contratoAtivo.dataInicio)} />
-            <CampoDetalhe rotulo="Fim previsto" valor={formatarData(contratoAtivo.dataFimPrevista)} />
-            <CampoDetalhe rotulo="Vencimento" valor={`Dia ${contratoAtivo.diaVencimento}`} />
-            <CampoDetalhe rotulo="Aluguel" valor={formatarMoeda(contratoAtivo.valorAluguel)} />
-            <CampoDetalhe
-              rotulo="Juros atraso"
-              valor={
-                contratoAtivo.jurosAtrasoPct != null
-                  ? `${String(contratoAtivo.jurosAtrasoPct).replace(".", ",")}%`
-                  : "—"
-              }
-            />
-            <CampoDetalhe
-              rotulo="Multa atraso"
-              valor={
-                contratoAtivo.multaAtrasoPct != null
-                  ? `${String(contratoAtivo.multaAtrasoPct).replace(".", ",")}%`
-                  : "—"
-              }
-            />
-            <CampoDetalhe
-              rotulo="Anexo"
-              valor={
-                contratoAtivo.anexoPath ? (
-                  <a
-                    href={`/api/contratos/${contratoAtivo.id}/anexo`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-[#DB6838] underline-offset-2 hover:underline"
-                  >
-                    Baixar PDF — {contratoAtivo.numeroContrato}
-                  </a>
-                ) : (
-                  "—"
-                )
-              }
-            />
-          </dl>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {podeGerenciar
-              ? "Nenhum contrato ativo. Inclua ou renove após cadastrar o inquilino."
-              : "Nenhum contrato ativo neste imóvel. Consulte o histórico se houver contratos encerrados."}
-          </p>
-        )}
-      </section>
+      <FormularioCobrancaImovel
+        key={`cobranca-${imovel.id}-${contratoAtivo?.id ?? "sem-contrato"}-${imovel.updatedAt ?? ""}`}
+        imovel={imovel}
+        contratoAtivo={contratoAtivo}
+        inquilino={inquilino}
+        listaInquilinos={listaInquilinos}
+        podeGerenciar={podeGerenciar}
+        onHistoricoContratos={() => {
+          setErro(null);
+          setPainel({ tipo: "historico-contratos" });
+        }}
+      />
 
       <Dialog open={painel !== null} onOpenChange={(aberto) => { if (!aberto) fechar(); }}>
         {painel?.tipo === "inquilino-criar" || painel?.tipo === "inquilino-editar" ? (
@@ -592,13 +332,13 @@ export function CadastroImovel({
                 </Campo>
                 {painel.tipo === "inquilino-criar" ? (
                   <Campo rotulo="CPF ou CNPJ" htmlFor="documento">
-                    <Input 
-                      id="documento" 
-                      name="documento" 
-                      required 
+                    <Input
+                      id="documento"
+                      name="documento"
+                      required
                       value={documentoMascarado}
                       onChange={(e) => setDocumentoMascarado(mascaraCpfCnpj(e.target.value))}
-                      className="h-10 rounded-[4px]" 
+                      className="h-10 rounded-[4px]"
                     />
                   </Campo>
                 ) : (
@@ -608,12 +348,12 @@ export function CadastroImovel({
                   <Input id="emailInq" name="email" type="email" defaultValue={inquilino?.email ?? ""} className="h-10 rounded-[4px]" />
                 </Campo>
                 <Campo rotulo="Telefone" htmlFor="telefoneInq">
-                  <Input 
-                    id="telefoneInq" 
-                    name="telefone" 
+                  <Input
+                    id="telefoneInq"
+                    name="telefone"
                     value={telefoneMascarado}
                     onChange={(e) => setTelefoneMascarado(mascaraTelefone(e.target.value))}
-                    className="h-10 rounded-[4px]" 
+                    className="h-10 rounded-[4px]"
                   />
                 </Campo>
                 <Campo rotulo="Inscrição municipal" htmlFor="inscricaoMunicipal">
@@ -658,151 +398,6 @@ export function CadastroImovel({
               </Button>
               <Button type="button" disabled={pending} className="h-9 rounded-[4px] bg-[#E74C3C] px-4 text-white hover:bg-[#C0392B]" onClick={() => void onRemoverInquilino()}>
                 Remover
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        ) : null}
-
-        {painel?.tipo === "contrato-criar" || painel?.tipo === "contrato-renovar" || painel?.tipo === "contrato-editar" ? (
-          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-            <form
-              className="m-[10px] flex flex-col"
-              onSubmit={(ev: FormEvent<HTMLFormElement>) => {
-                ev.preventDefault();
-                const form = new FormData(ev.currentTarget);
-                if (painel.tipo === "contrato-editar") void onEditarContrato(form);
-                else void onSalvarContrato(form, painel.tipo === "contrato-renovar");
-              }}
-            >
-              <DialogHeader className="border-0 p-0 pr-10">
-                <DialogTitle>
-                  {painel.tipo === "contrato-editar" ? "Editar contrato" : painel.tipo === "contrato-renovar" ? "Renovar contrato" : "Incluir contrato"}
-                </DialogTitle>
-                <DialogDescription>
-                  {painel.tipo === "contrato-renovar"
-                    ? "O contrato atual será encerrado e um novo será cadastrado."
-                    : "Um imóvel admite apenas um contrato ativo."}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-2 sm:grid-cols-2">
-                {painel.tipo !== "contrato-editar" ? (
-                  <>
-                    <Campo rotulo="Inquilino" htmlFor="inquilinoId" classe="sm:col-span-2">
-                      <select id="inquilinoId" name="inquilinoId" required defaultValue={inquilino?.id ?? listaInquilinos[0]?.id} className={selectClass}>
-                        {listaInquilinos.map((i) => (
-                          <option key={i.id} value={i.id}>
-                            {i.nome}
-                          </option>
-                        ))}
-                      </select>
-                    </Campo>
-                    <Campo rotulo="Número do contrato" htmlFor="numeroContrato" classe="sm:col-span-2">
-                      <Input id="numeroContrato" name="numeroContrato" required className="h-10 rounded-[4px]" />
-                    </Campo>
-                    <Campo rotulo="Início" htmlFor="dataInicio">
-                      <Input id="dataInicio" name="dataInicio" type="date" required className="h-10 rounded-[4px]" />
-                    </Campo>
-                  </>
-                ) : null}
-                <Campo rotulo="Fim previsto" htmlFor="dataFimPrevista">
-                  <Input id="dataFimPrevista" name="dataFimPrevista" type="date" defaultValue={isoDate(contratoAtivo?.dataFimPrevista)} className="h-10 rounded-[4px]" />
-                </Campo>
-                <Campo rotulo="Dia de vencimento" htmlFor="diaVencimento">
-                  <Input id="diaVencimento" name="diaVencimento" type="number" min={1} max={31} required defaultValue={contratoAtivo?.diaVencimento ?? 10} className="h-10 rounded-[4px]" />
-                </Campo>
-                <Campo rotulo="Valor do aluguel" htmlFor="valorAluguel">
-                  <Input
-                    id="valorAluguel"
-                    name="valorAluguel"
-                    inputMode="numeric"
-                    required
-                    value={valorAluguelMascarado}
-                    onChange={(e) => {
-                      setErro(null);
-                      setValorAluguelMascarado(mascaraMoeda(e.target.value));
-                    }}
-                    placeholder="R$ 0,00"
-                    className="h-10 rounded-[4px]"
-                  />
-                </Campo>
-                <Campo rotulo="Juros atraso (%)" htmlFor="jurosAtrasoPct">
-                  <Input
-                    id="jurosAtrasoPct"
-                    name="jurosAtrasoPct"
-                    inputMode="decimal"
-                    value={jurosMascarado}
-                    onChange={(e) => {
-                      setErro(null);
-                      setJurosMascarado(mascaraPercentual(e.target.value));
-                    }}
-                    placeholder="Ex.: 2,00"
-                    className="h-10 rounded-[4px]"
-                  />
-                </Campo>
-                <Campo rotulo="Multa atraso (%)" htmlFor="multaAtrasoPct">
-                  <Input
-                    id="multaAtrasoPct"
-                    name="multaAtrasoPct"
-                    inputMode="decimal"
-                    value={multaMascarada}
-                    onChange={(e) => {
-                      setErro(null);
-                      setMultaMascarada(mascaraPercentual(e.target.value));
-                    }}
-                    placeholder="Ex.: 10,00"
-                    className="h-10 rounded-[4px]"
-                  />
-                </Campo>
-                <Campo rotulo="Anexo do contrato (PDF)" htmlFor="anexoContrato" classe="sm:col-span-2">
-                  <Input
-                    id="anexoContrato"
-                    name="anexoContrato"
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    onChange={(e) => {
-                      setErro(null);
-                      const arquivo = e.target.files?.[0] ?? null;
-                      setAnexoArquivo(arquivo);
-                    }}
-                    className="h-10 rounded-[4px] pt-1.5 file:mr-3 file:rounded-[4px] file:border-0 file:bg-[#DB6838]/10 file:px-2 file:py-1 file:text-sm file:font-medium file:text-[#DB6838]"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {anexoArquivo
-                      ? `Selecionado: ${anexoArquivo.name}`
-                      : contratoAtivo?.anexoPath && painel.tipo === "contrato-editar"
-                        ? `Atual: ${nomeArquivoAnexo(contratoAtivo.anexoPath)}. Escolha outro PDF para substituir.`
-                        : "Opcional. PDF até 10 MB."}
-                  </p>
-                </Campo>
-              </div>
-              <AlertaErro mensagem={erro} classe="mx-0" />
-              <DialogFooter className="border-0 p-0">
-                <Button type="button" variant="secondary" className="h-9 rounded-[4px] bg-[#95A5A6] text-white hover:bg-[#7F8C8D]" onClick={fechar}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={pending} className="h-9 rounded-[4px] px-4">
-                  Salvar
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        ) : null}
-
-        {painel?.tipo === "contrato-encerrar" ? (
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle className="pl-4">Encerrar contrato</DialogTitle>
-              <DialogDescription className="pl-4">
-                {contratoAtivo?.numeroContrato} deixa de vigorar e o imóvel pode receber um novo contrato.
-              </DialogDescription>
-            </DialogHeader>
-            <AlertaErro mensagem={erro} />
-            <DialogFooter>
-              <Button type="button" variant="secondary" className="h-9 rounded-[4px] bg-[#95A5A6] text-white hover:bg-[#7F8C8D]" onClick={fechar}>
-                Cancelar
-              </Button>
-              <Button type="button" disabled={pending} className="h-9 rounded-[4px] px-4" onClick={() => void onEncerrarContrato()}>
-                Encerrar
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -1110,11 +705,6 @@ export function CadastroImovel({
 function rotuloTipo(tipo: string): string {
   if (tipo === "Galpao") return "Galpão";
   return tipo;
-}
-
-function isoDate(valor: string | null | undefined): string {
-  if (!valor) return "";
-  return valor.slice(0, 10);
 }
 
 function nomeArquivoAnexo(path: string): string {

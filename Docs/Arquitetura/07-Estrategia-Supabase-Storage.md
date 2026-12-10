@@ -13,7 +13,7 @@ Armazenamento de arquivos fiscais (XML/PDF de NFS-e, RPS) e **certificados digit
 
 ## 2. Buckets (§16)
 
-Os cinco buckets são exatamente os definidos na especificação. Todos **privados**.
+Todos os buckets são **privados**.
 
 | Bucket | Conteúdo | Retenção |
 |---|---|---|
@@ -23,6 +23,7 @@ Os cinco buckets são exatamente os definidos na especificação. Todos **privad
 | `nfse-pdf` | PDF (DANFSe) das NFS-e | Legal |
 | `reports` | Relatórios/exportações geradas (XLSX/CSV/PDF) | Temporária |
 | `boletos` | PDF de boletos gerados (código atual) | Enquanto cobrança existir |
+| `recibos` | Recibo em PDF gerado ao registrar o pagamento | Enquanto pagamento existir |
 
 > Em produção a API usa `Storage:Provider=Supabase` + `Storage:SupabaseUrl` + `Storage:SupabaseServiceRoleKey` (`SupabaseFileStorage`). Em Development permanece `Local` (`./storage`).
 
@@ -154,7 +155,7 @@ SUPABASE_STORAGE_ACCESS_KEY=***
 SUPABASE_STORAGE_SECRET_KEY=***
 ```
 
-Buckets a criar no painel (todos **Private**): `contracts`, `certificates`, `nfse-xml`, `nfse-pdf`, `boletos`, `reports`.
+Buckets a criar no painel (todos **Private**): `contracts`, `certificates`, `nfse-xml`, `nfse-pdf`, `boletos`, `recibos`, `reports`. O registro do pagamento grava o PDF do recibo em `recibos`, mesmo quando a cobrança não emitiu NFS-e.
 
 Segredos ficam em variáveis de ambiente / *secret manager*, nunca no repositório.
 

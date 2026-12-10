@@ -28,11 +28,11 @@ export function FiltrosCobranca({
         <Input
           id="competencia"
           name="competencia"
-          placeholder="MM/AAAA"
+          placeholder="MM/AAAA ou Sww/AAAA"
           defaultValue={competencia ?? ""}
           className="h-10 rounded-[4px]"
-          pattern="(0[1-9]|1[0-2])\/\d{4}"
-          title="Use o formato MM/AAAA"
+          pattern="(0[1-9]|1[0-2]|S(0[1-9]|[1-4]\d|5[0-3]))\/\d{4}"
+          title="Use MM/AAAA para mês ou Sww/AAAA para semana ISO"
         />
       </div>
       <div className="flex flex-col gap-1.5">

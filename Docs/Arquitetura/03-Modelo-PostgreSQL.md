@@ -7,7 +7,7 @@ Banco **PostgreSQL** (Supabase). Multi-tenant: **banco único, schema `app`, col
 | Item | Padrão |
 |---|---|
 | PK | `uuid` default `gen_random_uuid()` |
-| Datas | `timestamptz` (UTC); competência em `char(7)` = `MM/AAAA` |
+| Datas | `timestamptz` (UTC); competência da cobrança em `varchar(8)` = `MM/AAAA` ou `Sww/AAAA` (semana ISO) |
 | Dinheiro | `numeric(14,2)`; percentuais `numeric(6,3)` |
 | Textos | `text`; e-mails `citext` |
 | Soft delete | `deleted_at`/`Status=Inativo` (dados nunca excluídos no cancelamento) |
@@ -259,11 +259,18 @@ CREATE TABLE app.contrato (
     status varchar(12) NOT NULL DEFAULT 'Ativo' CHECK (status IN ('Ativo','Encerrado','Cancelado')),
     data_inicio date NOT NULL,
     data_fim_prevista date NULL,
-    dia_vencimento int NOT NULL CHECK (dia_vencimento BETWEEN 1 AND 31),
+    dia_vencimento int NOT NULL CHECK (dia_vencimento BETWEEN 1 AND 31), -- usado só no mensal
     valor_aluguel numeric(14,2) NOT NULL,
     juros_atraso_pct numeric(6,3) NULL,   -- % ao mês
     multa_atraso_pct numeric(6,3) NULL,   -- %
     anexo_path text NULL,                  -- bucket 'contracts'
+    periodicidade_cobranca varchar(12) NOT NULL DEFAULT 'Mensal'
+        CHECK (periodicidade_cobranca IN ('Mensal','Semanal')),
+    tipo_semana_cobranca varchar(20) NULL  -- SemanaUtil | SemanaCompleta (só semanal)
+        CHECK (tipo_semana_cobranca IS NULL OR tipo_semana_cobranca IN ('SemanaUtil','SemanaCompleta')),
+    cobranca_automatica boolean NOT NULL DEFAULT false,
+    taxa_administrativa numeric(14,2) NULL,
+    emite_nfse boolean NOT NULL DEFAULT true,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -284,7 +291,7 @@ CREATE TABLE app.nota_fiscal_servico (
     imovel_id uuid NOT NULL REFERENCES app.imovel(id),
     contrato_id uuid NULL REFERENCES app.contrato(id),
     inquilino_id uuid NULL REFERENCES app.inquilino(id),
-    competencia char(7) NOT NULL,                    -- 'MM/AAAA'
+    competencia varchar(8) NOT NULL,                 -- 'MM/AAAA' ou 'Sww/AAAA'
     numero bigint NULL,
     serie varchar(5) NULL,
     chave_acesso varchar(50) NULL,
@@ -317,8 +324,8 @@ CREATE TABLE app.documento_fiscal (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL REFERENCES app.tenant(id),
     nfse_id uuid NOT NULL REFERENCES app.nota_fiscal_servico(id),
-    tipo varchar(20) NOT NULL CHECK (tipo IN ('XML','PDF','XMLCancelamento')),
-    storage_path text NOT NULL,          -- buckets nfse-xml / nfse-pdf
+    tipo varchar(20) NOT NULL CHECK (tipo IN ('XML','PDF','XMLCancelamento','ReciboPagamento')),
+    storage_path text NOT NULL,          -- buckets nfse-xml / nfse-pdf / recibos
     content_hash varchar(64) NULL,
     tamanho_bytes bigint NULL,
     created_at timestamptz NOT NULL DEFAULT now()
@@ -337,7 +344,7 @@ CREATE TABLE app.pagamento (
     imovel_id uuid NOT NULL REFERENCES app.imovel(id),
     contrato_id uuid NULL REFERENCES app.contrato(id),
     nfse_id uuid NULL REFERENCES app.nota_fiscal_servico(id),
-    competencia char(7) NOT NULL,
+    competencia varchar(8) NOT NULL,
     valor_pago numeric(14,2) NOT NULL,
     data_pagamento date NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
