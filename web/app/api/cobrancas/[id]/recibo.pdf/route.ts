@@ -1,6 +1,6 @@
-import { proxyToApi } from "@/lib/api/proxy";
+import { proxyArquivoApi } from "@/lib/api/proxy-arquivo";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return proxyToApi(`/api/cobrancas/${id}/recibo.pdf`);
+  return proxyArquivoApi(`/api/cobrancas/${id}/recibo.pdf`);
 }
