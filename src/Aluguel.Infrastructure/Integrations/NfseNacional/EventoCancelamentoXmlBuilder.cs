@@ -12,10 +12,10 @@ internal static class EventoCancelamentoXmlBuilder
     /// <summary>Id = PRE + chave(50) + tpEvento(101) + nPedRegEvento(001).</summary>
     public static string MontarIdPedido(string chaveAcesso, int numeroPedido = 1)
     {
-        var chave = SomenteDigitos(chaveAcesso);
+        var chave = NfseDanfseXmlParser.NormalizarChave(chaveAcesso);
         if (chave.Length != 50)
             throw new InvalidOperationException(
-                $"Chave de acesso da NFS-e deve ter 50 dígitos (recebido: {chave.Length}).");
+                $"Chave de acesso da NFS-e deve ter 50 posições (recebido: {chave.Length}).");
         if (numeroPedido is < 1 or > 999)
             throw new ArgumentOutOfRangeException(nameof(numeroPedido));
 
@@ -31,7 +31,7 @@ internal static class EventoCancelamentoXmlBuilder
         ArgumentNullException.ThrowIfNull(pedido);
         ArgumentNullException.ThrowIfNull(options);
 
-        var chave = SomenteDigitos(pedido.ChaveAcesso);
+        var chave = NfseDanfseXmlParser.NormalizarChave(pedido.ChaveAcesso);
         idPedReg = MontarIdPedido(chave);
         var docAutor = SomenteDigitos(pedido.DocumentoAutor);
         var motivo = SanitizarMotivo(pedido.Motivo);
@@ -50,7 +50,7 @@ internal static class EventoCancelamentoXmlBuilder
             .ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
 
         var root = new XElement(Ns + "pedRegEvento",
-            new XAttribute("versao", "1.00"),
+            new XAttribute("versao", "1.02"),
             new XElement(Ns + "infPedReg",
                 new XAttribute("Id", idPedReg),
                 new XElement(Ns + "tpAmb", options.TipoAmbiente.ToString(CultureInfo.InvariantCulture)),

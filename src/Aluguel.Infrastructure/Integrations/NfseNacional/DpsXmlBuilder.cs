@@ -4,10 +4,11 @@ using System.Xml;
 using System.Xml.Linq;
 using Aluguel.Application.Abstractions;
 using Aluguel.Domain.Cobrancas;
+using Aluguel.Domain.Fiscal;
 
 namespace Aluguel.Infrastructure.Integrations.NfseNacional;
 
-/// <summary>Monta o XML da DPS (layout v1.01) antes da assinatura XMLDSig.</summary>
+/// <summary>Monta o XML da DPS (layout v1.02, Anexo I de 10/12/2026) antes da assinatura XMLDSig.</summary>
 public static class DpsXmlBuilder
 {
     public static readonly XNamespace Ns = "http://www.sped.fazenda.gov.br/nfse";
@@ -140,7 +141,7 @@ public static class DpsXmlBuilder
 
         var dps = new XElement(Ns + "DPS",
             new XAttribute("xmlns", Ns.NamespaceName),
-            new XAttribute("versao", "1.01"),
+            new XAttribute("versao", "1.02"),
             infDps);
 
         var doc = new XDocument(new XDeclaration("1.0", "UTF-8", null), dps);
@@ -239,6 +240,10 @@ public static class DpsXmlBuilder
         var cInd = SomenteDigitos(prestador.CodigoIndicadorOperacao)
                    ?? options.CodigoIndicadorOperacaoIbsCbs;
         cInd = string.IsNullOrWhiteSpace(cInd) ? null : Digitos(cInd, 6, 6);
+        // Anexo VIII v1.02: 99.03.01/02/03 usam cIndOp 020101. Cadastros antigos ainda guardam 020201.
+        if (cTribNacOperacaoImobiliaria(pedido.Prestador.CodigoServico, options)
+            && (cInd is null || cInd == NfseCodigosPadrao.CodigoIndicadorOperacaoLegadoLocacao))
+            cInd = NfseCodigosPadrao.CodigoIndicadorOperacao;
 
         // E0959: CST = 3 primeiros dígitos de cClassTrib (ex.: 200027 → 200).
         var cst = cClass.Length >= 3 ? cClass[..3] : Digitos(options.CstIbsCbs, 3, 3);
@@ -247,6 +252,8 @@ public static class DpsXmlBuilder
             new XElement(Ns + "cClassTrib", cClass));
 
         var ibs = new XElement(Ns + "IBSCBS");
+        // NT 009 §2.5: indFinal indica uso ou consumo pessoal. Locação residencial para PF é consumo pessoal.
+        ibs.Add(new XElement(Ns + "indFinal", pedido.Tomador.PessoaJuridica ? "0" : "1"));
         if (!string.IsNullOrWhiteSpace(cInd))
             ibs.Add(new XElement(Ns + "cIndOp", cInd));
 
@@ -264,7 +271,7 @@ public static class DpsXmlBuilder
         var pCop = imovel.PercentualCopropriedade.ToString("F2", CultureInfo.InvariantCulture);
         var vTot = valorOperacao.ToString("F2", CultureInfo.InvariantCulture);
 
-        // XSD prod. restrita NT 009 (release 1): após cMun só gLocacao/gUnidImob — inscImobFisc não entra no schema.
+        // XSD 1.02 (Anexo I 10/12/2026): gUnidImob aceita inscImobFisc e, na ausência de CIB, o endereço.
         var grupo = new XElement(Ns + "imovel",
             new XElement(Ns + "cMun", cMun),
             new XElement(Ns + "gLocacao",
@@ -275,8 +282,12 @@ public static class DpsXmlBuilder
         var lgr = imovel.Logradouro?.Trim();
         var nro = string.IsNullOrWhiteSpace(imovel.Numero) ? "S/N" : imovel.Numero.Trim();
         var bai = imovel.Bairro?.Trim();
+        var insc = imovel.InscricaoImobiliaria?.Trim();
         if (!string.IsNullOrEmpty(cep) && !string.IsNullOrWhiteSpace(lgr) && !string.IsNullOrWhiteSpace(bai))
         {
+            var unid = new XElement(Ns + "gUnidImob");
+            if (!string.IsNullOrWhiteSpace(insc))
+                unid.Add(new XElement(Ns + "inscImobFisc", Truncar(insc, 30)));
             var end = new XElement(Ns + "end",
                 new XElement(Ns + "CEP", Digitos(cep, 8, 8)),
                 new XElement(Ns + "xLgr", Truncar(lgr, 255)),
@@ -284,9 +295,45 @@ public static class DpsXmlBuilder
             if (!string.IsNullOrWhiteSpace(imovel.Complemento))
                 end.Add(new XElement(Ns + "xCpl", Truncar(imovel.Complemento.Trim(), 156)));
             end.Add(new XElement(Ns + "xBairro", Truncar(bai, 60)));
-            grupo.Add(new XElement(Ns + "gUnidImob", end));
+            unid.Add(end);
+            foreach (var ajuste in MontarAjustesBase(imovel))
+                unid.Add(ajuste);
+            grupo.Add(unid);
         }
 
+        return grupo;
+    }
+
+    private static bool cTribNacOperacaoImobiliaria(string? codigoServico, NfseOptions options)
+    {
+        var (nac, _) = ResolverCodigosServico(codigoServico, options);
+        return nac.StartsWith("9903", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// gAjusteBCLocImoveis: até 10 parcelas fora da base do IBS/CBS.
+    /// 01 IPTU, 03 condomínio, 04 redutor social (só NBS residencial), 99 demais parcelas.
+    /// </summary>
+    private static IEnumerable<XElement> MontarAjustesBase(NfseDadosImovel imovel)
+    {
+        var nbs = SomenteDigitos(imovel.CodigoNbs);
+        if (imovel.ValorIptu > 0)
+            yield return Ajuste("01", imovel.ValorIptu);
+        if (imovel.ValorCondominio > 0)
+            yield return Ajuste("03", imovel.ValorCondominio);
+        if (imovel.ValorRedutorSocial > 0 && nbs == NfseCodigosPadrao.CodigoNbsResidencial)
+            yield return Ajuste("04", imovel.ValorRedutorSocial);
+        if (imovel.ValorOutrasParcelas > 0)
+            yield return Ajuste("99", imovel.ValorOutrasParcelas, "Taxa administrativa inclusa na cobranca");
+    }
+
+    private static XElement Ajuste(string tipo, decimal valor, string? descricao = null)
+    {
+        var grupo = new XElement(Ns + "gAjusteBCLocImoveis",
+            new XElement(Ns + "tpAjusteBCLocImoveis", tipo));
+        if (!string.IsNullOrWhiteSpace(descricao))
+            grupo.Add(new XElement(Ns + "xTpAjusteBCLocImoveis", Truncar(descricao, 150)));
+        grupo.Add(new XElement(Ns + "vAjusteBCLocImoveis", valor.ToString("F2", CultureInfo.InvariantCulture)));
         return grupo;
     }
 

@@ -8,7 +8,8 @@ using QuestPDF.Infrastructure;
 namespace Aluguel.Infrastructure.Integrations.NfseNacional;
 
 /// <summary>
-/// Gera o DANFSe (PDF) a partir do XML autorizado da NFS-e, conforme NT 008/2026 v1.02.
+/// Gera o DANFSe (PDF) a partir do XML autorizado da NFS-e, conforme NT 008/2026 v1.03.
+/// Locação e demais fatos sem ISSQN usam o DANFSe Especial v1.0.
 /// A API ADN de DANFSe foi desativada em 03/08/2026 — a renderização é local e usa
 /// exclusivamente tags presentes no XML (item 2.1 da NT).
 /// </summary>
@@ -44,12 +45,20 @@ public sealed class NfseDanfsePdfGenerator : INfsePdfGenerator
                     root.Spacing(3);
                     root.Item().Element(e => Cabecalho(e, m));
                     root.Item().Element(e => BlocoIdentificacao(e, m));
-                    root.Item().Element(e => BlocoParte(e, "PRESTADOR / FORNECEDOR", m.Prestador, incluirRegime: true));
+                    root.Item().Element(e => BlocoParte(
+                        e,
+                        m.DanfseEspecial ? "FORNECEDOR" : "PRESTADOR / FORNECEDOR",
+                        m.Prestador,
+                        incluirRegime: true,
+                        exibirIm: !m.DanfseEspecial));
                     root.Item().Element(e => BlocoTomador(e, m));
-                    root.Item().Element(e => BlocoDestinatario(e));
+                    root.Item().Element(e => BlocoDestinatario(e, m.DanfseEspecial));
                     root.Item().Element(e => BlocoIntermediario(e));
                     root.Item().Element(e => BlocoServico(e, m));
-                    root.Item().Element(e => BlocoIssqn(e, m));
+                    if (m.DanfseEspecial)
+                        root.Item().Element(e => BlocoImovel(e, m));
+                    else
+                        root.Item().Element(e => BlocoIssqn(e, m));
                     root.Item().Element(e => BlocoIbsCbs(e, m));
                     root.Item().Element(e => BlocoTotais(e, m));
                     root.Item().Element(e => BlocoComplementares(e, m));
@@ -72,7 +81,8 @@ public sealed class NfseDanfsePdfGenerator : INfsePdfGenerator
 
             row.RelativeItem().AlignMiddle().AlignCenter().Column(c =>
             {
-                c.Item().AlignCenter().Text("DANFSe v2.0").Bold().FontSize(9).FontFamily(Fonts.Arial);
+                c.Item().AlignCenter().Text(m.DanfseEspecial ? "DANFSe Especial v1.0" : "DANFSe v2.1")
+                    .Bold().FontSize(9).FontFamily(Fonts.Arial);
                 c.Item().AlignCenter().Text("Documento Auxiliar da NFS-e").Bold().FontSize(9).FontFamily(Fonts.Arial);
                 if (m.Homologacao)
                 {
@@ -83,7 +93,10 @@ public sealed class NfseDanfsePdfGenerator : INfsePdfGenerator
 
             row.ConstantItem(130).Column(c =>
             {
-                c.Item().AlignRight().Text($"Município: {m.LocalEmissao}").FontSize(8);
+                if (m.DanfseEspecial)
+                    c.Item().AlignRight().Text("Operação Não Sujeita ao ISSQN").FontSize(8);
+                else
+                    c.Item().AlignRight().Text($"Município: {m.LocalEmissao}").FontSize(8);
                 c.Item().AlignRight().Text(m.AmbienteGerador).FontSize(6);
                 c.Item().AlignRight().Text(m.TipoAmbiente).FontSize(6);
             });
@@ -134,7 +147,7 @@ public sealed class NfseDanfsePdfGenerator : INfsePdfGenerator
         });
     }
 
-    private static void BlocoParte(IContainer container, string titulo, ParteDanfse p, bool incluirRegime)
+    private static void BlocoParte(IContainer container, string titulo, ParteDanfse p, bool incluirRegime, bool exibirIm = true)
     {
         container.Border(0.5f).BorderColor(Colors.Black).Column(col =>
         {
@@ -144,7 +157,8 @@ public sealed class NfseDanfsePdfGenerator : INfsePdfGenerator
                 c.Item().Row(r =>
                 {
                     r.RelativeItem().Element(e => CampoBox(e, "CNPJ / CPF / NIF", p.Documento));
-                    r.RelativeItem().Element(e => CampoBox(e, "Inscrição Municipal", string.IsNullOrWhiteSpace(p.InscricaoMunicipal) ? "—" : p.InscricaoMunicipal));
+                    if (exibirIm)
+                        r.RelativeItem().Element(e => CampoBox(e, "Inscrição Municipal", string.IsNullOrWhiteSpace(p.InscricaoMunicipal) ? "—" : p.InscricaoMunicipal));
                     r.RelativeItem().Element(e => CampoBox(e, "Telefone", string.IsNullOrWhiteSpace(p.Telefone) ? "—" : p.Telefone));
                 });
                 Campo(c, "Nome / Nome Empresarial", p.Nome);
@@ -181,18 +195,26 @@ public sealed class NfseDanfsePdfGenerator : INfsePdfGenerator
             return;
         }
 
-        BlocoParte(container, "TOMADOR / ADQUIRENTE DA OPERAÇÃO", m.Tomador, incluirRegime: false);
+        BlocoParte(
+            container,
+            m.DanfseEspecial ? "ADQUIRENTE DA OPERAÇÃO" : "TOMADOR / ADQUIRENTE DA OPERAÇÃO",
+            m.Tomador,
+            incluirRegime: false,
+            exibirIm: !m.DanfseEspecial);
     }
 
-    private static void BlocoDestinatario(IContainer container)
+    private static void BlocoDestinatario(IContainer container, bool especial)
     {
-        // NT 008 §2.3.2 — destinatário = tomador na locação típica.
+        // NT 008 §2.3.2 — destinatário = tomador/adquirente na locação típica.
         container.Border(0.5f).BorderColor(Colors.Black).Column(col =>
         {
             col.Item().Background(Colors.Grey.Lighten3).Padding(2)
                 .Text("DESTINATÁRIO DA OPERAÇÃO").Bold().FontSize(7);
             col.Item().Padding(6)
-                .Text("O DESTINATÁRIO É O PRÓPRIO TOMADOR/ADQUIRENTE DA OPERAÇÃO").FontSize(7);
+                .Text(especial
+                    ? "O DESTINATÁRIO É O PRÓPRIO ADQUIRENTE DA OPERAÇÃO"
+                    : "O DESTINATÁRIO É O PRÓPRIO TOMADOR/ADQUIRENTE DA OPERAÇÃO")
+                .FontSize(7);
         });
     }
 
@@ -227,6 +249,26 @@ public sealed class NfseDanfsePdfGenerator : INfsePdfGenerator
                 });
                 Campo(c, "Local da Prestação", m.LocalPrestacao);
                 Campo(c, "Descrição do Serviço", m.DescricaoServico);
+            });
+        });
+    }
+
+    private static void BlocoImovel(IContainer container, NfseDanfseModelo m)
+    {
+        container.Border(0.5f).BorderColor(Colors.Black).Column(col =>
+        {
+            col.Item().Background(Colors.Grey.Lighten3).Padding(2)
+                .Text("IMÓVEL OBJETO DA OPERAÇÃO").Bold().FontSize(7);
+            col.Item().Padding(3).Column(c =>
+            {
+                Campo(c, "Município IBGE", OuTraco(m.ImovelMunicipio));
+                Campo(c, "Endereço", OuTraco(m.ImovelEndereco));
+                Campo(c, "Inscrição imobiliária", OuTraco(m.ImovelInscricao));
+                c.Item().Row(r =>
+                {
+                    r.RelativeItem().Element(e => CampoBox(e, "Copropriedade", OuTraco(m.ImovelPercentualCopropriedade)));
+                    r.RelativeItem().Element(e => CampoBox(e, "Valor Total da Operação", OuTraco(m.ImovelValorOperacao)));
+                });
             });
         });
     }
@@ -320,7 +362,8 @@ public sealed class NfseDanfsePdfGenerator : INfsePdfGenerator
                 .Text("INFORMAÇÕES COMPLEMENTARES").Bold().FontSize(7);
             col.Item().Padding(3).Column(c =>
             {
-                if (!string.IsNullOrWhiteSpace(m.ImovelMunicipio) || !string.IsNullOrWhiteSpace(m.ImovelEndereco))
+                if (!m.DanfseEspecial
+                    && (!string.IsNullOrWhiteSpace(m.ImovelMunicipio) || !string.IsNullOrWhiteSpace(m.ImovelEndereco)))
                 {
                     Campo(c, "Imóvel — Município IBGE", OuTraco(m.ImovelMunicipio));
                     Campo(c, "Imóvel — Endereço", OuTraco(m.ImovelEndereco));

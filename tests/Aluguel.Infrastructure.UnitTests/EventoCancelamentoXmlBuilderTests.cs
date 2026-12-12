@@ -36,6 +36,29 @@ public class EventoCancelamentoXmlBuilderTests
         xml.Should().Contain($"<chNFSe>{Chave50}</chNFSe>");
         xml.Should().Contain("<CNPJAutor>15809930000168</CNPJAutor>");
         xml.Should().Contain($"Id=\"{id}\"");
+        xml.Should().Contain("versao=\"1.02\"");
+        NfseSchema.Validar(xml, "pedRegEvento_v1.02.xsd").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Montar_preserva_chave_alfanumerica_do_layout_102()
+    {
+        // TSChaveNFSe: município+ambiente+tipo (9) + inscrição (14) + número/ano/série (22) + aleatório (4) + DV (1).
+        const string chave = "355030822158099300001680000000000001261080001AB129";
+        chave.Should().HaveLength(50);
+
+        var opts = new NfseOptions { Ambiente = "ProducaoRestrita", VerAplic = "LucrareAluguel1.0" };
+        var pedido = new NfseCancelamentoPedido(
+            chave, "15809930000168", true,
+            "Remocao de cobranca no Lunno - cancelamento solicitado pelo emitente.",
+            "1", [1], "x");
+
+        var xml = EventoCancelamentoXmlBuilder.Montar(
+            pedido, opts, DateTimeOffset.Parse("2026-12-10T15:00:00-03:00"), out var id);
+
+        id.Should().Be($"PRE{chave}101001");
+        xml.Should().Contain($"<chNFSe>{chave}</chNFSe>");
+        NfseSchema.Validar(xml, "pedRegEvento_v1.02.xsd").Should().BeEmpty();
     }
 
     [Fact]

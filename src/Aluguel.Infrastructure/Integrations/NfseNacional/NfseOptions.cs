@@ -61,7 +61,11 @@ public sealed class NfseOptions
     /// <summary>tpAmb: 1 = produção, 2 = produção restrita (homologação).</summary>
     public int TipoAmbiente => IsProducao ? 1 : 2;
 
+    /// <summary>
+    /// Produção usa o Ambiente 2 (layout 1.02, NT 009). Produção restrita permanece no endpoint
+    /// publicado para homologação; o XSD desse ambiente já exige <c>versao</c> 1.02.
+    /// </summary>
     public string BaseUrl => IsProducao
-        ? "https://sefin.nfse.gov.br/SefinNacional/"
+        ? "https://sefin.nfse.gov.br/v2/"
         : "https://sefin.producaorestrita.nfse.gov.br/SefinNacional/";
 }

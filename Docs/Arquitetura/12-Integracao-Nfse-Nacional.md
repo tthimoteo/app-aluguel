@@ -6,7 +6,7 @@ Rastreabilidade: especificação §11 (faturamento / NFS-e); sprints em `09-Plan
 
 | Papel | Produção restrita (sandbox) | Produção |
 |---|---|---|
-| **SEFIN Nacional** — recepção de DPS e geração síncrona da NFS-e | https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional/docs/index | https://sefin.nfse.gov.br/SefinNacional/docs/index |
+| **SEFIN Nacional** — recepção de DPS e geração síncrona da NFS-e | https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional/docs/index | Ambiente 2 (layout 1.02): https://sefin.nfse.gov.br/v2/docs/index |
 | **ADN Contribuintes** — consulta/distribuição de DF-e e eventos | https://adn.producaorestrita.nfse.gov.br/contribuintes/docs/index.html | https://adn.nfse.gov.br/contribuintes/docs/index.html |
 | Índice geral de APIs | https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/apis-prod-restrita-e-producao | idem |
 
@@ -16,19 +16,20 @@ Rastreabilidade: especificação §11 (faturamento / NFS-e); sprints em `09-Plan
 ## Fluxo de emissão (implementado)
 
 1. Prestador (cliente PJ/PF com plano NFS-e) tem certificado A1, IM, código de serviço e endereço.
-2. Em `GerarCobranca` com `EmitirNfse=true`, o app carrega o PFX (`certificates` + `ISecretProtector`), monta a **DPS** (layout v1.01), assina com XMLDSig (RSA-SHA256), compacta (GZIP) e envia Base64 via `POST /nfse` na SEFIN (`dpsXmlGZipB64`).
+2. Em `GerarCobranca` com `EmitirNfse=true`, o app carrega o PFX (`certificates` + `ISecretProtector`), monta a **DPS** (layout v1.02, Anexo I de 10/12/2026), assina com XMLDSig (RSA-SHA256), compacta (GZIP) e envia Base64 via `POST /nfse` na SEFIN (`dpsXmlGZipB64`).
 3. SEFIN valida e devolve `chaveAcesso` + `nfseXmlGZipB64` (ou lista `erros`).
 4. App persiste `NotaFiscalServico` (Emitida), `DocumentoFiscal` (XML autorizado + **DANFSe PDF** via QuestPDF) e gera boleto.
 
 ### DANFSe (PDF) — NT 008/2026
 
-A API ADN de geração de DANFSe foi **desativada em 03/08/2026**. O app renderiza o PDF **localmente** a partir do **XML autorizado** da NFS-e (`INfsePdfGenerator` / `NfseDanfsePdfGenerator`), seguindo a **NT 008 v1.02**:
+A API ADN de geração de DANFSe foi **desativada em 03/08/2026**. O app renderiza o PDF **localmente** a partir do **XML autorizado** da NFS-e (`INfsePdfGenerator` / `NfseDanfsePdfGenerator`), seguindo a **NT 008 v1.03** (02/12/2026):
 
 - Somente dados presentes no XML (sem inventar campos)
-- Cabeçalho DANFSe v2.0 + logomarca NFS-e + QR Code da consulta pública
+- Locação e demais fatos sem ISSQN (`cTribNac` `99.xx.xx` ou `tribISSQN=4`): **DANFSe Especial v1.0**, cabeçalho **“Operação Não Sujeita ao ISSQN”**, blocos **FORNECEDOR** e **ADQUIRENTE**, sem inscrição municipal e sem bloco de ISSQN; o imóvel vai em bloco próprio
+- Demais serviços: cabeçalho **DANFSe v2.1** + logomarca NFS-e + QR Code da consulta pública
 - Em produção restrita (`tpAmb=2`): faixa **“NFS-e SEM VALIDADE JURÍDICA”**
-- Blocos: identificação, prestador, tomador, serviço, ISSQN (suprimido quando não incidência), IBS/CBS, totais e informações complementares (imóvel)
-- Supressões permitidas (§2.3): destinatário = tomador; intermediário ausente; ISSQN não incidente
+- A chave de acesso tem 50 posições e pode conter letras (NT 009 §2.17); o parser, o cancelamento e a consulta pública preservam esses caracteres
+- Supressões permitidas: destinatário = tomador/adquirente; intermediário ausente
 
 Adapter: `INfseNacionalProvider` → `SefinNfseNacionalProvider` (ou `MockNfseNacionalProvider` quando `Nfse:Ambiente=Mock`).
 
@@ -51,7 +52,7 @@ Resposta JSON: `{ removida, cancelamentoNfse, mensagem }` onde `cancelamentoNfse
 | `SeriePadrao` | Série da DPS |
 | `CodigoMunicipioIbgePadrao` | IBGE fallback (São Paulo = `3550308`) |
 | `CodigoTributacaoNacionalPadrao` | `cTribNac` Lucrare = **`990301`** |
-| `CodigoIndicadorOperacaoIbsCbs` | `cIndOp` Lucrare = **`020201`** |
+| `CodigoIndicadorOperacaoIbsCbs` | `cIndOp` Lucrare = **`020101`** (operação com bem imóvel; Anexo VII v1.03 e Anexo VIII v1.02). Cadastro antigo com `020201` é emitido como `020101` quando `cTribNac` é `99.03` |
 | `ClassificacaoTributariaIbsCbs` | `cClassTrib` Lucrare = **`200027`** |
 | `CstIbsCbs` | CST IBS/CBS = **`200`** (3 primeiros dígitos de `cClassTrib`) |
 | `PercentualTotTribSn` | `pTotTribSN` para optantes do Simples |
@@ -84,9 +85,17 @@ Na emissão, o prestador PF é identificado por **CPF** e **sem inscrição muni
 
 Em **Development**, o padrão é `ProducaoRestrita`. Em outros ambientes, `Mock` (CI sem mTLS).
 
-### Layout DPS (produção restrita desde 20/10/2026)
+### Layout DPS (Anexo I v1.02 de 10/12/2026)
 
-A SEFIN homologa o leiaute da **NT 009** (release 2 / XSD 24/11/2026): `finNFSe` fica em `infDPS` (antes de `cLocEmi`); `indDest` é obrigatório na raiz de `infDPS` após `toma` e antes de `serv` (0 = destinatário = tomador). CST e `cClassTrib` sobem para `IBSCBS/valores/trib`. Sem `indDest` a SEFIN responde **E1235**.
+A documentação técnica de homologação foi atualizada em **10/12/2026 14h32** (horário de Brasília) e a de produção em **10/12/2026 14h43**. O leiaute vigente é o **Anexo I v1.02** (`anexo_i-sefin_adn-dps_nfse-snnfse_prodrest-v1-02-20261210.xlsx`), com XSD de produção restrita **20261208**. A DPS e o pedido de evento usam o atributo `versao="1.02"`.
+
+- `finNFSe` fica em `infDPS` (antes de `cLocEmi`); `indDest` é obrigatório na raiz de `infDPS` após `toma` e antes de `serv` (0 = destinatário = tomador). Sem `indDest` a SEFIN responde **E1235**.
+- `IBSCBS` inclui `indFinal` (0 = não é uso/consumo pessoal; 1 = uso ou consumo pessoal). Locação para tomador PF envia `1`; tomador PJ envia `0`.
+- `gUnidImob` aceita `inscImobFisc` (IPTU) e exige `cCIB` ou o endereço do imóvel. O complemento entra em `xCpl` quando existe.
+- `gAjusteBCLocImoveis` (até 10 ocorrências) declara as parcelas fora da base: `01` IPTU, `03` condomínio, `04` redutor social (somente NBS `110021000`) e `99` taxa administrativa. `vServ` da locação `99.03` permanece igual a `vTotOper` quando a copropriedade é 100%.
+- `emitRepres`/`indRepres` não entram na DPS. A SEFIN grava esse grupo na NFS-e autorizada somente quando a emissão é feita por representante ou procurador. A emissão deste app usa o certificado A1 do próprio locador (`tpEmit=1`).
+- Em produção, a emissão do layout 1.02 usa `https://sefin.nfse.gov.br/v2/`. O endpoint `SefinNacional` permanece no período de transição só para o layout 1.01. A produção restrita continua em `https://sefin.producaorestrita.nfse.gov.br/SefinNacional/`.
+- Os campos do Simples (`regApIBSCBSSN`, `cAtvSN`, `gTribSN`) constam da NT 009, mas o XSD publicado em 08/12/2026 ainda não os aceita. O emissor não os envia até um schema posterior incluí-los.
 
 ### Homologação — rejeições típicas (pipeline ok)
 

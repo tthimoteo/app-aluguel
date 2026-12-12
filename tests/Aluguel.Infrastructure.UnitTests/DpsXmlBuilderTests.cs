@@ -83,7 +83,11 @@ public class DpsXmlBuilderTests
                 Complemento: null,
                 Bairro: "Vila Santa Clara",
                 InscricaoImobiliaria: "3458756478",
-                CodigoNbs: NfseCodigosPadrao.CodigoNbsResidencial));
+                CodigoNbs: NfseCodigosPadrao.CodigoNbsResidencial,
+                ValorIptu: 115m,
+                ValorCondominio: 400m,
+                ValorOutrasParcelas: 50m,
+                ValorRedutorSocial: 651m));
 
         var xml = DpsXmlBuilder.Montar(pedido, opts, "100000000000001",
             new DateTimeOffset(2026, 10, 24, 15, 0, 0, TimeSpan.FromHours(-3)), out var idDps);
@@ -98,12 +102,26 @@ public class DpsXmlBuilderTests
         xml.Should().Contain($"cIndOp>{NfseCodigosPadrao.CodigoIndicadorOperacao}<");
         xml.Should().Contain($"cClassTrib>{NfseCodigosPadrao.ClassificacaoTributaria}<");
         xml.Should().Contain($"cNBS>{NfseCodigosPadrao.CodigoNbsResidencial}<");
+        xml.Should().Contain("versao=\"1.02\"");
         xml.Should().Contain("IBSCBS");
+        xml.Should().Contain("<indFinal>1</indFinal>");
         xml.Should().Contain("gLocacao");
         xml.Should().Contain("pCopropriedade>100.00<");
         xml.Should().Contain("vTotOper>1500.50<");
         xml.Should().NotContain("<IM>");
-        xml.Should().NotContain("inscImobFisc");
+        xml.Should().Contain("inscImobFisc>3458756478<");
+        xml.Should().Contain("<tpAjusteBCLocImoveis>01</tpAjusteBCLocImoveis>");
+        xml.Should().Contain("<vAjusteBCLocImoveis>115.00</vAjusteBCLocImoveis>");
+        xml.Should().Contain("<tpAjusteBCLocImoveis>03</tpAjusteBCLocImoveis>");
+        xml.Should().Contain("<vAjusteBCLocImoveis>400.00</vAjusteBCLocImoveis>");
+        xml.Should().Contain("<tpAjusteBCLocImoveis>04</tpAjusteBCLocImoveis>");
+        xml.Should().Contain("<vAjusteBCLocImoveis>651.00</vAjusteBCLocImoveis>");
+        xml.Should().Contain("<tpAjusteBCLocImoveis>99</tpAjusteBCLocImoveis>");
+        xml.Should().Contain("<xTpAjusteBCLocImoveis>Taxa administrativa inclusa na cobranca</xTpAjusteBCLocImoveis>");
+        xml.Should().NotContain("emitRepres");
+        xml.Should().NotContain("indRepres");
+        xml.Should().NotContain("regApIBSCBSSN");
+        xml.Should().NotContain("cAtvSN");
         xml.Should().NotContain("<prest><CNPJ>15809930000168</CNPJ><xNome>");
         xml.Should().Contain($"CST>200<");
         xml.Should().Contain("tribISSQN>4<");
@@ -122,6 +140,84 @@ public class DpsXmlBuilderTests
             xml.IndexOf("xDescServ>", StringComparison.Ordinal));
         ibs.IndexOf("<cMun>", StringComparison.Ordinal)
             .Should().BeLessThan(ibs.IndexOf("gLocacao>", StringComparison.Ordinal));
+        ibs.IndexOf("<indFinal>", StringComparison.Ordinal)
+            .Should().BeLessThan(ibs.IndexOf("<cIndOp>", StringComparison.Ordinal));
+        NfseSchema.Validar(xml, "DPS_v1.02.xsd").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Montar_locacao_troca_cIndOp_legado_020201_pelo_020101()
+    {
+        var opts = new NfseOptions { Ambiente = "ProducaoRestrita", IncluirIbsCbs = true };
+        var pedido = new NfseEmissaoPedido(
+            Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
+            "10/2026",
+            1500.50m,
+            "Aluguel competência 10/2026",
+            new NfsePartePrestador(
+                "15809930000168", true, null, "PRESTADOR TESTE",
+                null, null,
+                "990301",
+                "020201",
+                "200027",
+                "SimplesNacional",
+                "3550308", "03159070", "Rua Faria Lobato", "137", null, "Vila Santa Clara"),
+            new NfseParteTomador(
+                "52998224725", false, "Tomador Teste", null,
+                null, null, "3550308",
+                "01310100", "Av Paulista", "1000", null, "Bela Vista"),
+            Array.Empty<byte>(),
+            "senha",
+            new NfseDadosImovel(
+                "3550308", "03159070", "Rua Faria Lobato", "137", "Apto 12", "Vila Santa Clara",
+                "3458756478", NfseCodigosPadrao.CodigoNbsResidencial));
+
+        var xml = DpsXmlBuilder.Montar(pedido, opts, "100000000000001",
+            new DateTimeOffset(2026, 12, 10, 15, 0, 0, TimeSpan.FromHours(-3)), out _);
+
+        xml.Should().Contain("<cTribNac>990301</cTribNac>");
+        xml.Should().Contain("<cIndOp>020101</cIndOp>");
+        xml.Should().NotContain("<cIndOp>020201</cIndOp>");
+        xml.Should().Contain("<xCpl>Apto 12</xCpl>");
+        xml.Should().Contain("<CST>200</CST>");
+        xml.Should().Contain("<cClassTrib>200027</cClassTrib>");
+        xml.Should().Contain("<finNFSe>0</finNFSe>");
+        xml.Should().Contain("<indFinal>1</indFinal>");
+        NfseSchema.Validar(xml, "DPS_v1.02.xsd").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Montar_tomador_pj_marca_indFinal_zero()
+    {
+        var opts = new NfseOptions { Ambiente = "ProducaoRestrita", IncluirIbsCbs = true };
+        var pedido = new NfseEmissaoPedido(
+            Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
+            "10/2026",
+            1500.50m,
+            "Aluguel comercial",
+            new NfsePartePrestador(
+                "15809930000168", true, null, "PRESTADOR TESTE",
+                null, null,
+                NfseCodigosPadrao.CodigoTributacaoNacional,
+                NfseCodigosPadrao.CodigoIndicadorOperacao,
+                NfseCodigosPadrao.ClassificacaoTributaria,
+                "SimplesNacional",
+                "3550308", "03159070", "Rua Faria Lobato", "137", null, "Vila Santa Clara"),
+            new NfseParteTomador(
+                "15809930000168", true, "Tomador PJ", null,
+                null, null, "3550308",
+                "01310100", "Av Paulista", "1000", null, "Bela Vista"),
+            Array.Empty<byte>(),
+            "senha",
+            new NfseDadosImovel(
+                "3550308", "03159070", "Rua Faria Lobato", "137", null, "Vila Santa Clara",
+                "IMOB-01", NfseCodigosPadrao.CodigoNbsResidencial));
+
+        var xml = DpsXmlBuilder.Montar(pedido, opts, "100000000000001",
+            new DateTimeOffset(2026, 10, 24, 15, 0, 0, TimeSpan.FromHours(-3)), out _);
+
+        xml.Should().Contain("<indFinal>0</indFinal>");
+        NfseSchema.Validar(xml, "DPS_v1.02.xsd").Should().BeEmpty();
     }
 
     [Fact]
@@ -204,5 +300,9 @@ public class DpsXmlBuilderTests
         r.Sucesso.Should().BeTrue();
         r.XmlNfse.Should().NotBeNullOrEmpty();
         r.ChaveAcesso.Should().NotBeNullOrWhiteSpace();
+        r.ChaveAcesso.Should().HaveLength(50);
+        var xml = System.Text.Encoding.UTF8.GetString(r.XmlNfse!);
+        xml.Should().Contain("versao=\"1.02\"");
+        xml.Should().Contain("<indFinal>1</indFinal>");
     }
 }

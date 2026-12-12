@@ -22,7 +22,7 @@ public class NfseCodigoFiscalTests
         NfseCodigoFiscal.NormalizarDigitos(NfseCodigosPadrao.CodigoTributacaoNacional, 6)
             .Should().Be("990301");
         NfseCodigoFiscal.NormalizarDigitos(NfseCodigosPadrao.CodigoIndicadorOperacao, 6)
-            .Should().Be("020201");
+            .Should().Be("020101");
         NfseCodigoFiscal.NormalizarDigitos(NfseCodigosPadrao.ClassificacaoTributaria, 6)
             .Should().Be("200027");
     }

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Aluguel.Application.Abstractions;
 using Aluguel.Domain.Cobrancas;
+using Aluguel.Domain.Fiscal;
 
 namespace Aluguel.Infrastructure.Integrations.NfseNacional;
 
@@ -14,9 +15,10 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
         ArgumentNullException.ThrowIfNull(pedido);
 
         var numero = Math.Abs(BitConverter.ToInt64(pedido.NfseId.ToByteArray(), 0) % 900_000) + 100_000;
-        // Chave só dígitos para o DANFSe/consulta pública.
+        // Chave mock de 50 posições, no formato TSChaveNFSe (layout 1.02).
         var chave = $"355030822{numero:D20}{DateTime.UtcNow:yyMMddHHmm}";
         if (chave.Length > 50) chave = chave[..50];
+        if (chave.Length < 50) chave = chave.PadRight(50, '0');
 
         var dCompet = CompetenciaCobranca.Inicio(pedido.Competencia).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -47,14 +49,17 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
         var cClass = new string((pedido.Prestador.ClassificacaoTributaria ?? "200027").Where(char.IsDigit).ToArray());
         if (cClass.Length != 6) cClass = "200027";
         var cst = cClass.Length >= 3 ? cClass[..3] : "200";
-        var cInd = new string((pedido.Prestador.CodigoIndicadorOperacao ?? "020201").Where(char.IsDigit).ToArray());
-        if (cInd.Length != 6) cInd = "020201";
+        var cInd = new string((pedido.Prestador.CodigoIndicadorOperacao ?? NfseCodigosPadrao.CodigoIndicadorOperacao).Where(char.IsDigit).ToArray());
+        if (cInd.Length != 6) cInd = NfseCodigosPadrao.CodigoIndicadorOperacao;
+        if (cInd == NfseCodigosPadrao.CodigoIndicadorOperacaoLegadoLocacao)
+            cInd = NfseCodigosPadrao.CodigoIndicadorOperacao;
+        var imovelXml = MontarImovelMock(pedido);
 
         // XML compatível com NfseDanfseXmlParser: IBSCBS discriminado (vBC, alíquotas, vCBS, vIBS).
         var xml = Encoding.UTF8.GetBytes(
             $"""
             <?xml version="1.0" encoding="utf-8"?>
-            <NFSe versao="1.01" xmlns="http://www.sped.fazenda.gov.br/nfse">
+            <NFSe versao="1.02" xmlns="http://www.sped.fazenda.gov.br/nfse">
               <infNFSe Id="{idInf}">
                 <xLocEmi>São Paulo</xLocEmi>
                 <xLocPrestacao>São Paulo</xLocPrestacao>
@@ -107,7 +112,7 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
                     <gCBS><vCBS>{M(vCbs)}</vCBS></gCBS>
                   </totCIBS>
                 </IBSCBS>
-                <DPS versao="1.01">
+                <DPS versao="1.02">
                   <infDPS Id="{idDps}">
                     <tpAmb>2</tpAmb>
                     <dhEmi>{agora}</dhEmi>
@@ -135,7 +140,9 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
                         <totTrib><pTotTribSN>6.00</pTotTribSN></totTrib></trib>
                     </valores>
                     <IBSCBS>
+                      <indFinal>{(pedido.Tomador.PessoaJuridica ? "0" : "1")}</indFinal>
                       <cIndOp>{cInd}</cIndOp>
+                      {imovelXml}
                       <valores><trib><CST>{cst}</CST><cClassTrib>{cClass}</cClassTrib></trib></valores>
                     </IBSCBS>
                   </infDPS>
@@ -161,10 +168,10 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
         ct.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(pedido);
 
-        var chave = new string((pedido.ChaveAcesso ?? "").Where(char.IsDigit).ToArray());
+        var chave = NormalizarChave(pedido.ChaveAcesso);
         var prot = $"MOCK-CANC-{chave[^Math.Min(8, Math.Max(chave.Length, 1))..]}";
         var xml = Encoding.UTF8.GetBytes(
-            $"""<?xml version="1.0" encoding="UTF-8"?><evento xmlns="http://www.sped.fazenda.gov.br/nfse"><infEvento><chNFSe>{pedido.ChaveAcesso}</chNFSe><nProt>{prot}</nProt><tpEvento>e101101</tpEvento></infEvento></evento>""");
+            $"""<?xml version="1.0" encoding="UTF-8"?><evento xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02"><infEvento><chNFSe>{chave}</chNFSe><nProt>{prot}</nProt><tpEvento>e101101</tpEvento></infEvento></evento>""");
 
         return Task.FromResult(new NfseCancelamentoResultado(
             Sucesso: true,
@@ -173,6 +180,62 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
             MensagemErro: null));
     }
 
+    private static string MontarImovelMock(NfseEmissaoPedido pedido)
+    {
+        var imovel = pedido.Imovel;
+        if (imovel is null)
+            return "";
+
+        var cMun = Escape(imovel.CodigoMunicipioIbge ?? pedido.Prestador.CodigoMunicipioIbge ?? "3550308");
+        var pCop = imovel.PercentualCopropriedade.ToString("F2", CultureInfo.InvariantCulture);
+        var vTot = pedido.ValorServico.ToString("F2", CultureInfo.InvariantCulture);
+        var insc = string.IsNullOrWhiteSpace(imovel.InscricaoImobiliaria)
+            ? ""
+            : $"<inscImobFisc>{Escape(imovel.InscricaoImobiliaria.Trim())}</inscImobFisc>";
+        var cep = new string((imovel.Cep ?? "").Where(char.IsDigit).ToArray());
+        var end = string.IsNullOrWhiteSpace(imovel.Logradouro) || string.IsNullOrWhiteSpace(imovel.Bairro) || cep.Length != 8
+            ? ""
+            : $"<end><CEP>{cep}</CEP><xLgr>{Escape(imovel.Logradouro.Trim())}</xLgr><nro>{Escape(string.IsNullOrWhiteSpace(imovel.Numero) ? "S/N" : imovel.Numero.Trim())}</nro><xBairro>{Escape(imovel.Bairro.Trim())}</xBairro></end>";
+        var ajustes = MontarAjustesMock(imovel);
+        var unid = string.IsNullOrEmpty(insc) && string.IsNullOrEmpty(end)
+            ? ""
+            : $"<gUnidImob>{insc}{end}{ajustes}</gUnidImob>";
+
+        return $"<imovel><cMun>{cMun}</cMun><gLocacao><pCopropriedade>{pCop}</pCopropriedade><vTotOper>{vTot}</vTotOper></gLocacao>{unid}</imovel>";
+    }
+
+    private static string MontarAjustesMock(NfseDadosImovel imovel)
+    {
+        var partes = new List<string>();
+        void Add(string tipo, decimal valor, string? descricao = null)
+        {
+            if (valor <= 0) return;
+            var desc = string.IsNullOrWhiteSpace(descricao) ? "" : $"<xTpAjusteBCLocImoveis>{Escape(descricao)}</xTpAjusteBCLocImoveis>";
+            partes.Add($"<gAjusteBCLocImoveis><tpAjusteBCLocImoveis>{tipo}</tpAjusteBCLocImoveis>{desc}<vAjusteBCLocImoveis>{valor.ToString("F2", CultureInfo.InvariantCulture)}</vAjusteBCLocImoveis></gAjusteBCLocImoveis>");
+        }
+
+        Add("01", imovel.ValorIptu);
+        Add("03", imovel.ValorCondominio);
+        if (SomenteNbs(imovel.CodigoNbs) == NfseCodigosPadrao.CodigoNbsResidencial)
+            Add("04", imovel.ValorRedutorSocial);
+        Add("99", imovel.ValorOutrasParcelas, "Taxa administrativa inclusa na cobranca");
+        return string.Concat(partes);
+    }
+
+    private static string? SomenteNbs(string? valor) =>
+        string.IsNullOrWhiteSpace(valor) ? null : new string(valor.Where(char.IsDigit).ToArray());
+
     private static string Escape(string s) =>
         System.Security.SecurityElement.Escape(s) ?? s;
+
+    /// <summary>Chave de 50 posições; o layout 1.02 admite letras no código aleatório e no CNPJ.</summary>
+    internal static string NormalizarChave(string? chave)
+    {
+        if (string.IsNullOrWhiteSpace(chave))
+            return "";
+        var limpa = new string(chave.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        return limpa.StartsWith("NFS", StringComparison.Ordinal) && limpa.Length == 53
+            ? limpa[3..]
+            : limpa;
+    }
 }
