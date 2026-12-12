@@ -158,10 +158,6 @@ public static class CobrancaEndpoints
             await Baixar(id, TipoDownloadCobranca.NfsePdf, sender, ct))
         .WithName("BaixarNfsePdf");
 
-        grupo.MapGet("/{id:guid}/boleto.pdf", async (Guid id, ISender sender, CancellationToken ct) =>
-            await Baixar(id, TipoDownloadCobranca.BoletoPdf, sender, ct))
-        .WithName("BaixarBoletoPdf");
-
         grupo.MapGet("/{id:guid}/recibo.pdf", async (Guid id, ISender sender, CancellationToken ct) =>
             await Baixar(id, TipoDownloadCobranca.ReciboPdf, sender, ct))
         .WithName("BaixarReciboPdf");

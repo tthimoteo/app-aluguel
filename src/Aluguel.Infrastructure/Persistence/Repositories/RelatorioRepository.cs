@@ -1,5 +1,6 @@
 using Aluguel.Application.Abstractions;
 using Aluguel.Application.Relatorios;
+using Aluguel.Domain.Cobrancas;
 using Aluguel.Domain.Contratos;
 using Aluguel.Domain.Fiscal;
 using Microsoft.EntityFrameworkCore;
@@ -59,6 +60,20 @@ public sealed class RelatorioRepository(AppDbContext db) : IRelatorioRepository
         if (clienteId is { } cid3) contratosQ = contratosQ.Where(c => c.ClienteId == cid3);
         if (imovelId is { } iid3) contratosQ = contratosQ.Where(c => c.ImovelId == iid3);
         var contratos = await contratosQ.ToListAsync(ct);
+        var contratoPorId = contratos.ToDictionary(c => c.Id);
+        var imovelPorId = imoveis.ToDictionary(i => i.Id);
+        DateOnly VencimentoDa(NotaFiscalServico n)
+        {
+            if (boletoPorNfse.TryGetValue(n.Id, out var boletoExistente))
+                return boletoExistente.DataVencimento;
+            var contrato = n.ContratoId is { } contratoId && contratoPorId.TryGetValue(contratoId, out var c)
+                ? c
+                : null;
+            var dia = imovelPorId.GetValueOrDefault(n.ImovelId)?.DiaVencimentoCobranca
+                ?? contrato?.DiaVencimento
+                ?? 10;
+            return CompetenciaCobranca.CalcularVencimento(n.Competencia, dia, contrato?.TipoSemanaCobranca);
+        }
         var ativos = contratos.Where(c => c.Status == StatusContrato.Ativo).ToList();
         var imoveisComContratoAtivo = ativos.Select(c => c.ImovelId).ToHashSet();
 
@@ -96,7 +111,7 @@ public sealed class RelatorioRepository(AppDbContext db) : IRelatorioRepository
         var evolucao = MontarEvolucaoMensal(nfsesPeriodo, inicio, fim);
 
         // Aging
-        var aging = MontarAging(emAbertoNfses, boletoPorNfse, hoje);
+        var aging = MontarAging(emAbertoNfses, VencimentoDa, hoje);
 
         // Concentração top 5 contratos (por valor faturado no período)
         var porContrato = nfsesPeriodo
@@ -149,14 +164,14 @@ public sealed class RelatorioRepository(AppDbContext db) : IRelatorioRepository
         var inadItens = new List<LinhaInadimplenteDto>();
         foreach (var n in emAbertoNfses)
         {
-            if (!boletoPorNfse.TryGetValue(n.Id, out var bol)) continue;
-            var dias = hoje.DayNumber - bol.DataVencimento.DayNumber;
+            var vencimento = VencimentoDa(n);
+            var dias = hoje.DayNumber - vencimento.DayNumber;
             if (dias < minDias) continue;
             var inqNome = n.InquilinoId is { } iidn && inquilinos.TryGetValue(iidn, out var nome)
                 ? nome : "—";
             inadItens.Add(new LinhaInadimplenteDto(
                 n.Id, inqNome, imovelNomes.GetValueOrDefault(n.ImovelId, "—"), n.ImovelId,
-                n.ValorFaturado, dias, n.Competencia, bol.DataVencimento));
+                n.ValorFaturado, dias, n.Competencia, vencimento));
         }
         inadItens = inadItens.OrderByDescending(i => i.DiasAtraso).ToList();
         var totalInad = inadItens.Sum(i => i.Valor);
@@ -170,13 +185,12 @@ public sealed class RelatorioRepository(AppDbContext db) : IRelatorioRepository
         var atrasosPorImovel = new Dictionary<Guid, List<int>>();
         foreach (var n in nfses.Where(x => x.Status != StatusNfse.Cancelada))
         {
-            if (!boletoPorNfse.TryGetValue(n.Id, out var bol)) continue;
             DateOnly dataRef;
             if (pagPorNfse.TryGetValue(n.Id, out var pag))
                 dataRef = pag.DataPagamento;
             else
                 dataRef = hoje;
-            var dias = dataRef.DayNumber - bol.DataVencimento.DayNumber;
+            var dias = dataRef.DayNumber - VencimentoDa(n).DayNumber;
             if (dias <= 0) continue;
             if (!atrasosPorImovel.TryGetValue(n.ImovelId, out var lista))
             {
@@ -287,7 +301,7 @@ public sealed class RelatorioRepository(AppDbContext db) : IRelatorioRepository
             .Select(g => new CompetenciaValorDto(g.Key, RotuloCompetencia(g.Key), g.Sum(x => x.ValorFaturado), g.Count()))
             .ToList();
         var notasSemPagamento = nfsesPeriodo.Count(n => n.Status == StatusNfse.Emitida && !pagPorNfse.ContainsKey(n.Id));
-        // Cobranças (boletos) sem NFS-e emitida: rascunhos / rejeitadas no período
+        // Cobranças sem NFS-e emitida: rascunhos / rejeitadas no período
         var cobSemNota = nfsesPeriodo.Count(n => n.Status is StatusNfse.Rascunho or StatusNfse.Rejeitada);
         var fiscal = new FiscalNfseDto(
             emitidas,
@@ -321,9 +335,8 @@ public sealed class RelatorioRepository(AppDbContext db) : IRelatorioRepository
         var atrasosPorInq = new Dictionary<Guid, List<int>>();
         foreach (var n in nfses.Where(x => x.Status != StatusNfse.Cancelada && x.InquilinoId is not null))
         {
-            if (!boletoPorNfse.TryGetValue(n.Id, out var bol)) continue;
             DateOnly dataRef = pagPorNfse.TryGetValue(n.Id, out var pag) ? pag.DataPagamento : hoje;
-            var dias = dataRef.DayNumber - bol.DataVencimento.DayNumber;
+            var dias = dataRef.DayNumber - VencimentoDa(n).DayNumber;
             if (dias <= 0) continue;
             var inqId = n.InquilinoId!.Value;
             if (!atrasosPorInq.TryGetValue(inqId, out var lista))
@@ -381,6 +394,12 @@ public sealed class RelatorioRepository(AppDbContext db) : IRelatorioRepository
 
     private static bool CompetenciaNoPeriodo(string competencia, DateOnly inicio, DateOnly fim)
     {
+        if (CompetenciaCobranca.EhSemanal(competencia))
+        {
+            var semanaInicio = CompetenciaCobranca.Inicio(competencia);
+            var semanaFim = semanaInicio.AddDays(6);
+            return semanaInicio <= fim && semanaFim >= inicio;
+        }
         if (!TryParseCompetencia(competencia, out var mes, out var ano)) return false;
         var compInicio = new DateOnly(ano, mes, 1);
         var compFim = compInicio.AddMonths(1).AddDays(-1);
@@ -431,7 +450,7 @@ public sealed class RelatorioRepository(AppDbContext db) : IRelatorioRepository
 
     private static List<AgingFaixaDto> MontarAging(
         List<Domain.Fiscal.NotaFiscalServico> emAberto,
-        Dictionary<Guid, Domain.Financeiro.Boleto> boletos,
+        Func<Domain.Fiscal.NotaFiscalServico, DateOnly> vencimentoDa,
         DateOnly hoje)
     {
         var faixas = new (string Nome, int Min, int Max)[]
@@ -444,8 +463,7 @@ public sealed class RelatorioRepository(AppDbContext db) : IRelatorioRepository
         var buckets = faixas.ToDictionary(f => f.Nome, _ => (Qtd: 0, Valor: 0m));
         foreach (var n in emAberto)
         {
-            if (!boletos.TryGetValue(n.Id, out var bol)) continue;
-            var dias = Math.Max(0, hoje.DayNumber - bol.DataVencimento.DayNumber);
+            var dias = Math.Max(0, hoje.DayNumber - vencimentoDa(n).DayNumber);
             var faixa = faixas.First(f => dias >= f.Min && dias <= f.Max).Nome;
             var atual = buckets[faixa];
             buckets[faixa] = (atual.Qtd + 1, atual.Valor + n.ValorFaturado);

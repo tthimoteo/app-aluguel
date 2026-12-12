@@ -1,6 +1,6 @@
 # Arquitetura — APP Aluguel (Lucrare)
 
-Documentação de arquitetura da plataforma **APP Aluguel**, um SaaS **multi-tenant** para gestão de locações, recebimentos, inadimplência e emissão de **NFS-e** (via **API Nacional da NFS-e**), com backend **.NET 9** e frontend **Next.js 15**, sobre **PostgreSQL** + **Supabase Storage**, pagamento de plano via **PIX (Banco Inter)** e boletos por cliente.
+Documentação de arquitetura da plataforma **APP Aluguel**, um SaaS **multi-tenant** para gestão de locações, recebimentos, inadimplência e emissão de **NFS-e** (via **API Nacional da NFS-e**), com backend **.NET 9** e frontend **Next.js 15**, sobre **PostgreSQL** + **Supabase Storage** e pagamento de plano via **PIX (Banco Inter)**.
 
 Base: análise integral de [`../APP-Aluguel-Especificacao.md`](../APP-Aluguel-Especificacao.md).
 
@@ -14,13 +14,13 @@ Base: análise integral de [`../APP-Aluguel-Especificacao.md`](../APP-Aluguel-Es
 | 04 | [ERD](04-ERD.md) | Diagrama entidade-relacionamento e cardinalidades. |
 | 05 | [Entidades do Entity Framework](05-Entidades-EntityFramework.md) | Entidades C#, VOs, enums, `AppUser` (Identity), `DbContext`, interceptors. |
 | 06 | [Estratégia Multi-Tenant](06-Estrategia-Multi-Tenant.md) | Isolamento (coluna + RLS), resolução de tenant, limites de plano. |
-| 07 | [Estratégia Supabase Storage](07-Estrategia-Supabase-Storage.md) | Buckets privados de contratos, certificados, NFS-e, boletos, recibos e relatórios; signed URLs. |
+| 07 | [Estratégia Supabase Storage](07-Estrategia-Supabase-Storage.md) | Buckets privados de contratos, certificados, NFS-e, recibos e relatórios; signed URLs. |
 | 08 | [Estratégia de Autenticação](08-Estrategia-Autenticacao.md) | ASP.NET Identity + JWT, perfis Gestor/Analista/AdminSistema, RBAC + guarda de plano. |
 | 09 | [Plano de Implementação (Sprints)](09-Plano-de-Implementacao-Sprints.md) | Incrementos alinhados ao MVP, UC e BDD; rastreabilidade e riscos. |
 | 10 | [Requisitos Funcionais e Telas](10-Requisitos-Funcionais-e-Telas.md) | Home, emissão, pagamentos, histórico, menu, contabilidade, RNF. |
 | 11 | [Casos de Uso e Critérios de Aceite](11-Casos-de-Uso-e-Criterios-de-Aceite.md) | UC001–UC008 e cenários BDD (CASO 1–8). |
 | 12 | [Integração NFS-e Nacional](12-Integracao-Nfse-Nacional.md) | SEFIN (emissão DPS) vs ADN (consulta); sandbox; Cliente Demo PJ. |
-| 13 | [Integração Boleto Bancário](13-Integracao-Boleto-Bancario.md) | Catálogo expansível de bancos/APIs; cadastro no cliente; GerarCobranca. |
+| 13 | [Boleto bancário](13-Integracao-Boleto-Bancario.md) | Funcionalidade removida; tabelas históricas preservadas. |
 | 14 | [Relatórios — Painel](14-Relatorios-Painel.md) | Dashboard, financeiro, imóveis, contratos e fiscal (UC008). |
 | 15 | [Integração PIX Assinatura (Inter)](15-Integracao-Pix-Assinatura-Inter.md) | Cobrança do plano via PIX Banco Inter (QR dinâmico + webhook). |
 | 16 | [E-mail Microsoft Graph (OAuth2)](16-Email-Microsoft-Graph.md) | Lead de demonstração via Graph `Mail.Send` (sem senha de app SMTP). |
@@ -40,7 +40,7 @@ Base: análise integral de [`../APP-Aluguel-Especificacao.md`](../APP-Aluguel-Es
 - **Multi-tenant compartilhado** (`tenant_id`) com *global query filters* + **RLS** (segregação total, §14).
 - **ASP.NET Core Identity + JWT** (perfis Gestor/Analista/AdminSistema); MFA opcional.
 - **Supabase Storage** privado (5 buckets); senha do certificado A1 cifrada no backend.
-- **PIX Banco Inter** para assinatura (webhook de liquidação ativa o plano); boleto por cliente é integração separada.
+- **PIX Banco Inter** para assinatura (webhook de liquidação ativa o plano).
 - **Worker** para ciclo de vida da assinatura e fila fiscal (emissão/cancelamento).
 - Regras de negócio e **critérios de aceite (CASO 1–8)** rastreados a índices/policies.
 

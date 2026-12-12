@@ -23,22 +23,18 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { IntegracaoBoletoForm } from "@/components/minha-conta/integracao-boleto-form";
 import { bff, BffError, type AtualizacaoClienteInput } from "@/lib/api/browser";
 import type {
   AssinaturaAtual,
   AuthMe,
   CertificadoDigital,
   Cliente,
-  IntegracaoBoletoCliente,
   Plano,
-  ProvedorBoleto,
 } from "@/lib/api/types";
 import { formatarCpfCnpj, formatarData, mascaraTelefone } from "@/lib/format";
 import {
   beneficiosDoPlano,
   ehPlanoPro,
-  EXIBIR_EMISSAO_BOLETO_NOS_PLANOS,
   precoRotulo,
   tipoMudancaPlano,
 } from "@/lib/planos";
@@ -72,8 +68,6 @@ export function FormularioMinhaConta({
   cliente: clienteInicial,
   planos,
   certificado: certificadoInicial,
-  boletoProvedores = [],
-  integracaoBoleto = null,
   assinatura: assinaturaInicial = null,
   variante = "minha-conta",
 }: {
@@ -81,9 +75,6 @@ export function FormularioMinhaConta({
   cliente: Cliente;
   planos: Plano[];
   certificado: CertificadoDigital | null;
-  /** Catálogo expansível de bancos/APIs de boleto (só usado se o plano permite cobrança). */
-  boletoProvedores?: ProvedorBoleto[];
-  integracaoBoleto?: IntegracaoBoletoCliente | null;
   assinatura?: AssinaturaAtual | null;
   /** Admin edita qualquer cliente e aplica plano sem fluxo de pagamento. */
   variante?: "minha-conta" | "admin";
@@ -157,9 +148,6 @@ export function FormularioMinhaConta({
   const mostraNfse = vigentePro
     ? Boolean(cliente.planoPermiteNfse ?? planoVigente?.permiteNfse)
     : Boolean(planoVigente?.permiteNfse);
-  /** Boleto só em Avançado/Pro (`permiteBoleto`); NFS-e pode existir sem boleto. */
-  const mostraBoleto =
-    EXIBIR_EMISSAO_BOLETO_NOS_PLANOS && Boolean(planoVigente?.permiteBoleto);
   const ehPj = cliente.tipoPessoa === "PJ";
 
   async function onSubmit(ev: FormEvent<HTMLFormElement>) {
@@ -626,7 +614,7 @@ export function FormularioMinhaConta({
                         ? `Até ${cliente.planoMaxImoveis ?? "∞"} imóveis · ${(cliente.planoPermiteNfse ?? p.permiteNfse) ? "NFS-e" : "sem NFS-e"}`
                         : ehPlanoPro(p)
                           ? "Limites definidos pelo Administrador"
-                          : `Até ${p.maxImoveis ?? "∞"} imóveis · ${p.maxUsuarios ?? "∞"} usuários${p.permiteNfse ? " · NFS-e" : ""}${EXIBIR_EMISSAO_BOLETO_NOS_PLANOS && p.permiteBoleto ? " · Boleto" : ""}`}
+                          : `Até ${p.maxImoveis ?? "∞"} imóveis · ${p.maxUsuarios ?? "∞"} usuários${p.permiteNfse ? " · NFS-e" : ""}`}
                     </p>
                   </button>
                 </li>
@@ -769,22 +757,6 @@ export function FormularioMinhaConta({
                 </Button>
               </div>
             </div>
-          </section>
-        ) : null}
-
-        {mostraBoleto ? (
-          <section className="rounded-lg bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border">
-            <h3 className="mb-1 text-sm font-semibold">Integração bancária (boletos)</h3>
-            <p className="mb-4 text-xs text-muted-foreground">
-              Credenciais da API do banco para emissão de boletos de cobrança. Visível somente com plano que permite
-              o módulo Cobrança ({planoVigente?.nome}). Novos bancos podem ser adicionados ao catálogo sem alterar o
-              cadastro do cliente.
-            </p>
-            <IntegracaoBoletoForm
-              clienteId={cliente.id}
-              provedores={boletoProvedores}
-              integracaoInicial={integracaoBoleto}
-            />
           </section>
         ) : null}
 

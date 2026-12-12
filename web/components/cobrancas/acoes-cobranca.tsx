@@ -177,7 +177,7 @@ export function AcoesCobranca({
     ? `A cobrança da competência ${competencia} será removida e a NFS-e será cancelada automaticamente na SEFIN (emitida há menos de 24 horas).`
     : requerCancelamentoManual
       ? `A cobrança da competência ${competencia} será cancelada no sistema. Como a NFS-e foi emitida há mais de 24 horas, o cancelamento fiscal deverá ser feito manualmente no portal nacional da NFS-e (gov.br).`
-      : `A cobrança da competência ${competencia} será excluída (documentos e boleto vinculados). Esta ação não pode ser desfeita.`;
+      : `A cobrança da competência ${competencia} será excluída, junto com os documentos vinculados. Esta ação não pode ser desfeita.`;
 
   return (
     <>

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using Aluguel.Application.Abstractions;
 using Aluguel.Application.Auditoria;
 using Aluguel.Application.Cobrancas.BaixarArquivoCobranca;
@@ -9,7 +8,6 @@ using Aluguel.Domain.Auditoria;
 using Aluguel.Domain.Clientes;
 using Aluguel.Domain.Cobrancas;
 using Aluguel.Domain.Contratos;
-using Aluguel.Domain.Financeiro;
 using Aluguel.Domain.Fiscal;
 using Aluguel.Domain.Imoveis;
 
@@ -18,11 +16,8 @@ namespace Aluguel.Application.Cobrancas.GerarCobranca;
 public sealed class CobrancaGeracaoService(
     ICobrancaRepository cobrancas,
     IClienteRepository clientes,
-    IPlanoRepository planos,
     IInquilinoRepository inquilinos,
     ICertificadoDigitalRepository certificados,
-    IIntegracaoBoletoRepository integracoesBoleto,
-    IBoletoProviderFactory boletoFactory,
     INfseNacionalProvider nfseProvider,
     INfsePdfGenerator nfsePdf,
     IFileStorage storage,
@@ -73,13 +68,8 @@ public sealed class CobrancaGeracaoService(
             throw new InvalidOperationException(
                 $"Já existe cobrança para o imóvel nesta competência ({competencia}).");
 
-        var vencimento = CompetenciaCobranca.CalcularVencimento(
-            competencia, p.DiaVencimento, p.Contrato.TipoSemanaCobranca);
         var clienteEmitente = await clientes.ObterPorIdAsync(imovel.ClienteId, ct)
             ?? throw new InvalidOperationException("Cliente emitente não encontrado.");
-        Domain.Assinaturas.Plano? planoCliente = null;
-        if (clienteEmitente.PlanoId is { } planoId)
-            planoCliente = await planos.ObterPorIdAsync(planoId, ct);
 
         var agora = DateTimeOffset.UtcNow;
         var emissorId = p.UsuarioEmissorId ?? Guid.Empty;
@@ -147,35 +137,6 @@ public sealed class CobrancaGeracaoService(
             cobrancas.AdicionarDocumento(new DocumentoFiscal(imovel.TenantId, nfse.Id, TipoDocumentoFiscal.PDF, pdfPath, tamanhoBytes: pdfBytes.Length));
         }
 
-        if (planoCliente?.PermiteBoleto == true)
-        {
-            var geracaoBoleto = await GerarBoletoBancarioAsync(
-                imovel, contrato.InquilinoId, nfse.Id, competencia, valorCobranca, vencimento,
-                p.ValorAluguel, condo, iptu, taxa, nfse.ValorCbs ?? 0m, nfse.ValorIbs ?? 0m,
-                ct);
-
-            var boletoRel = $"{imovel.TenantId:D}/{nfse.Id:D}-boleto.pdf";
-            string boletoPath;
-            await using (var s = new MemoryStream(geracaoBoleto.PdfBytes))
-                boletoPath = await storage.UploadAsync(
-                    BaixarArquivoCobrancaQueryHandler.BucketBoletos, boletoRel, s, "application/pdf", ct);
-
-            var boleto = new Boleto(
-                imovel.TenantId,
-                imovel.ClienteId,
-                imovel.Id,
-                competencia,
-                valorCobranca,
-                vencimento,
-                nfse.Id,
-                nossoNumero: geracaoBoleto.NossoNumero,
-                linhaDigitavel: geracaoBoleto.LinhaDigitavel,
-                provedorCodigo: geracaoBoleto.ProvedorCodigo,
-                idExterno: geracaoBoleto.IdExterno);
-            boleto.DefinirPdf(boletoPath);
-            cobrancas.AdicionarBoleto(boleto);
-        }
-
         await cobrancas.SalvarAlteracoesAsync(ct);
 
         var detalhe = (await cobrancas.ObterDetalheAsync(nfse.Id, ct))!;
@@ -234,102 +195,6 @@ public sealed class CobrancaGeracaoService(
             opcao,
             cbsResidencialConfig.ObterParametros());
         nfse.DefinirCalculoCbsResidencial(calculo);
-    }
-
-    private sealed record BoletoGeradoLocal(
-        string ProvedorCodigo,
-        string NossoNumero,
-        string LinhaDigitavel,
-        string? IdExterno,
-        byte[] PdfBytes);
-
-    private async Task<BoletoGeradoLocal> GerarBoletoBancarioAsync(
-        Domain.Imoveis.Imovel imovel,
-        Guid inquilinoId,
-        Guid nfseId,
-        string competencia,
-        decimal valorTotal,
-        DateOnly vencimento,
-        decimal valorAluguel,
-        decimal condo,
-        decimal iptu,
-        decimal taxa,
-        decimal valorCbs,
-        decimal valorIbs,
-        CancellationToken ct)
-    {
-        var integracao = await integracoesBoleto.ObterAtivaPorClienteAsync(imovel.ClienteId, ct)
-            ?? throw new InvalidOperationException(
-                "Cadastre a integração bancária do cliente (Minha Conta → Boletos) antes de gerar a cobrança.");
-
-        var cliente = await clientes.ObterPorIdAsync(imovel.ClienteId, ct)
-            ?? throw new InvalidOperationException("Cliente emitente não encontrado.");
-
-        var inquilino = await inquilinos.ObterPorIdAsync(inquilinoId, ct)
-            ?? throw new InvalidOperationException("Inquilino (pagador) da cobrança não encontrado.");
-
-        var credenciais = MontarCredenciaisBoleto(integracao);
-        var provider = boletoFactory.Obter(integracao.ProvedorCodigo);
-
-        var benefDoc = cliente.TipoPessoa == TipoPessoa.PJ ? cliente.Cnpj! : cliente.Cpf!;
-        var benefNome = cliente.TipoPessoa == TipoPessoa.PJ
-            ? (cliente.RazaoSocial ?? cliente.NomeExibicao)
-            : (cliente.Nome ?? cliente.NomeExibicao);
-
-        var pedido = new BoletoGeracaoPedido(
-            ReferenciaId: nfseId,
-            ClienteId: cliente.Id,
-            Competencia: competencia,
-            Valor: valorTotal,
-            DataVencimento: vencimento,
-            BeneficiarioNome: benefNome,
-            BeneficiarioDocumento: benefDoc,
-            BeneficiarioPj: cliente.TipoPessoa == TipoPessoa.PJ,
-            PagadorNome: inquilino.Nome,
-            PagadorDocumento: inquilino.Documento,
-            PagadorPj: inquilino.TipoPessoa == TipoPessoa.PJ,
-            Descricao: MontarDescricaoServico(competencia, valorAluguel, condo, iptu, taxa, valorCbs, valorIbs),
-            Credenciais: credenciais);
-
-        var resultado = await provider.GerarAsync(pedido, ct);
-        if (!resultado.Sucesso || resultado.PdfBytes is null || resultado.PdfBytes.Length == 0)
-        {
-            throw new InvalidOperationException(
-                resultado.MensagemErro
-                ?? $"Falha ao gerar boleto via provedor '{integracao.ProvedorCodigo}'.");
-        }
-
-        return new BoletoGeradoLocal(
-            integracao.ProvedorCodigo,
-            resultado.NossoNumero ?? $"BOL{nfseId.ToString("N")[..10]}",
-            resultado.LinhaDigitavel ?? "",
-            resultado.IdExterno,
-            resultado.PdfBytes);
-    }
-
-    private Dictionary<string, string> MontarCredenciaisBoleto(IntegracaoBoletoCliente integracao)
-    {
-        var mapa = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var kv in integracao.LerConfiguracaoPublica())
-            mapa[kv.Key] = kv.Value;
-
-        try
-        {
-            var json = protector.Unprotect(integracao.SegredosCifrados);
-            var segredos = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
-            if (segredos is not null)
-            {
-                foreach (var kv in segredos)
-                    mapa[kv.Key] = kv.Value;
-            }
-        }
-        catch (Exception)
-        {
-            throw new InvalidOperationException(
-                "Não foi possível recuperar os segredos da integração bancária. Regrave as credenciais na Minha Conta.");
-        }
-
-        return mapa;
     }
 
     private async Task<NfseEmissaoResultado> EmitirNfseNacionalAsync(

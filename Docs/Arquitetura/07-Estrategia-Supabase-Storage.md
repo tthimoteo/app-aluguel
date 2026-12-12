@@ -22,7 +22,7 @@ Todos os buckets são **privados**.
 | `nfse-xml` | XML de NFS-e e XML do evento de cancelamento | Legal (mín. 5 anos) |
 | `nfse-pdf` | PDF (DANFSe) das NFS-e | Legal |
 | `reports` | Relatórios/exportações geradas (XLSX/CSV/PDF) | Temporária |
-| `boletos` | PDF de boletos gerados (código atual) | Enquanto cobrança existir |
+| `boletos` | PDF de boletos históricos; a emissão nova não grava neste bucket | Enquanto o arquivo antigo existir |
 | `recibos` | Recibo em PDF gerado ao registrar o pagamento | Enquanto pagamento existir |
 
 > Em produção a API usa `Storage:Provider=Supabase` + `Storage:SupabaseUrl` + `Storage:SupabaseServiceRoleKey` (`SupabaseFileStorage`). Em Development permanece `Local` (`./storage`).
@@ -155,7 +155,7 @@ SUPABASE_STORAGE_ACCESS_KEY=***
 SUPABASE_STORAGE_SECRET_KEY=***
 ```
 
-Buckets a criar no painel (todos **Private**): `contracts`, `certificates`, `nfse-xml`, `nfse-pdf`, `boletos`, `recibos`, `reports`. O registro do pagamento grava o PDF do recibo em `recibos`, mesmo quando a cobrança não emitiu NFS-e.
+Buckets a criar no painel (todos **Private**): `contracts`, `certificates`, `nfse-xml`, `nfse-pdf`, `recibos`, `reports`. O bucket `boletos` só é necessário se ainda houver PDFs históricos. O registro do pagamento grava o PDF do recibo em `recibos`, mesmo quando a cobrança não emitiu NFS-e.
 
 Segredos ficam em variáveis de ambiente / *secret manager*, nunca no repositório.
 

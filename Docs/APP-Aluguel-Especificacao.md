@@ -14,13 +14,15 @@ Aplicação web **responsiva**, **multi-tenant**, hospedada em **subdomínio da 
 
 ## 3. Planos
 
-| Plano | Imóveis | Usuários | NFS-e | Boleto | Preço | Pagamento |
-|---|---|---|---|---|---|---|
-| **Trial** | 1 cliente / imóvel | 1 | Não | Não | Grátis (7 dias) | — |
-| **Básico** | até 3 | 1 | Sim | Não | R$ 49,99 | PIX |
-| **Intermediário** | até 5 | até 3 | Sim | Não | R$ 149,99 | PIX |
-| **Avançado** | até 10 | até 5 | Sim | Sim | R$ 249,99 | PIX |
-| **Pro** | sem limites (sob consulta) | sem limites | Sim | Sim | Sob consulta | Contato comercial |
+| Plano | Imóveis | Usuários | NFS-e | Preço | Pagamento |
+|---|---|---|---|---|---|
+| **Trial** | 1 cliente / imóvel | 1 | Não | Grátis (7 dias) | — |
+| **Básico** | até 3 | 1 | Sim | R$ 49,99 | PIX |
+| **Intermediário** | até 5 | até 3 | Sim | R$ 149,99 | PIX |
+| **Avançado** | até 10 | até 5 | Sim | R$ 249,99 | PIX |
+| **Pro** | sem limites (sob consulta) | sem limites | Sim | Sob consulta | Contato comercial |
+
+A emissão de boleto bancário de aluguel não faz parte do produto.
 
 A cobrança do plano será destinada à CC da **TTHIMOTEO Consultoria e Serviços de Eng. Ltda – CNPJ 15.809.930/0001-68**, Banco Inter CC **44588184-4**, via **PIX** (API Banco Inter). Cartão/Mercado Pago ficam fora do escopo inicial.
 
