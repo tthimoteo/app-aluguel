@@ -52,7 +52,7 @@ Resposta JSON: `{ removida, cancelamentoNfse, mensagem }` onde `cancelamentoNfse
 | `SeriePadrao` | Série da DPS |
 | `CodigoMunicipioIbgePadrao` | IBGE fallback (São Paulo = `3550308`) |
 | `CodigoTributacaoNacionalPadrao` | `cTribNac` Lucrare = **`990301`** |
-| `CodigoIndicadorOperacaoIbsCbs` | `cIndOp` Lucrare = **`020201`** |
+| `CodigoIndicadorOperacaoIbsCbs` | `cIndOp` Lucrare = **`020101`** (operação com bem imóvel; Anexo VII v1.03 e Anexo VIII v1.02). Cadastro antigo com `020201` é emitido como `020101` quando `cTribNac` é `99.03` |
 | `ClassificacaoTributariaIbsCbs` | `cClassTrib` Lucrare = **`200027`** |
 | `CstIbsCbs` | CST IBS/CBS = **`200`** (3 primeiros dígitos de `cClassTrib`) |
 | `PercentualTotTribSn` | `pTotTribSN` para optantes do Simples |
@@ -91,7 +91,9 @@ A documentação técnica de homologação foi atualizada em **10/12/2026 14h32*
 
 - `finNFSe` fica em `infDPS` (antes de `cLocEmi`); `indDest` é obrigatório na raiz de `infDPS` após `toma` e antes de `serv` (0 = destinatário = tomador). Sem `indDest` a SEFIN responde **E1235**.
 - `IBSCBS` inclui `indFinal` (0 = não é uso/consumo pessoal; 1 = uso ou consumo pessoal). Locação para tomador PF envia `1`; tomador PJ envia `0`.
-- `gUnidImob` aceita `inscImobFisc` e exige `cCIB` ou o endereço do imóvel.
+- `gUnidImob` aceita `inscImobFisc` (IPTU) e exige `cCIB` ou o endereço do imóvel. O complemento entra em `xCpl` quando existe.
+- `gAjusteBCLocImoveis` (até 10 ocorrências) declara as parcelas fora da base: `01` IPTU, `03` condomínio, `04` redutor social (somente NBS `110021000`) e `99` taxa administrativa. `vServ` da locação `99.03` permanece igual a `vTotOper` quando a copropriedade é 100%.
+- `emitRepres`/`indRepres` não entram na DPS. A SEFIN grava esse grupo na NFS-e autorizada somente quando a emissão é feita por representante ou procurador. A emissão deste app usa o certificado A1 do próprio locador (`tpEmit=1`).
 - Em produção, a emissão do layout 1.02 usa `https://sefin.nfse.gov.br/v2/`. O endpoint `SefinNacional` permanece no período de transição só para o layout 1.01. A produção restrita continua em `https://sefin.producaorestrita.nfse.gov.br/SefinNacional/`.
 - Os campos do Simples (`regApIBSCBSSN`, `cAtvSN`, `gTribSN`) constam da NT 009, mas o XSD publicado em 08/12/2026 ainda não os aceita. O emissor não os envia até um schema posterior incluí-los.
 

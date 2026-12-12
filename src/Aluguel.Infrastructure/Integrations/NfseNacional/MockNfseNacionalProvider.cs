@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Aluguel.Application.Abstractions;
 using Aluguel.Domain.Cobrancas;
+using Aluguel.Domain.Fiscal;
 
 namespace Aluguel.Infrastructure.Integrations.NfseNacional;
 
@@ -48,8 +49,10 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
         var cClass = new string((pedido.Prestador.ClassificacaoTributaria ?? "200027").Where(char.IsDigit).ToArray());
         if (cClass.Length != 6) cClass = "200027";
         var cst = cClass.Length >= 3 ? cClass[..3] : "200";
-        var cInd = new string((pedido.Prestador.CodigoIndicadorOperacao ?? "020201").Where(char.IsDigit).ToArray());
-        if (cInd.Length != 6) cInd = "020201";
+        var cInd = new string((pedido.Prestador.CodigoIndicadorOperacao ?? NfseCodigosPadrao.CodigoIndicadorOperacao).Where(char.IsDigit).ToArray());
+        if (cInd.Length != 6) cInd = NfseCodigosPadrao.CodigoIndicadorOperacao;
+        if (cInd == NfseCodigosPadrao.CodigoIndicadorOperacaoLegadoLocacao)
+            cInd = NfseCodigosPadrao.CodigoIndicadorOperacao;
         var imovelXml = MontarImovelMock(pedido);
 
         // XML compatível com NfseDanfseXmlParser: IBSCBS discriminado (vBC, alíquotas, vCBS, vIBS).
@@ -193,12 +196,34 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
         var end = string.IsNullOrWhiteSpace(imovel.Logradouro) || string.IsNullOrWhiteSpace(imovel.Bairro) || cep.Length != 8
             ? ""
             : $"<end><CEP>{cep}</CEP><xLgr>{Escape(imovel.Logradouro.Trim())}</xLgr><nro>{Escape(string.IsNullOrWhiteSpace(imovel.Numero) ? "S/N" : imovel.Numero.Trim())}</nro><xBairro>{Escape(imovel.Bairro.Trim())}</xBairro></end>";
+        var ajustes = MontarAjustesMock(imovel);
         var unid = string.IsNullOrEmpty(insc) && string.IsNullOrEmpty(end)
             ? ""
-            : $"<gUnidImob>{insc}{end}</gUnidImob>";
+            : $"<gUnidImob>{insc}{end}{ajustes}</gUnidImob>";
 
         return $"<imovel><cMun>{cMun}</cMun><gLocacao><pCopropriedade>{pCop}</pCopropriedade><vTotOper>{vTot}</vTotOper></gLocacao>{unid}</imovel>";
     }
+
+    private static string MontarAjustesMock(NfseDadosImovel imovel)
+    {
+        var partes = new List<string>();
+        void Add(string tipo, decimal valor, string? descricao = null)
+        {
+            if (valor <= 0) return;
+            var desc = string.IsNullOrWhiteSpace(descricao) ? "" : $"<xTpAjusteBCLocImoveis>{Escape(descricao)}</xTpAjusteBCLocImoveis>";
+            partes.Add($"<gAjusteBCLocImoveis><tpAjusteBCLocImoveis>{tipo}</tpAjusteBCLocImoveis>{desc}<vAjusteBCLocImoveis>{valor.ToString("F2", CultureInfo.InvariantCulture)}</vAjusteBCLocImoveis></gAjusteBCLocImoveis>");
+        }
+
+        Add("01", imovel.ValorIptu);
+        Add("03", imovel.ValorCondominio);
+        if (SomenteNbs(imovel.CodigoNbs) == NfseCodigosPadrao.CodigoNbsResidencial)
+            Add("04", imovel.ValorRedutorSocial);
+        Add("99", imovel.ValorOutrasParcelas, "Taxa administrativa inclusa na cobranca");
+        return string.Concat(partes);
+    }
+
+    private static string? SomenteNbs(string? valor) =>
+        string.IsNullOrWhiteSpace(valor) ? null : new string(valor.Where(char.IsDigit).ToArray());
 
     private static string Escape(string s) =>
         System.Security.SecurityElement.Escape(s) ?? s;

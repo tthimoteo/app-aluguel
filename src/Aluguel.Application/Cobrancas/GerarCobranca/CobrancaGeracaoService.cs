@@ -470,9 +470,13 @@ public sealed class CobrancaGeracaoService(
                 Complemento: imovel.Endereco.Complemento,
                 Bairro: imovel.Endereco.Bairro,
                 InscricaoImobiliaria: imovel.NumeroIptu,
-                CodigoNbs: imovel.Tipo == Domain.Imoveis.TipoImovel.Comercial
-                    ? NfseCodigosPadrao.CodigoNbsNaoResidencial
-                    : NfseCodigosPadrao.CodigoNbsResidencial),
+                CodigoNbs: ImovelCbsResidencial.EhLocacaoResidencial(imovel)
+                    ? NfseCodigosPadrao.CodigoNbsResidencial
+                    : NfseCodigosPadrao.CodigoNbsNaoResidencial,
+                ValorIptu: iptu,
+                ValorCondominio: condo,
+                ValorOutrasParcelas: taxa,
+                ValorRedutorSocial: RedutorSocial(nfse, valorAluguel)),
             TributosIbsCbs: tribIbsCbs);
 
         return await nfseProvider.EmitirAsync(pedido, ct);
@@ -515,6 +519,15 @@ public sealed class CobrancaGeracaoService(
             ("PE", "recife") => "2611606",
             _ => "3550308",
         };
+    }
+
+    private static decimal RedutorSocial(NotaFiscalServico nfse, decimal valorAluguel)
+    {
+        if (nfse.OpcaoTributariaCbs != OpcaoTributariaCbsResidencial.TarifaSocial)
+            return 0m;
+        var baseCalculo = nfse.ValorBaseCbs ?? valorAluguel;
+        var redutor = decimal.Round(valorAluguel - baseCalculo, 2, MidpointRounding.AwayFromZero);
+        return redutor > 0m ? redutor : 0m;
     }
 
     private static string MontarDescricaoServico(

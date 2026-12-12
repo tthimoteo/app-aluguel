@@ -9,8 +9,14 @@ public static class NfseCodigosPadrao
     /// <summary>cTribNac — código de tributação nacional (6 dígitos).</summary>
     public const string CodigoTributacaoNacional = "990301";
 
-    /// <summary>cIndOp — indicador da operação IBS/CBS (6 dígitos).</summary>
-    public const string CodigoIndicadorOperacao = "020201";
+    /// <summary>
+    /// cIndOp — operação com bem imóvel (Anexo VII v1.03 e Anexo VIII v1.02).
+    /// Locação residencial e não residencial usam o mesmo indicador; o NBS distingue o uso.
+    /// </summary>
+    public const string CodigoIndicadorOperacao = "020101";
+
+    /// <summary>cIndOp legado da correlação anterior, ainda gravado em cadastros.</summary>
+    public const string CodigoIndicadorOperacaoLegadoLocacao = "020201";
 
     /// <summary>cClassTrib — classificação tributária IBS/CBS (6 dígitos).</summary>
     public const string ClassificacaoTributaria = "200027";

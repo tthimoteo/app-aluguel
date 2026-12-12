@@ -266,7 +266,7 @@ export type Cliente = {
   cnaePrincipal: string | null;
   /** cTribNac — 6 dígitos (padrão recomendado: 990301) */
   codigoServico: string | null;
-  /** cIndOp — 6 dígitos (padrão recomendado: 020201) */
+  /** cIndOp — 6 dígitos (padrão recomendado: 020101) */
   codigoIndicadorOperacao: string | null;
   /** cClassTrib — 6 dígitos (padrão recomendado: 200027) */
   classificacaoTributaria: string | null;

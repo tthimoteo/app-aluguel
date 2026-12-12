@@ -4,6 +4,7 @@ using System.Xml;
 using System.Xml.Linq;
 using Aluguel.Application.Abstractions;
 using Aluguel.Domain.Cobrancas;
+using Aluguel.Domain.Fiscal;
 
 namespace Aluguel.Infrastructure.Integrations.NfseNacional;
 
@@ -239,6 +240,10 @@ public static class DpsXmlBuilder
         var cInd = SomenteDigitos(prestador.CodigoIndicadorOperacao)
                    ?? options.CodigoIndicadorOperacaoIbsCbs;
         cInd = string.IsNullOrWhiteSpace(cInd) ? null : Digitos(cInd, 6, 6);
+        // Anexo VIII v1.02: 99.03.01/02/03 usam cIndOp 020101. Cadastros antigos ainda guardam 020201.
+        if (cTribNacOperacaoImobiliaria(pedido.Prestador.CodigoServico, options)
+            && (cInd is null || cInd == NfseCodigosPadrao.CodigoIndicadorOperacaoLegadoLocacao))
+            cInd = NfseCodigosPadrao.CodigoIndicadorOperacao;
 
         // E0959: CST = 3 primeiros dígitos de cClassTrib (ex.: 200027 → 200).
         var cst = cClass.Length >= 3 ? cClass[..3] : Digitos(options.CstIbsCbs, 3, 3);
@@ -291,9 +296,44 @@ public static class DpsXmlBuilder
                 end.Add(new XElement(Ns + "xCpl", Truncar(imovel.Complemento.Trim(), 156)));
             end.Add(new XElement(Ns + "xBairro", Truncar(bai, 60)));
             unid.Add(end);
+            foreach (var ajuste in MontarAjustesBase(imovel))
+                unid.Add(ajuste);
             grupo.Add(unid);
         }
 
+        return grupo;
+    }
+
+    private static bool cTribNacOperacaoImobiliaria(string? codigoServico, NfseOptions options)
+    {
+        var (nac, _) = ResolverCodigosServico(codigoServico, options);
+        return nac.StartsWith("9903", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// gAjusteBCLocImoveis: até 10 parcelas fora da base do IBS/CBS.
+    /// 01 IPTU, 03 condomínio, 04 redutor social (só NBS residencial), 99 demais parcelas.
+    /// </summary>
+    private static IEnumerable<XElement> MontarAjustesBase(NfseDadosImovel imovel)
+    {
+        var nbs = SomenteDigitos(imovel.CodigoNbs);
+        if (imovel.ValorIptu > 0)
+            yield return Ajuste("01", imovel.ValorIptu);
+        if (imovel.ValorCondominio > 0)
+            yield return Ajuste("03", imovel.ValorCondominio);
+        if (imovel.ValorRedutorSocial > 0 && nbs == NfseCodigosPadrao.CodigoNbsResidencial)
+            yield return Ajuste("04", imovel.ValorRedutorSocial);
+        if (imovel.ValorOutrasParcelas > 0)
+            yield return Ajuste("99", imovel.ValorOutrasParcelas, "Taxa administrativa inclusa na cobranca");
+    }
+
+    private static XElement Ajuste(string tipo, decimal valor, string? descricao = null)
+    {
+        var grupo = new XElement(Ns + "gAjusteBCLocImoveis",
+            new XElement(Ns + "tpAjusteBCLocImoveis", tipo));
+        if (!string.IsNullOrWhiteSpace(descricao))
+            grupo.Add(new XElement(Ns + "xTpAjusteBCLocImoveis", Truncar(descricao, 150)));
+        grupo.Add(new XElement(Ns + "vAjusteBCLocImoveis", valor.ToString("F2", CultureInfo.InvariantCulture)));
         return grupo;
     }
 

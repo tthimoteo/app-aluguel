@@ -54,7 +54,7 @@ const REGIMES = [
 /** Padrão recomendado para emissão NFS-e (SEFIN Nacional). */
 const NFSE_PADRAO = {
   cTribNac: "990301",
-  cIndOp: "020201",
+  cIndOp: "020101",
   cClassTrib: "200027",
 } as const;
 

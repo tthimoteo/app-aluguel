@@ -38,7 +38,7 @@ public sealed record NfseEmissaoPedido(
     NfseDadosImovel? Imovel = null,
     NfseTributosIbsCbs? TributosIbsCbs = null);
 
-/// <summary>Dados do imóvel para IBSCBS/imovel (obrigatório com cIndOp de locação, ex. 020201).</summary>
+/// <summary>Dados do imóvel para IBSCBS/imovel (obrigatório com cIndOp de locação, 020101).</summary>
 public sealed record NfseDadosImovel(
     string CodigoMunicipioIbge,
     string? Cep,
@@ -49,7 +49,15 @@ public sealed record NfseDadosImovel(
     string? InscricaoImobiliaria,
     /// <summary>cNBS de 9 dígitos (residencial 110021000 / não residencial 110022000).</summary>
     string? CodigoNbs = null,
-    decimal PercentualCopropriedade = 100m);
+    decimal PercentualCopropriedade = 100m,
+    /// <summary>IPTU incluso no valor da nota e excluído da base (tpAjuste 01).</summary>
+    decimal ValorIptu = 0m,
+    /// <summary>Condomínio incluso no valor da nota e excluído da base (tpAjuste 03).</summary>
+    decimal ValorCondominio = 0m,
+    /// <summary>Outras parcelas inclusas no valor da nota (tpAjuste 99), como a taxa administrativa.</summary>
+    decimal ValorOutrasParcelas = 0m,
+    /// <summary>Redutor social da locação residencial (tpAjuste 04). Só vale para NBS 1.1002.10.00.</summary>
+    decimal ValorRedutorSocial = 0m);
 
 public sealed record NfsePartePrestador(
     string Documento,
