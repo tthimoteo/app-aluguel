@@ -5,22 +5,17 @@ type LogoProps = {
   className?: string;
   compact?: boolean;
   /**
-   * `light` — fundo claro (header/login): L laranja + UNNO navy.
-   * `dark` — fundo escuro (sidebar): badge preto.
-   * `orange` — fundo azul/escuro (hero): wordmark laranja sem caixa.
+   * `light` — fundo claro (header/login): logo original (navy + L laranja).
+   * `dark` / `orange` — fundo escuro (sidebar/hero): logo laranja anexada.
    */
   surface?: "light" | "dark" | "orange";
 };
 
 export function Logo({ className, compact = false, surface = "light" }: LogoProps) {
-  const src =
-    surface === "dark"
-      ? "/lunno-logo-badge.png"
-      : surface === "orange"
-        ? "/lunno-logo-orange.png"
-        : "/lunno-logo.png";
-  const width = compact ? 112 : surface === "orange" ? 200 : 152;
-  const height = compact ? 28 : surface === "orange" ? 52 : 38;
+  const onDark = surface === "dark" || surface === "orange";
+  const src = onDark ? "/lunno-logo-orange.png" : "/lunno-logo.png";
+  const width = compact ? 112 : onDark ? 200 : 152;
+  const height = compact ? 28 : onDark ? 52 : 38;
 
   return (
     <div className={cn("flex items-center", className)}>
@@ -31,8 +26,7 @@ export function Logo({ className, compact = false, surface = "light" }: LogoProp
         height={height}
         className={cn(
           "h-auto w-auto object-contain",
-          compact ? "max-h-7" : surface === "orange" ? "max-h-12" : "max-h-9",
-          surface === "dark" && "rounded-[4px]",
+          compact ? "max-h-7" : onDark ? "max-h-12" : "max-h-9",
         )}
         priority
       />
