@@ -1,4 +1,4 @@
-# APP Aluguel — Backend (.NET 9)
+# Lunno — Backend (.NET 9)
 
 Implementação do backend seguindo a arquitetura em [`../Docs/Arquitetura`](../Docs/Arquitetura). Solução em **Clean Architecture** com **CQRS leve (MediatR)**, **EF Core + PostgreSQL** e **ASP.NET Identity**.
 

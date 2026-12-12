@@ -121,7 +121,7 @@ public sealed class GerarCobrancaProximoVencimentoCommandHandler(
             assinatura,
             plano.Id,
             plano.ValorMensal.Value,
-            $"Lucrare — renovação plano {plano.Nome} (30 dias)",
+            $"Lunno — renovação plano {plano.Nome} (30 dias)",
             assinaturaJaRastreada: !assinaturaNova,
             assinaturas,
             pix,

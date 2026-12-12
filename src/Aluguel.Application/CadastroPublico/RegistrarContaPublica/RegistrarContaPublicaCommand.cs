@@ -87,7 +87,7 @@ public sealed class RegistrarContaPublicaCommandHandler(
                 modoTrial = true;
             else if (planoDestino.ValorMensal is null)
                 throw new InvalidOperationException(
-                    "O plano Pro é sob consulta. Use «Solicitar Demonstração» para falar com a Lucrare.");
+                    "O plano Pro é sob consulta. Use «Solicitar Demonstração» para falar com a Lunno.");
             else if (planoDestino.ValorMensal <= 0)
                 throw new InvalidOperationException("Plano sem valor mensal não gera cobrança PIX.");
         }
@@ -133,7 +133,7 @@ public sealed class RegistrarContaPublicaCommandHandler(
                 assinatura,
                 planoDestino.Id,
                 planoDestino.ValorMensal.Value,
-                $"Assinatura Lucrare — plano {planoDestino.Nome} (cadastro)",
+                $"Assinatura Lunno — plano {planoDestino.Nome} (cadastro)",
                 assinaturaJaRastreada: false,
                 assinaturas,
                 pix,

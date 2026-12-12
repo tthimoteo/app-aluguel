@@ -1,6 +1,6 @@
-# APP Aluguel (Lucrare)
+# Lunno
 
-SaaS multi-tenant da **Lucrare** para gestão de locações, recebimentos, inadimplência e emissão de **NFS-e**. Backend **.NET 9** e frontend **Next.js 15**, sobre PostgreSQL.
+SaaS multi-tenant **Lunno** (Lucrare Contabilidade) para gestão de locações, recebimentos, inadimplência e emissão de **NFS-e**. Backend **.NET 9** e frontend **Next.js 15**, sobre PostgreSQL.
 
 - Especificação: [`Docs/APP-Aluguel-Especificacao.md`](Docs/APP-Aluguel-Especificacao.md)
 - Arquitetura: [`Docs/Arquitetura/README.md`](Docs/Arquitetura/README.md)

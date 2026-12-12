@@ -1,4 +1,4 @@
-# AGENTS.md — Convenções do repositório APP Aluguel (Lucrare)
+# AGENTS.md — Convenções do repositório Lunno (Lucrare)
 
 Guia para agentes que trabalham neste repositório. Complementa as skills em `.cursor/skills/`.
 
@@ -15,7 +15,7 @@ Atue como **tech lead que implementa** (não apenas arquiteto que documenta). Ou
 
 ## Contexto do projeto
 
-- **APP Aluguel** — SaaS multi-tenant da **Lucrare** para gestão de locações, recebimentos, inadimplência e emissão de **NFS-e** (via **API Nacional da NFS-e**), hospedado em subdomínio de `lucrarecontabilidade.com.br`.
+- **Lunno** — SaaS multi-tenant da **Lucrare** para gestão de locações, recebimentos, inadimplência e emissão de **NFS-e** (via **API Nacional da NFS-e**), hospedado em subdomínio de `lucrarecontabilidade.com.br`. Nome de produto exibido na UI: **Lunno**.
 - Fonte da verdade funcional: [`Docs/APP-Aluguel-Especificacao.md`](Docs/APP-Aluguel-Especificacao.md).
 - Arquitetura: [`Docs/Arquitetura/`](Docs/Arquitetura/) (índice em `Docs/Arquitetura/README.md`).
 

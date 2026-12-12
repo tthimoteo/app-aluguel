@@ -23,7 +23,7 @@ public class EventoCancelamentoXmlBuilderTests
         var opts = new NfseOptions { Ambiente = "ProducaoRestrita", VerAplic = "LucrareAluguel1.0" };
         var pedido = new NfseCancelamentoPedido(
             Chave50, "15809930000168", true,
-            "Remocao de cobranca no APP Aluguel - cancelamento solicitado pelo emitente.",
+            "Remocao de cobranca no Lunno - cancelamento solicitado pelo emitente.",
             "1", [1], "x");
 
         var xml = EventoCancelamentoXmlBuilder.Montar(

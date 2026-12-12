@@ -19,7 +19,7 @@ internal static class BoletoPdfSimples
     {
         var sb = new StringBuilder();
         sb.AppendLine("%PDF-1.4");
-        sb.AppendLine("% Lucrare APP Aluguel — boleto");
+        sb.AppendLine("% Lunno — boleto");
         sb.AppendLine($"% Provedor: {provedorNome} (banco {codigoBanco})");
         sb.AppendLine($"% Beneficiário: {pedido.BeneficiarioNome} {pedido.BeneficiarioDocumento}");
         sb.AppendLine($"% Pagador: {pedido.PagadorNome} {pedido.PagadorDocumento}");

@@ -55,7 +55,7 @@ export function FormularioDemonstracao() {
 
         {enviado ? (
           <div className="mt-6 rounded-[8px] bg-[#d4edda] px-4 py-3 text-sm text-[#155724]">
-            Recebemos seu pedido. Em breve a Lucrare entrará em contato.
+            Recebemos seu pedido. Em breve a Lunno entrará em contato.
             <div className="mt-4">
               <Link href="/" className="font-semibold text-[#e85d15] hover:underline">
                 Voltar à página inicial

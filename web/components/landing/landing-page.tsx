@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -175,9 +176,14 @@ export function LandingPage({ planos }: { planos: Plano[] }) {
           <div className="absolute bottom-0 left-1/4 size-56 rounded-full bg-white/10 blur-3xl" />
           <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-[1.15fr_0.85fr] md:items-center md:px-6 md:py-24">
             <div className="animate-[fadeUp_0.7s_ease-out]">
-              <p className="mb-3 text-xs font-bold tracking-[0.22em] text-[#f4a574] uppercase">
-                Lucrare · APP Aluguel
-              </p>
+              <Image
+                src="/lunno-logo-badge.png"
+                alt="Lunno"
+                width={280}
+                height={76}
+                className="mb-6 h-auto w-[min(100%,280px)] rounded-[4px] object-contain"
+                priority
+              />
               <h1 className="max-w-xl text-3xl font-bold leading-tight text-white md:text-5xl md:leading-[1.15]">
                 Gerencie seus imóveis, receba seus aluguéis e emita NFS-e em um único sistema.
               </h1>
@@ -437,7 +443,7 @@ export function LandingPage({ planos }: { planos: Plano[] }) {
               “Desenvolvido para simplificar a vida de proprietários e administradores de imóveis,
               eliminando controles manuais e reduzindo riscos fiscais.”
             </blockquote>
-            <p className="mt-4 text-sm font-bold tracking-wide text-[#e85d15] uppercase">Lucrare Contabilidade</p>
+            <p className="mt-4 text-sm font-bold tracking-wide text-[#e85d15] uppercase">Lunno</p>
           </div>
         </section>
 
@@ -539,7 +545,7 @@ export function LandingPage({ planos }: { planos: Plano[] }) {
 
       <footer className="border-t border-[#e9ecef] bg-white py-8">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 text-sm text-[#6c757d] md:flex-row md:items-center md:justify-between md:px-6">
-          <p>© {new Date().getFullYear()} Lucrare Contabilidade · APP Aluguel</p>
+          <p>© {new Date().getFullYear()} Lunno</p>
           <div className="flex gap-4">
             <Link href="/login" className="hover:text-[#e85d15]">
               Entrar

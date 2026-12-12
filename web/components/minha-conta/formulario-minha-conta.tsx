@@ -298,7 +298,7 @@ export function FormularioMinhaConta({
 
   async function onContratarViaPix(plano: Plano) {
     if (plano.valorMensal == null) {
-      toast.info("O plano Pro é sob consulta. Entre em contato com a Lucrare.");
+      toast.info("O plano Pro é sob consulta. Entre em contato com a Lunno.");
       return;
     }
     setContratandoPix(true);

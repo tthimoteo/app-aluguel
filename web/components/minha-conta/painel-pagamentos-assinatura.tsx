@@ -108,7 +108,7 @@ export function PainelPagamentosAssinatura({
         {!planoPago ? (
           <p className="mt-4 text-xs text-muted-foreground">
             Cobrança PIX de renovação aplica-se aos planos Básico, Intermediário e Avançado. No Trial,
-            contrate um plano em Minha Conta; o Pro é sob consulta com a Lucrare.
+            contrate um plano em Minha Conta; o Pro é sob consulta com a Lunno.
           </p>
         ) : (
           <p className="mt-4 text-xs text-muted-foreground">

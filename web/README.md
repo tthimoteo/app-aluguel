@@ -1,8 +1,8 @@
-# APP Aluguel — Frontend (Next.js 15)
+# Lunno — Frontend (Next.js 15)
 
-Interface web do **APP Aluguel** (Lucrare): gestão de locações, recebimentos e NFS-e.
+Interface web do **Lunno**: gestão de locações, recebimentos e NFS-e.
 
-Stack: **Next.js 15** · **React 19** · **TypeScript** · **Tailwind v4** · **shadcn/ui** · **Lucide** · **Recharts**. Identidade visual da skill `lucrare-frontend` (laranja `#DB6838`, navy `#2C3E50`).
+Stack: **Next.js 15** · **React 19** · **TypeScript** · **Tailwind v4** · **shadcn/ui** · **Lucide** · **Recharts**. Identidade visual da skill `lucrare-frontend` (laranja `#DB6838`, navy `#2C3E50`), com marca de produto **Lunno**.
 
 ## Pré-requisitos
 

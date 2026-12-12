@@ -8,14 +8,14 @@ export function AppSidebar({ itens }: { itens: NavItem[] }) {
     <aside className="hidden h-svh w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
       <div className="border-b border-sidebar-border px-4 py-4">
         <Link href="/inicio" className="block">
-          <Logo />
+          <Logo surface="dark" />
         </Link>
       </div>
       <div className="flex-1 overflow-y-auto py-3">
         <SidebarNav itens={itens} />
       </div>
       <p className="border-t border-sidebar-border px-4 py-3 text-[11px] text-white/50">
-        Lucrare Contabilidade · APP Aluguel
+        Lunno
       </p>
     </aside>
   );
