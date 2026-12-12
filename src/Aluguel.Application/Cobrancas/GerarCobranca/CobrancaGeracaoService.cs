@@ -91,9 +91,6 @@ public sealed class CobrancaGeracaoService(
         if (p.EmitirNfse && ImovelCbsResidencial.EhLocacaoResidencial(imovel))
             AplicarOpcaoCbsResidencial(p, imovel, contrato, nfse);
 
-        // Valor cobrado do inquilino (base + IBS + CBS quando aplicável).
-        var valorCobranca = nfse.ValorFaturado;
-
         var numeroFallback = Math.Abs(BitConverter.ToInt64(nfse.Id.ToByteArray(), 0) % 900_000) + 100_000;
         long numero = numeroFallback;
 

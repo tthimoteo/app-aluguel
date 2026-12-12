@@ -35,9 +35,9 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
     public decimal? AliquotaCbsPercentual { get; private set; }
     /// <summary>Alíquota IBS percentual aplicada.</summary>
     public decimal? AliquotaIbsPercentual { get; private set; }
-    /// <summary>Valor calculado de CBS (incluído no valor faturado da cobrança).</summary>
+    /// <summary>Valor calculado de CBS, discriminado na NFS-e e fora do valor faturado.</summary>
     public decimal? ValorCbs { get; private set; }
-    /// <summary>Valor calculado de IBS (incluído no valor faturado da cobrança).</summary>
+    /// <summary>Valor calculado de IBS, discriminado na NFS-e e fora do valor faturado.</summary>
     public decimal? ValorIbs { get; private set; }
     public DateTimeOffset? DataEmissao { get; private set; }
     public Guid? UsuarioEmissorId { get; private set; }
@@ -96,7 +96,8 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
     }
 
     /// <summary>
-    /// Registra IBS/CBS residencial e incorpora os tributos ao valor faturado da cobrança/nota.
+    /// Registra IBS/CBS residencial. O valor faturado permanece o total da NFS-e
+    /// (serviço − desconto + multa + juros), sem somar CBS e IBS.
     /// </summary>
     public void DefinirCalculoCbsResidencial(CbsResidencialResultado calculo)
     {
@@ -107,7 +108,7 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
         AliquotaIbsPercentual = calculo.AliquotaIbsPercentual;
         ValorCbs = calculo.ValorCbs;
         ValorIbs = calculo.ValorIbs;
-        ValorFaturado = ValorServico - Desconto + Multa + Juros + calculo.ValorTributos;
+        ValorFaturado = ValorServico - Desconto + Multa + Juros;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 

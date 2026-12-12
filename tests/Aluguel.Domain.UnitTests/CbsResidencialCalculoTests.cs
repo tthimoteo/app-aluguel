@@ -60,7 +60,7 @@ public class CbsResidencialCalculoTests
     }
 
     [Fact]
-    public void Nota_incorpora_ibs_e_cbs_no_valor_faturado()
+    public void Nota_registra_ibs_e_cbs_sem_somar_ao_valor_faturado()
     {
         var nfse = new NotaFiscalServico(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "01/2027",
@@ -71,14 +71,14 @@ public class CbsResidencialCalculoTests
 
         nfse.ValorCbs.Should().Be(62.40m); // 2000 * 3.12%
         nfse.ValorIbs.Should().Be(2m);     // 2000 * 0.1%
-        nfse.ValorFaturado.Should().Be(2972.40m); // 2908 + 62.40 + 2
+        nfse.ValorFaturado.Should().Be(2908m);
     }
 
     [Fact]
-    public void Total_faturado_soma_repasses_taxa_e_tributos_com_cbs_so_sobre_aluguel()
+    public void Total_faturado_iguala_o_valor_da_nfse_sem_somar_cbs_e_ibs()
     {
-        // Caso anexado: aluguel 2500 + condo 400 + IPTU 115 + taxa 50 = 3065 (vServ);
-        // CBS/IBS 3,12% + 0,1% só sobre 2500 → 78,00 + 2,50; total faturado 3145,50.
+        // Aluguel 2500 + condo 400 + IPTU 115 + taxa 50 = 3065 (vServ da NFS-e).
+        // CBS/IBS continuam calculados só sobre o aluguel e não entram no faturado.
         const decimal aluguel = 2500m;
         const decimal condo = 400m;
         const decimal iptu = 115m;
@@ -96,7 +96,7 @@ public class CbsResidencialCalculoTests
 
         nfse.DefinirCalculoCbsResidencial(calc);
         nfse.ValorServico.Should().Be(3065m);
-        nfse.ValorFaturado.Should().Be(3145.50m);
+        nfse.ValorFaturado.Should().Be(3065m);
     }
 
     [Fact]
