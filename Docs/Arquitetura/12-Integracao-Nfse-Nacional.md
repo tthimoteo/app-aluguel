@@ -89,6 +89,7 @@ Em **Development**, o padrão é `ProducaoRestrita`. Em outros ambientes, `Mock`
 
 A documentação técnica de homologação foi atualizada em **10/12/2026 14h32** (horário de Brasília) e a de produção em **10/12/2026 14h43**. O leiaute vigente é o **Anexo I v1.02** (`anexo_i-sefin_adn-dps_nfse-snnfse_prodrest-v1-02-20261210.xlsx`), com XSD de produção restrita **20261208**. A DPS e o pedido de evento usam o atributo `versao="1.02"`.
 
+- O emitente é sempre o cliente. `cLocEmi` usa o município IBGE do CNPJ do emitente, mesmo quando o imóvel fica em outra cidade. O município do imóvel permanece em `IBSCBS/imovel/cMun`. Sem essa igualdade a SEFIN responde **E0041** para MEI ou ME/EPP.
 - `finNFSe` fica em `infDPS` (antes de `cLocEmi`); `indDest` é obrigatório na raiz de `infDPS` após `toma` e antes de `serv` (0 = destinatário = tomador). Sem `indDest` a SEFIN responde **E1235**.
 - `IBSCBS` inclui `indFinal` (0 = não é uso/consumo pessoal; 1 = uso ou consumo pessoal). Locação para tomador PF envia `1`; tomador PJ envia `0`.
 - `gUnidImob` aceita `inscImobFisc` (IPTU) e exige `cCIB` ou o endereço do imóvel. O complemento entra em `xCpl` quando existe.

@@ -93,6 +93,12 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddHostedService<AssinaturaCicloHostedService>();
         services.AddHttpClient();
+        services.AddHttpClient(nameof(BrasilApiMunicipioEmitenteCnpj), client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(15);
+            client.DefaultRequestHeaders.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
+        });
+        services.AddSingleton<IMunicipioEmitenteCnpj, BrasilApiMunicipioEmitenteCnpj>();
 
         services.Configure<NfseOptions>(opts =>
         {

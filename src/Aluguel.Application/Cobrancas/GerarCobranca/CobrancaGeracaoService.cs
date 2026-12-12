@@ -28,7 +28,8 @@ public sealed class CobrancaGeracaoService(
     IFileStorage storage,
     ISecretProtector protector,
     IAuditoriaService auditoria,
-    ICbsResidencialConfig cbsResidencialConfig) : ICobrancaGeracaoService
+    ICbsResidencialConfig cbsResidencialConfig,
+    IMunicipioEmitenteCnpj municipioEmitente) : ICobrancaGeracaoService
 {
     public async Task<CobrancaDetalheDto> GerarAsync(GerarCobrancaParametros p, CancellationToken ct = default)
     {
@@ -395,9 +396,6 @@ public sealed class CobrancaGeracaoService(
             throw new InvalidOperationException("Não foi possível recuperar a senha do certificado A1.");
         }
 
-        var cMunPrest = ResolverMunicipio(cliente.Endereco.Cidade, cliente.Endereco.Uf);
-        var cMunToma = ResolverMunicipio(inquilino.Endereco.Cidade, inquilino.Endereco.Uf);
-
         var desc = MontarDescricaoServico(
             competencia, valorAluguel, condo, iptu, taxa, nfse.ValorCbs ?? 0m, nfse.ValorIbs ?? 0m);
         // PF: identifica prestador por CPF e IM null (ex.: { "prestador": { "cpf": "...", "inscricaoMunicipal": null } }).
@@ -405,6 +403,11 @@ public sealed class CobrancaGeracaoService(
             prestadorPj,
             prestadorPj ? cliente.Cnpj : cliente.Cpf,
             papel: "prestador (cliente emitente)");
+        // O emitente é o cliente. cLocEmi tem de ser o município do CNPJ, mesmo se o imóvel for de outra cidade.
+        var cMunPrest = prestadorEhPj
+            ? await municipioEmitente.ObterCodigoIbgeAsync(docPrest, ct)
+            : ResolverMunicipio(cliente.Endereco.Cidade, cliente.Endereco.Uf);
+        var cMunToma = ResolverMunicipio(inquilino.Endereco.Cidade, inquilino.Endereco.Uf);
         var imPrestador = prestadorEhPj ? cliente.InscricaoMunicipal : null;
         var regime = cliente.RegimeTributario?.ToString();
 
