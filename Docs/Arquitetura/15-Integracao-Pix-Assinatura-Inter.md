@@ -8,8 +8,7 @@ Receber o pagamento do **plano SaaS** via **PIX** na conta corrente da
 **TTHIMOTEO Consultoria e Serviços de Eng. Ltda** (CNPJ `15.809.930/0001-68`),
 Banco Inter CC `44588184-4`, sem Mercado Pago neste momento.
 
-> Distinto da integração de **boleto por cliente** (`13-Integracao-Boleto-Bancario.md`),
-> cujas credenciais são do emitente do aluguel. Aqui as credenciais são da **plataforma**.
+> As credenciais desta integração são da **plataforma**. A cobrança de aluguel não emite boleto bancário.
 
 ## Fluxo
 

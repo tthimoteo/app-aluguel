@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.Json;
 using Aluguel.Application.Abstractions;
 using Aluguel.Application.Cobrancas.BaixarArquivoCobranca;
 using Aluguel.Domain.Clientes;
@@ -14,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Aluguel.Api.Setup;
 
-/// <summary>Em Development, gera cobranças de demonstração (NFS-e + docs + boleto) se a tabela estiver vazia.</summary>
+/// <summary>Em Development, gera cobranças de demonstração (NFS-e + documentos) se a tabela estiver vazia.</summary>
 public static class CobrancaDemoSeeder
 {
     public static async Task SeedAsync(IServiceProvider sp)
@@ -23,7 +22,6 @@ public static class CobrancaDemoSeeder
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var storage = scope.ServiceProvider.GetRequiredService<IFileStorage>();
         var nfsePdf = scope.ServiceProvider.GetRequiredService<INfsePdfGenerator>();
-        var protector = scope.ServiceProvider.GetRequiredService<ISecretProtector>();
         var env = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
 
         var cliente = await db.Clientes.IgnoreQueryFilters()
@@ -33,26 +31,6 @@ public static class CobrancaDemoSeeder
                 || c.Nome == "Cliente Demo"
                 || c.RazaoSocial == "T THIMOTEO CONSULTORIA E SERVICOS DE ENGENHARIA LTDA");
         if (cliente is null) return;
-
-        // Integração de boleto demo (Bradesco) — permite GerarCobranca mesmo sem cadastro manual.
-        if (!await db.IntegracoesBoleto.IgnoreQueryFilters()
-                .AnyAsync(i => i.ClienteId == cliente.Id && i.Ativo))
-        {
-            var publicos = JsonSerializer.Serialize(new Dictionary<string, string>
-            {
-                ["agencia"] = "1234",
-                ["conta"] = "567890",
-                ["carteira"] = "09",
-                ["client_id"] = "demo-client-id",
-            });
-            var segredos = protector.Protect(JsonSerializer.Serialize(new Dictionary<string, string>
-            {
-                ["client_secret"] = "demo-client-secret",
-            }));
-            db.IntegracoesBoleto.Add(new IntegracaoBoletoCliente(
-                cliente.TenantId, cliente.Id, "bradesco", publicos, segredos));
-            await db.SaveChangesAsync();
-        }
 
         if (await db.NotasFiscais.IgnoreQueryFilters().AnyAsync())
             return;
@@ -110,38 +88,25 @@ public static class CobrancaDemoSeeder
 
         var xmlBytes = xmlAutorizado;
         var pdfBytes = nfsePdf.Gerar(xmlBytes, chave, competencia);
-        var boletoBytes = Encoding.UTF8.GetBytes($"%PDF-1.4\n% Boleto competencia {competencia} valor {valor:F2}\n");
 
         var xmlRel = $"{tenantId:D}/{nfse.Id:D}.xml";
         var pdfRel = $"{tenantId:D}/{nfse.Id:D}.pdf";
-        var boletoRel = $"{tenantId:D}/{nfse.Id:D}-boleto.pdf";
 
-        string xmlPath, pdfPath, boletoPath;
+        string xmlPath, pdfPath;
         await using (var s = new MemoryStream(xmlBytes))
             xmlPath = await storage.UploadAsync(BaixarArquivoCobrancaQueryHandler.BucketNfseXml, xmlRel, s, "application/xml");
         await using (var s = new MemoryStream(pdfBytes))
             pdfPath = await storage.UploadAsync(BaixarArquivoCobrancaQueryHandler.BucketNfsePdf, pdfRel, s, "application/pdf");
-        await using (var s = new MemoryStream(boletoBytes))
-            boletoPath = await storage.UploadAsync(BaixarArquivoCobrancaQueryHandler.BucketBoletos, boletoRel, s, "application/pdf");
 
         db.DocumentosFiscais.Add(new DocumentoFiscal(tenantId, nfse.Id, TipoDocumentoFiscal.XML, xmlPath,
             tamanhoBytes: xmlBytes.Length));
         db.DocumentosFiscais.Add(new DocumentoFiscal(tenantId, nfse.Id, TipoDocumentoFiscal.PDF, pdfPath,
             tamanhoBytes: pdfBytes.Length));
 
-        // Vencimento = dia 10 no mês seguinte à competência (mesmo critério da geração real).
-        var venc = Aluguel.Domain.Financeiro.CobrancaVencimento.Calcular(competencia, dia: 10);
-        var boleto = new Boleto(tenantId, clienteId, imovelId, competencia, valor, venc, nfse.Id,
-            nossoNumero: $"BOL{numero}",
-            linhaDigitavel: $"23790.00000 00000.000000 00000.000000 {numero % 10} {numero}",
-            provedorCodigo: "bradesco",
-            idExterno: $"demo-{numero}");
-        boleto.DefinirPdf(boletoPath);
-        db.Boletos.Add(boleto);
-
         if (comPagamento)
         {
-            boleto.MarcarPago();
+            // Vencimento = dia 10 no mês seguinte à competência (mesmo critério da geração real).
+            var venc = Aluguel.Domain.Financeiro.CobrancaVencimento.Calcular(competencia, dia: 10);
             db.Pagamentos.Add(new Pagamento(tenantId, clienteId, imovelId, competencia, valor,
                 venc.AddDays(2), nfseId: nfse.Id));
         }

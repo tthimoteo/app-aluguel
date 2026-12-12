@@ -1,5 +1,6 @@
 using System.Reflection;
 using Aluguel.Application.Abstractions;
+using Aluguel.Application.Cobrancas;
 using Aluguel.Application.Cobrancas.GerarCobranca;
 using Aluguel.Application.Common.Behaviors;
 using FluentValidation;
@@ -17,6 +18,7 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(assembly);
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddScoped<ICobrancaGeracaoService, CobrancaGeracaoService>();
+        services.AddScoped<SincronizarTotalCobrancaNfse>();
         return services;
     }
 }

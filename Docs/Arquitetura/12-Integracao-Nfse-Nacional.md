@@ -18,7 +18,7 @@ Rastreabilidade: especificação §11 (faturamento / NFS-e); sprints em `09-Plan
 1. Prestador (cliente PJ/PF com plano NFS-e) tem certificado A1, IM, código de serviço e endereço.
 2. Em `GerarCobranca` com `EmitirNfse=true`, o app carrega o PFX (`certificates` + `ISecretProtector`), monta a **DPS** (layout v1.02, Anexo I de 10/12/2026), assina com XMLDSig (RSA-SHA256), compacta (GZIP) e envia Base64 via `POST /nfse` na SEFIN (`dpsXmlGZipB64`).
 3. SEFIN valida e devolve `chaveAcesso` + `nfseXmlGZipB64` (ou lista `erros`).
-4. App persiste `NotaFiscalServico` (Emitida), `DocumentoFiscal` (XML autorizado + **DANFSe PDF** via QuestPDF) e gera boleto.
+4. App persiste `NotaFiscalServico` (Emitida) e `DocumentoFiscal` (XML autorizado + **DANFSe PDF** via QuestPDF).
 
 ### DANFSe (PDF) — NT 008/2026
 
@@ -37,9 +37,9 @@ Adapter: `INfseNacionalProvider` → `SefinNfseNacionalProvider` (ou `MockNfseNa
 
 Ao **remover uma cobrança** pendente (`DELETE /api/cobrancas/{id}`):
 
-1. Se não houver NFS-e emitida (sem chave): exclui cobrança/boleto/documentos.
-2. Se a NFS-e foi **emitida há menos de 24h**: envia evento **e101101** à SEFIN (`POST /nfse/{chave}/eventos`, XML `pedRegEvento` assinado + GZIP/Base64), persiste XML do evento (`XMLCancelamento`), marca `Status=Cancelada` (motivo + protocolo) e remove o boleto.
-3. Se a emissão tem **24h ou mais**: cancela a cobrança **só no sistema** (`Status=Cancelada`, boleto removido) e devolve mensagem pedindo cancelamento **manual no portal nacional da NFS-e**. A cobrança não é apagada do histórico fiscal.
+1. Se não houver NFS-e emitida (sem chave): exclui a cobrança e os documentos. Se houver boleto histórico vinculado, ele também é apagado.
+2. Se a NFS-e foi **emitida há menos de 24h**: envia evento **e101101** à SEFIN (`POST /nfse/{chave}/eventos`, XML `pedRegEvento` assinado + GZIP/Base64), persiste XML do evento (`XMLCancelamento`) e marca `Status=Cancelada` (motivo + protocolo).
+3. Se a emissão tem **24h ou mais**: cancela a cobrança **só no sistema** (`Status=Cancelada`) e devolve mensagem pedindo cancelamento **manual no portal nacional da NFS-e**. A cobrança não é apagada do histórico fiscal.
 
 Resposta JSON: `{ removida, cancelamentoNfse, mensagem }` onde `cancelamentoNfse` ∈ `SemNfseEmitida` | `CanceladaAutomaticamente` | `RequerCancelamentoManual`.
 
@@ -75,7 +75,7 @@ Na **primeira NFS-e** de locação residencial de um contrato, o operador escolh
 
 A escolha é **persistida no imóvel** (`opcaoTributariaCbs` + `contratoIdOpcaoTributariaCbs`) e reutilizada nas competências seguintes até o **encerramento/cancelamento** do contrato (quando a opção é limpa). Os percentuais ficam em `Nfse:CbsResidencial` para manutenção quando a legislação mudar. Endpoint de leitura: `GET /api/cobrancas/parametros-cbs-residencial`.
 
-O **valor faturado da cobrança/nota** (e o boleto) é a soma **aluguel + condomínio + IPTU + taxa administrativa + CBS + IBS**. CBS e IBS incidem **somente sobre o aluguel** (com desconto de tarifa social quando aplicável). O `vServ` enviado à SEFIN permanece a base do serviço (aluguel + repasses + taxa, sem embutir CBS/IBS). No ambiente Mock, o XML autorizado discrimina `vBC`, alíquotas, `vCBS` e `vIBS` nos campos `IBSCBS` para o DANFSe refletir esses valores.
+O **valor faturado da cobrança** é o total da NFS-e exibido no DANFSe como **Valor Líquido + IBS/CBS**: valor líquido + CBS + IBS, menos desconto, mais multa e juros. CBS e IBS incidem **somente sobre o aluguel** (com desconto de tarifa social quando aplicável). Depois da emissão, a cobrança usa os valores de CBS e IBS do XML autorizado, e não o cálculo local, quando a SEFIN devolve alíquotas efetivas diferentes. O `vServ` enviado à SEFIN permanece a base do serviço (aluguel + repasses + taxa). No ambiente Mock, o XML autorizado discrimina `vBC`, alíquotas, `vCBS` e `vIBS` nos campos `IBSCBS` para o DANFSe refletir esses valores.
 
 Cadastro do cliente (Minha Conta / Admin): `codigoServico` = cTribNac, `codigoIndicadorOperacao` = cIndOp, `classificacaoTributaria` = cClassTrib — cada um com **6 dígitos** (FluentValidation).
 
@@ -89,6 +89,7 @@ Em **Development**, o padrão é `ProducaoRestrita`. Em outros ambientes, `Mock`
 
 A documentação técnica de homologação foi atualizada em **10/12/2026 14h32** (horário de Brasília) e a de produção em **10/12/2026 14h43**. O leiaute vigente é o **Anexo I v1.02** (`anexo_i-sefin_adn-dps_nfse-snnfse_prodrest-v1-02-20261210.xlsx`), com XSD de produção restrita **20261208**. A DPS e o pedido de evento usam o atributo `versao="1.02"`.
 
+- O emitente é sempre o cliente. `cLocEmi` usa o município IBGE do CNPJ do emitente, mesmo quando o imóvel fica em outra cidade. O município do imóvel permanece em `IBSCBS/imovel/cMun`. Sem essa igualdade a SEFIN responde **E0041** para MEI ou ME/EPP.
 - `finNFSe` fica em `infDPS` (antes de `cLocEmi`); `indDest` é obrigatório na raiz de `infDPS` após `toma` e antes de `serv` (0 = destinatário = tomador). Sem `indDest` a SEFIN responde **E1235**.
 - `IBSCBS` inclui `indFinal` (0 = não é uso/consumo pessoal; 1 = uso ou consumo pessoal). Locação para tomador PF envia `1`; tomador PJ envia `0`.
 - `gUnidImob` aceita `inscImobFisc` (IPTU) e exige `cCIB` ou o endereço do imóvel. O complemento entra em `xCpl` quando existe.

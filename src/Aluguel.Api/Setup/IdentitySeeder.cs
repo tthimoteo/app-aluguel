@@ -40,7 +40,7 @@ public static class IdentitySeeder
         if (!seedDemoUsers)
             return;
 
-        // Demo usa Avançado: NFS-e + boleto (Básico/Intermediário emitem NFS-e sem boleto).
+        // Demo usa Avançado: plano com NFS-e.
         var planoNfse = await db.Planos.FirstOrDefaultAsync(p => p.Codigo == PlanoCodigo.Avancado);
 
         // Cliente Demo = emitente NFS-e (PJ) alinhado ao certificado A1 de testes.
@@ -83,7 +83,7 @@ public static class IdentitySeeder
             await db.SaveChangesAsync();
         }
 
-        // Garante Avançado no Cliente Demo (NFS-e + boleto para seeds/smoke).
+        // Garante Avançado no Cliente Demo (NFS-e para seeds/smoke).
         if (planoNfse is not null && cliente.PlanoId != planoNfse.Id)
         {
             cliente.DefinirPlano(planoNfse.Id);

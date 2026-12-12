@@ -60,7 +60,7 @@ public class CbsResidencialCalculoTests
     }
 
     [Fact]
-    public void Nota_incorpora_ibs_e_cbs_no_valor_faturado()
+    public void Nota_inclui_ibs_e_cbs_no_valor_faturado()
     {
         var nfse = new NotaFiscalServico(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "01/2027",
@@ -75,28 +75,21 @@ public class CbsResidencialCalculoTests
     }
 
     [Fact]
-    public void Total_faturado_soma_repasses_taxa_e_tributos_com_cbs_so_sobre_aluguel()
+    public void Total_faturado_segue_o_liquido_mais_ibs_e_cbs_da_nfse()
     {
-        // Caso anexado: aluguel 2500 + condo 400 + IPTU 115 + taxa 50 = 3065 (vServ);
-        // CBS/IBS 3,12% + 0,1% só sobre 2500 → 78,00 + 2,50; total faturado 3145,50.
-        const decimal aluguel = 2500m;
-        const decimal condo = 400m;
-        const decimal iptu = 115m;
-        const decimal taxa = 50m;
-        var valorServico = aluguel + condo + iptu + taxa;
-
         var nfse = new NotaFiscalServico(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "12/2026",
-            valorServico, valorAluguel: aluguel, valorIptu: iptu, valorCondominio: condo);
+            valorServico: 2123.65m, valorAluguel: 2000m, valorIptu: 113.65m, valorCondominio: 0m);
 
-        var calc = CbsResidencialCalculo.Calcular(aluguel, OpcaoTributariaCbsResidencial.SemTarifaSocial);
-        calc.BaseCalculo.Should().Be(aluguel);
-        calc.ValorCbs.Should().Be(78.00m);
-        calc.ValorIbs.Should().Be(2.50m);
-
+        var calc = CbsResidencialCalculo.Calcular(2000m, OpcaoTributariaCbsResidencial.SemTarifaSocial);
         nfse.DefinirCalculoCbsResidencial(calc);
-        nfse.ValorServico.Should().Be(3065m);
-        nfse.ValorFaturado.Should().Be(3145.50m);
+        nfse.ValorFaturado.Should().Be(2188.05m);
+
+        nfse.AplicarTotaisDaNfse(2123.65m, 67.20m, 0.60m);
+
+        nfse.ValorCbs.Should().Be(67.20m);
+        nfse.ValorIbs.Should().Be(0.60m);
+        nfse.ValorFaturado.Should().Be(2191.45m);
     }
 
     [Fact]

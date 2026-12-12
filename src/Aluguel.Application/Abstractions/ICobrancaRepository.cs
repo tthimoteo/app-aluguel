@@ -21,6 +21,9 @@ public interface ICobrancaRepository
 
     Task<NotaFiscalServico?> ObterNfseAsync(Guid id, CancellationToken ct = default);
 
+    /// <summary>NFS-e emitidas, para alinhar o valor faturado ao XML autorizado.</summary>
+    Task<IReadOnlyList<NotaFiscalServico>> ListarEmitidasAsync(CancellationToken ct = default);
+
     Task<Domain.Financeiro.Boleto?> ObterBoletoPorNfseAsync(Guid nfseId, CancellationToken ct = default);
 
     Task<DocumentoFiscal?> ObterDocumentoAsync(Guid nfseId, TipoDocumentoFiscal tipo, CancellationToken ct = default);

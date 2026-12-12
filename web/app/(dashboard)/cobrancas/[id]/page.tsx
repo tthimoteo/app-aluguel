@@ -136,42 +136,6 @@ export default async function DetalheCobrancaPage({
           </section>
         ) : null}
 
-        <section className="rounded-lg bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border lg:col-span-2">
-          <h3 className="mb-3 text-sm font-semibold">Boleto</h3>
-          {cobranca.temBoletoPdf || cobranca.boletoId ? (
-            <>
-              <dl className="mb-4 grid gap-2 text-sm sm:grid-cols-2">
-                <Linha rotulo="Status" valor={cobranca.statusBoleto ?? "—"} />
-                <Linha rotulo="Vencimento" valor={formatarData(cobranca.dataVencimentoBoleto)} />
-                <Linha rotulo="Valor" valor={formatarMoeda(cobranca.valorBoleto)} />
-                <Linha rotulo="Nosso número" valor={cobranca.nossoNumero ?? "—"} />
-                <Linha
-                  rotulo="Linha digitável"
-                  valor={
-                    cobranca.linhaDigitavel ? (
-                      <span className="break-all font-mono text-xs">{cobranca.linhaDigitavel}</span>
-                    ) : (
-                      "—"
-                    )
-                  }
-                />
-              </dl>
-              {cobranca.temBoletoPdf ? (
-                <a
-                  href={`/api/cobrancas/${cobranca.id}/boleto.pdf`}
-                  className={cn(buttonVariants(), "h-9 rounded-[4px]")}
-                >
-                  Baixar boleto (PDF)
-                </a>
-              ) : (
-                <p className="text-sm text-muted-foreground">PDF do boleto ainda não gerado.</p>
-              )}
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">Nenhum boleto vinculado a esta cobrança.</p>
-          )}
-        </section>
-
         {podeGerenciar ? (
           <AcoesCobranca
             cobrancaId={cobranca.id}

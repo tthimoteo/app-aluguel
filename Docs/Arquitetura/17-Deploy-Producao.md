@@ -23,7 +23,7 @@ Arquivos no repositório:
 - Blueprint Render com variáveis tipadas (`Jwt__*`, `Email__*`, `Cors__Origins__*`)
 - `appsettings.Production.json` (sem segredos)
 - Migração EF automática no startup (`Database__MigrateOnStartup=true`)
-- PIX / NFS-e / Boleto em **Mock** até você habilitar produção
+- PIX / NFS-e em **Mock** até você habilitar produção
 
 ## 2. O que só você consegue fazer (checklist)
 
@@ -109,7 +109,6 @@ Aguarde a propagação DNS (minutos a algumas horas). HTTPS é emitido automatic
 | `Email__GraphTenantId` / `ClientId` / `ClientSecret` | para demo | Mesmos valores do Graph já validados |
 | `InterPix__Ambiente` | MVP = `Mock` | Trocar para `Producao` + cert. Inter depois |
 | `Nfse__Ambiente` | MVP = `Mock` | `ProducaoRestrita` = sandbox SEFIN (exige cert. A1) |
-| `Boleto__Ambiente` | MVP = `Mock` | |
 | `Database__SeedDemoUsers` | opcional | `true` cria `gestor@demo.local` / `Gestor@123456` + cobranças demo; desligar após smoke |
 | `Storage__Provider` | produção = `Supabase` | `Local` só em Development |
 | `Storage__SupabaseUrl` | sim (prod) | Project URL do Supabase |

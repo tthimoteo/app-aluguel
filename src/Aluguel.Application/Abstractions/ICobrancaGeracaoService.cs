@@ -21,7 +21,7 @@ public sealed record GerarCobrancaParametros(
     Guid? UsuarioEmissorId,
     OpcaoTributariaCbsResidencial? OpcaoTributariaCbs = null);
 
-/// <summary>Gera cobrança (NFS-e opcional + boleto) a partir do imóvel/contrato.</summary>
+/// <summary>Gera cobrança (NFS-e e documentos) a partir do imóvel/contrato.</summary>
 public interface ICobrancaGeracaoService
 {
     Task<CobrancaDetalheDto> GerarAsync(GerarCobrancaParametros parametros, CancellationToken ct = default);

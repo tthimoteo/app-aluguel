@@ -35,9 +35,9 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
     public decimal? AliquotaCbsPercentual { get; private set; }
     /// <summary>Alíquota IBS percentual aplicada.</summary>
     public decimal? AliquotaIbsPercentual { get; private set; }
-    /// <summary>Valor calculado de CBS (incluído no valor faturado da cobrança).</summary>
+    /// <summary>Valor de CBS incluído no total da NFS-e e no valor faturado da cobrança.</summary>
     public decimal? ValorCbs { get; private set; }
-    /// <summary>Valor calculado de IBS (incluído no valor faturado da cobrança).</summary>
+    /// <summary>Valor de IBS incluído no total da NFS-e e no valor faturado da cobrança.</summary>
     public decimal? ValorIbs { get; private set; }
     public DateTimeOffset? DataEmissao { get; private set; }
     public Guid? UsuarioEmissorId { get; private set; }
@@ -96,7 +96,9 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
     }
 
     /// <summary>
-    /// Registra IBS/CBS residencial e incorpora os tributos ao valor faturado da cobrança/nota.
+    /// Registra IBS/CBS residencial e inclui os tributos no valor faturado.
+    /// Depois da emissão, <see cref="AplicarTotaisDaNfse"/> substitui esses valores
+    /// pelos totais do XML autorizado.
     /// </summary>
     public void DefinirCalculoCbsResidencial(CbsResidencialResultado calculo)
     {
@@ -108,6 +110,21 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
         ValorCbs = calculo.ValorCbs;
         ValorIbs = calculo.ValorIbs;
         ValorFaturado = ValorServico - Desconto + Multa + Juros + calculo.ValorTributos;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>
+    /// Alinha CBS, IBS e o valor faturado ao total da NFS-e autorizada
+    /// (valor líquido + IBS + CBS).
+    /// </summary>
+    public void AplicarTotaisDaNfse(decimal valorLiquido, decimal valorCbs, decimal valorIbs)
+    {
+        if (valorLiquido < 0 || valorCbs < 0 || valorIbs < 0)
+            throw new ArgumentOutOfRangeException(nameof(valorLiquido), "Totais da NFS-e não podem ser negativos.");
+
+        ValorCbs = valorCbs;
+        ValorIbs = valorIbs;
+        ValorFaturado = valorLiquido - Desconto + Multa + Juros + valorCbs + valorIbs;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 

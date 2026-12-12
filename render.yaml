@@ -69,8 +69,6 @@ services:
         value: Mock
       - key: Nfse__Ambiente
         value: Mock
-      - key: Boleto__Ambiente
-        value: Mock
       # Supabase Storage (buckets privados; service_role só no backend)
       - key: Storage__Provider
         value: Supabase

@@ -1,13 +1,6 @@
 import type { Plano } from "@/lib/api/types";
 import { formatarMoeda } from "@/lib/format";
 
-/**
- * Marketing/descrição de planos: emissão de boleto está desligada na vitrine.
- * A implementação (API, integração bancária, PDF) permanece no código —
- * ligue esta flag quando for reativar o recurso na UI pública.
- */
-export const EXIBIR_EMISSAO_BOLETO_NOS_PLANOS = false;
-
 const ORDEM: Record<string, number> = {
   TRIAL: 0,
   BASICO: 1,
@@ -43,14 +36,6 @@ export function beneficiosDoPlano(plano: Plano): string[] {
     plano.permiteNfse
       ? "Emissão de NFS-e via API Nacional"
       : "Sem emissão de NFS-e neste plano",
-    // Código preservado para reativação futura (ver EXIBIR_EMISSAO_BOLETO_NOS_PLANOS).
-    ...(EXIBIR_EMISSAO_BOLETO_NOS_PLANOS
-      ? [
-          plano.permiteBoleto
-            ? "Emissão de boleto bancário de cobrança"
-            : "Sem emissão de boleto neste plano",
-        ]
-      : []),
     "Gestão de inquilinos e contratos",
     "Dashboard e indicadores operacionais",
   ];

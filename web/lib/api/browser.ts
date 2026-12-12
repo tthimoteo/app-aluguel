@@ -11,7 +11,6 @@ import type {
   Contrato,
   Imovel,
   Inquilino,
-  IntegracaoBoletoCliente,
   OpcaoTributariaCbs,
   PagamentoPlanoPix,
   RemoverCobrancaResultado,
@@ -289,14 +288,6 @@ export const bff = {
     }
     return body as CertificadoDigital;
   },
-  salvarIntegracaoBoleto: (
-    clienteId: string,
-    dados: { provedorCodigo: string; campos: Record<string, string | null> },
-  ) =>
-    bffFetch<IntegracaoBoletoCliente>(`/api/clientes/${clienteId}/integracao-boleto`, {
-      method: "PUT",
-      body: JSON.stringify(dados),
-    }),
   contratarPlano: (planoId: string) =>
     bffFetch<ContratarPlanoResultado>("/api/assinaturas/contratar", {
       method: "POST",

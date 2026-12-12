@@ -42,7 +42,7 @@ export default async function CobrancasPage({
     if (e instanceof ApiError && e.status === 400) {
       return (
         <div>
-          <PageHeader titulo="Cobrança" descricao="Histórico de cobranças de aluguel com NFS-e e boletos." />
+          <PageHeader titulo="Cobrança" descricao="Histórico de cobranças de aluguel com NFS-e." />
           <p className="text-sm text-destructive">{e.message}</p>
         </div>
       );
@@ -95,7 +95,7 @@ export default async function CobrancasPage({
     <div>
       <PageHeader
         titulo="Cobrança"
-        descricao="Histórico de cobranças por competência. Consulte NFS-e (XML/PDF) e boleto quando disponíveis."
+        descricao="Histórico de cobranças por competência. Consulte NFS-e (XML/PDF) e recibo quando disponíveis."
         acao={podeGerar ? <GerarCobrancaDialog imoveis={imoveisParaGerar} /> : null}
       />
       <FiltrosCobranca
@@ -161,7 +161,7 @@ export default async function CobrancasPage({
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         <Link href={`/cobrancas/${c.id}`} className="block">
-                          {[c.temXml && "XML", c.temPdfNfse && "PDF", c.temBoletoPdf && "Boleto", c.temRecibo && "Recibo"]
+                          {[c.temXml && "XML", c.temPdfNfse && "PDF", c.temRecibo && "Recibo"]
                             .filter(Boolean)
                             .join(" · ") || "—"}
                         </Link>

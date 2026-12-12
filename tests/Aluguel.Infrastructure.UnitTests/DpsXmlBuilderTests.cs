@@ -146,6 +146,39 @@ public class DpsXmlBuilderTests
     }
 
     [Fact]
+    public void Montar_emissao_usa_municipio_do_emitente_mesmo_com_imovel_em_outra_cidade()
+    {
+        var opts = new NfseOptions { Ambiente = "ProducaoRestrita", IncluirIbsCbs = true };
+        var pedido = new NfseEmissaoPedido(
+            Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
+            "12/2026",
+            2000m,
+            "Aluguel competência 12/2026",
+            new NfsePartePrestador(
+                "15809930000168", true, null, "PRESTADOR TESTE",
+                null, null, "990301", "020101", "200027", "SimplesNacional",
+                "3550308", "03159070", "Rua Faria Lobato", "137", null, "Vila Santa Clara"),
+            new NfseParteTomador(
+                "52998224725", false, "Tomador Teste", null,
+                null, null, "3304557",
+                "20040002", "Av Rio Branco", "1", null, "Centro"),
+            Array.Empty<byte>(),
+            "senha",
+            new NfseDadosImovel(
+                "3304557", "20040002", "Av Rio Branco", "1", null, "Centro",
+                "123", NfseCodigosPadrao.CodigoNbsResidencial));
+
+        var xml = DpsXmlBuilder.Montar(pedido, opts, "100000000000001",
+            new DateTimeOffset(2026, 12, 12, 15, 0, 0, TimeSpan.FromHours(-3)), out var idDps);
+
+        idDps.Should().StartWith("DPS3550308");
+        xml.Should().Contain("<cLocEmi>3550308</cLocEmi>");
+        xml.Should().Contain("<cLocPrestacao>3550308</cLocPrestacao>");
+        xml.Should().Contain("<imovel><cMun>3304557</cMun>");
+        NfseSchema.Validar(xml, "DPS_v1.02.xsd").Should().BeEmpty();
+    }
+
+    [Fact]
     public void Montar_locacao_troca_cIndOp_legado_020201_pelo_020101()
     {
         var opts = new NfseOptions { Ambiente = "ProducaoRestrita", IncluirIbsCbs = true };
@@ -175,6 +208,7 @@ public class DpsXmlBuilderTests
         var xml = DpsXmlBuilder.Montar(pedido, opts, "100000000000001",
             new DateTimeOffset(2026, 12, 10, 15, 0, 0, TimeSpan.FromHours(-3)), out _);
 
+        xml.Should().Contain("<cLocEmi>3550308</cLocEmi>");
         xml.Should().Contain("<cTribNac>990301</cTribNac>");
         xml.Should().Contain("<cIndOp>020101</cIndOp>");
         xml.Should().NotContain("<cIndOp>020201</cIndOp>");
