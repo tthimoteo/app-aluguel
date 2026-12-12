@@ -12,13 +12,13 @@ public class CbsResidencialCalculoTests
     {
         var r = CbsResidencialCalculo.Calcular(3500m, OpcaoTributariaCbsResidencial.TarifaSocial);
 
-        r.DescontoAplicado.Should().Be(600m);
-        r.BaseCalculo.Should().Be(2900m);
-        r.AliquotaCbsPercentual.Should().Be(11.3m);
+        r.DescontoAplicado.Should().Be(651m);
+        r.BaseCalculo.Should().Be(2849m);
+        r.AliquotaCbsPercentual.Should().Be(3.12m);
         r.AliquotaIbsPercentual.Should().Be(0.1m);
-        r.ValorCbs.Should().Be(327.70m); // 2900 * 11.3%
-        r.ValorIbs.Should().Be(2.90m);   // 2900 * 0.1%
-        r.ValorTributos.Should().Be(330.60m);
+        r.ValorCbs.Should().Be(88.89m); // 2849 * 3.12%
+        r.ValorIbs.Should().Be(2.85m);  // 2849 * 0.1%
+        r.ValorTributos.Should().Be(91.74m);
     }
 
     [Fact]

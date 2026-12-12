@@ -5,7 +5,7 @@ namespace Aluguel.Domain.Fiscal;
 /// </summary>
 public enum OpcaoTributariaCbsResidencial
 {
-    /// <summary>Desconto de tarifa social na base + alíquota maior (ex.: R$ 600 e 11,3%).</summary>
+    /// <summary>Desconto de tarifa social na base + CBS reduzida a 30% da alíquota cheia (ex.: R$ 651 e 3,12%).</summary>
     TarifaSocial = 1,
 
     /// <summary>Sem desconto social + alíquota de CBS (ex.: 10,4%).</summary>
