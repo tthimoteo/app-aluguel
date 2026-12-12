@@ -1,7 +1,7 @@
 /** Parâmetros padrão de IBS/CBS residencial (espelham Nfse:CbsResidencial no backend). */
 export const CBS_RESIDENCIAL_PADRAO = {
-  descontoTarifaSocial: 600,
-  aliquotaTarifaSocialPercentual: 11.3,
+  descontoTarifaSocial: 651,
+  aliquotaTarifaSocialPercentual: 3.12,
   aliquotaIbsTarifaSocialPercentual: 0.1,
   aliquotaSemTarifaSocialPercentual: 10.4,
   aliquotaIbsSemTarifaSocialPercentual: 0.1,

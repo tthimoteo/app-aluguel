@@ -24,14 +24,14 @@ public sealed record CbsResidencialResultado(
 
 /// <summary>
 /// Cálculo de IBS/CBS para locação residencial.
-/// Tarifa social: base = max(0, aluguel − desconto); CBS e IBS com alíquotas próprias.
+/// Tarifa social: base = max(0, aluguel − desconto); CBS a 30% da alíquota cheia (3,12%) e IBS próprio.
 /// Sem tarifa: base = aluguel; CBS e IBS com alíquotas próprias (padrão CBS 10,4% + IBS 0,1%).
 /// </summary>
 public static class CbsResidencialCalculo
 {
     public static readonly CbsResidencialParametros Padrao = new(
-        DescontoTarifaSocial: 600m,
-        AliquotaCbsTarifaSocialPercentual: 11.3m,
+        DescontoTarifaSocial: 651m,
+        AliquotaCbsTarifaSocialPercentual: 3.12m,
         AliquotaIbsTarifaSocialPercentual: 0.1m,
         AliquotaCbsSemTarifaSocialPercentual: 10.4m,
         AliquotaIbsSemTarifaSocialPercentual: 0.1m);

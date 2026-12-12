@@ -10,10 +10,10 @@ public sealed class CbsResidencialOptions
 {
     public const string SectionName = "Nfse:CbsResidencial";
 
-    /// <summary>Desconto de tarifa social na base (R$). Padrão 600.</summary>
+    /// <summary>Desconto de tarifa social na base (R$). Padrão 651.</summary>
     public decimal DescontoTarifaSocial { get; set; } = CbsResidencialCalculo.Padrao.DescontoTarifaSocial;
 
-    /// <summary>Alíquota CBS (%) com tarifa social. Padrão 11,3.</summary>
+    /// <summary>Alíquota CBS (%) com tarifa social. Padrão 3,12 (30% de 10,4).</summary>
     public decimal AliquotaTarifaSocialPercentual { get; set; } =
         CbsResidencialCalculo.Padrao.AliquotaCbsTarifaSocialPercentual;
 
