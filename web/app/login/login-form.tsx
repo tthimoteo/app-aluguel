@@ -8,26 +8,13 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { destinoPosLogin } from "@/lib/auth/redirect-seguro";
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [erro, setErro] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-
-  function destinoSeguro(): string {
-    const from = searchParams.get("from");
-    if (
-      from &&
-      from.startsWith("/") &&
-      !from.startsWith("//") &&
-      !from.startsWith("/login") &&
-      from !== "/"
-    ) {
-      return from;
-    }
-    return "/inicio";
-  }
 
   async function onSubmit(formData: FormData) {
     setErro(null);
@@ -54,7 +41,7 @@ export function LoginForm() {
       !ehAdmin && body?.usuario?.clientes?.some((c) => c.acessoRestrito) === true;
 
     startTransition(() => {
-      router.push(restrito ? "/minha-conta" : destinoSeguro());
+      router.push(restrito ? "/minha-conta" : destinoPosLogin(searchParams.get("from")));
       router.refresh();
     });
   }
@@ -126,11 +113,6 @@ export function LoginForm() {
             Voltar à página inicial
           </Link>
         </p>
-        {process.env.NODE_ENV === "development" ? (
-          <p className="mt-4 text-center text-xs text-muted-foreground">
-            Demo: <span className="font-medium">gestor@demo.local</span> / Gestor@123456
-          </p>
-        ) : null}
       </div>
     </div>
   );

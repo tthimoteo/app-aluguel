@@ -26,7 +26,7 @@ ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Aluguel.Api
 cd web && npm install && npm run dev
 ```
 
-API: `http://localhost:5272` · App: `http://localhost:3000` · login demo: `gestor@demo.local` / `Gestor@123456`.
+API: `http://localhost:5272` · App: `http://localhost:3000`.
 
 ## Produção (domínio Lucrare)
 

@@ -18,13 +18,7 @@ npm install
 npm run dev
 ```
 
-Abra [http://localhost:3000](http://localhost:3000). Em Development, usuários demo da API:
-
-| Perfil | E-mail | Senha |
-|---|---|---|
-| Administrador | `admin@aluguel.local` | `Admin@123456` |
-| Gestor | `gestor@demo.local` | `Gestor@123456` |
-| Analista | `analista@demo.local` | `Analista@123456` |
+Abra [http://localhost:3000](http://localhost:3000). Credenciais de desenvolvimento ficam apenas no seed da API (não documentadas aqui).
 
 ## O que está no esqueleto
 
