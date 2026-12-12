@@ -34,7 +34,7 @@ Guia completo: [`Docs/Arquitetura/17-Deploy-Producao.md`](Docs/Arquitetura/17-De
 
 | Camada | Host | Domínio sugerido |
 |---|---|---|
-| Frontend | Vercel | `https://aluguel.lucrarecontabilidade.com.br` |
+| Frontend | Vercel | `https://lunno.lucrarecontabilidade.com.br` |
 | API | Render (Docker) | `https://api.aluguel.lucrarecontabilidade.com.br` |
 
 Arquivos: `Dockerfile`, `render.yaml`, `web/vercel.json`.

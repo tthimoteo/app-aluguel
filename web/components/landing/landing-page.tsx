@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -13,6 +12,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
 import { SiteHeader } from "@/components/landing/site-header";
 import { beneficiosDoPlano, precoRotulo } from "@/lib/planos";
 import type { Plano } from "@/lib/api/types";
@@ -176,14 +176,7 @@ export function LandingPage({ planos }: { planos: Plano[] }) {
           <div className="absolute bottom-0 left-1/4 size-56 rounded-full bg-white/10 blur-3xl" />
           <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-[1.15fr_0.85fr] md:items-center md:px-6 md:py-24">
             <div className="animate-[fadeUp_0.7s_ease-out]">
-              <Image
-                src="/lunno-logo-badge.png"
-                alt="Lunno"
-                width={280}
-                height={76}
-                className="mb-6 h-auto w-[min(100%,280px)] rounded-[4px] object-contain"
-                priority
-              />
+              <Logo surface="orange" className="mb-6" />
               <h1 className="max-w-xl text-3xl font-bold leading-tight text-white md:text-5xl md:leading-[1.15]">
                 Gerencie seus imóveis, receba seus aluguéis e emita NFS-e em um único sistema.
               </h1>

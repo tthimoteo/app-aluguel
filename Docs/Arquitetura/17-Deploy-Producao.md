@@ -4,7 +4,7 @@ Publicação do **APP Aluguel** na web, alinhada à stack oficial (§19 / `01-Ar
 
 | Camada | Serviço | URL sugerida |
 |---|---|---|
-| Frontend | **Vercel** (Next.js 15) | `https://aluguel.lucrarecontabilidade.com.br` |
+| Frontend | **Vercel** (Next.js 15) | `https://lunno.lucrarecontabilidade.com.br` |
 | API | **Render** (Docker .NET 9) | `https://api.aluguel.lucrarecontabilidade.com.br` |
 | Banco | **Render Postgres** (MVP) ou Supabase | interno / connection string |
 | E-mail | Microsoft Graph (`Mail.Send`) | já configurado no Entra |
@@ -66,7 +66,7 @@ Faça nesta ordem. Marque cada item.
 | `API_URL` | `https://api.aluguel.lucrarecontabilidade.com.br` (ou a URL `.onrender.com` temporária) |
 
 5. Deploy. Anote a URL `*.vercel.app`.
-6. **Settings → Domains** → adicione `aluguel.lucrarecontabilidade.com.br`.
+6. **Settings → Domains** → adicione `lunno.lucrarecontabilidade.com.br`.
 7. Atualize no Render a env `Cors__Origins__0` / `__1` com as URLs finais do frontend e faça **Manual Deploy** da API.
 
 ### C) DNS em `lucrarecontabilidade.com.br`
@@ -91,7 +91,7 @@ Aguarde a propagação DNS (minutos a algumas horas). HTTPS é emitido automatic
 ### D) Validação ponta a ponta
 
 1. `https://api.aluguel.lucrarecontabilidade.com.br/health`
-2. `https://aluguel.lucrarecontabilidade.com.br/` — landing
+2. `https://lunno.lucrarecontabilidade.com.br/` — landing
 3. Formulário **Ver Demonstração** → e-mail em `tthimoteoconsultoria@gmail.com`
 4. Cadastro Trial / login → `/inicio`
 
@@ -134,7 +134,7 @@ Se preferir **não** criar conta Vercel:
 1. No Render: **New → Web Service** → mesmo repo, **Root Directory** `web`.
 2. Runtime **Node**, Build: `npm install && npm run build`, Start: `npm run start`.
 3. Env: `API_URL=https://api.aluguel...`, `PORT` (Render injeta).
-4. Custom domain `aluguel.lucrarecontabilidade.com.br` no serviço Node.
+4. Custom domain `lunno.lucrarecontabilidade.com.br` no serviço Node.
 
 A arquitetura oficial recomenda Vercel (CDN + edge); Render Node funciona para MVP.
 

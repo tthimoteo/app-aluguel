@@ -6,7 +6,7 @@
 #
 # Domínios sugeridos:
 #   API:  https://api.aluguel.lucrarecontabilidade.com.br
-#   App:  https://aluguel.lucrarecontabilidade.com.br  (Vercel)
+#   App:  https://lunno.lucrarecontabilidade.com.br  (Vercel)
 
 databases:
   - name: aluguel-db
@@ -48,7 +48,7 @@ services:
         sync: false
       # Origens CORS do frontend em produção (ajuste após criar o domínio na Vercel)
       - key: Cors__Origins__0
-        value: https://aluguel.lucrarecontabilidade.com.br
+        value: https://lunno.lucrarecontabilidade.com.br
       - key: Cors__Origins__1
         value: https://aluguel-lucrare.vercel.app
       - key: Email__Ambiente
@@ -56,7 +56,7 @@ services:
       - key: Email__GraphSenderUser
         value: thiago.thimoteo@lucrarecontabilidade.com.br
       - key: Email__RemetenteNome
-        value: APP Aluguel · Lucrare
+        value: Lunno
       - key: Email__DestinatarioDemonstracao
         value: tthimoteoconsultoria@gmail.com
       - key: Email__GraphTenantId
