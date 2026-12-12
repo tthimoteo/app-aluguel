@@ -13,7 +13,7 @@ public sealed class CbsResidencialOptions
     /// <summary>Desconto de tarifa social na base (R$). Padrão 651.</summary>
     public decimal DescontoTarifaSocial { get; set; } = CbsResidencialCalculo.Padrao.DescontoTarifaSocial;
 
-    /// <summary>Alíquota CBS (%) com tarifa social. Padrão 3,12 (30% de 10,4).</summary>
+    /// <summary>Alíquota CBS (%) com tarifa social. Padrão 10,4.</summary>
     public decimal AliquotaTarifaSocialPercentual { get; set; } =
         CbsResidencialCalculo.Padrao.AliquotaCbsTarifaSocialPercentual;
 
@@ -21,7 +21,7 @@ public sealed class CbsResidencialOptions
     public decimal AliquotaIbsTarifaSocialPercentual { get; set; } =
         CbsResidencialCalculo.Padrao.AliquotaIbsTarifaSocialPercentual;
 
-    /// <summary>Alíquota CBS (%) sem tarifa social. Padrão 10,4.</summary>
+    /// <summary>Alíquota CBS (%) sem tarifa social. Padrão 3,12.</summary>
     public decimal AliquotaSemTarifaSocialPercentual { get; set; } =
         CbsResidencialCalculo.Padrao.AliquotaCbsSemTarifaSocialPercentual;
 
