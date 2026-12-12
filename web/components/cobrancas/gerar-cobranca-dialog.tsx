@@ -24,6 +24,10 @@ import {
   type CbsResidencialParametros,
 } from "@/lib/cbs-residencial";
 import {
+  competenciaAtualParaPeriodicidade,
+  rotuloSegundaDaSemana,
+} from "@/lib/competencia-semanal";
+import {
   competenciaValida,
   formatarMoeda,
   mascaraCompetencia,
@@ -53,12 +57,6 @@ export type ImovelParaCobranca = {
   contratoIdOpcaoTributariaCbs: string | null;
 };
 
-function competenciaAtual(): string {
-  const agora = new Date();
-  const mes = String(agora.getMonth() + 1).padStart(2, "0");
-  return `${mes}/${agora.getFullYear()}`;
-}
-
 function formatarAliquota(pct: number): string {
   return `${pct.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 }
@@ -67,7 +65,9 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
   const [imovelId, setImovelId] = useState(imoveis[0]?.id ?? "");
-  const [competencia, setCompetencia] = useState(competenciaAtual());
+  const [competencia, setCompetencia] = useState(() =>
+    competenciaAtualParaPeriodicidade(imoveis[0]?.periodicidadeCobranca),
+  );
   const [pending, setPending] = useState(false);
 
   const [incluirCondo, setIncluirCondo] = useState(true);
@@ -119,6 +119,11 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
       cancelado = true;
     };
   }, [aberto]);
+
+  useEffect(() => {
+    if (!aberto) return;
+    setCompetencia(competenciaAtualParaPeriodicidade(selecionado?.periodicidadeCobranca));
+  }, [aberto, selecionado]);
 
   useEffect(() => {
     if (!selecionado) return;
@@ -325,6 +330,11 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                     }
                     className="h-10 rounded-[4px]"
                   />
+                  {selecionado?.periodicidadeCobranca === "Semanal" ? (
+                    <p className="text-xs text-muted-foreground">
+                      Segunda-feira da semana: {rotuloSegundaDaSemana()}
+                    </p>
+                  ) : null}
                   {selecionado?.competenciaInicial ? (
                     <p className="text-xs text-muted-foreground">
                       Inicial do imóvel: {selecionado.competenciaInicial}
@@ -553,7 +563,7 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
               ) : null}
               {selecionado?.periodicidadeCobranca === "Semanal" ? (
                 <p className="text-xs text-muted-foreground">
-                  Contrato semanal: competência Sww/AAAA (semana ISO). Geração automática na segunda;
+                  Contrato semanal: a competência usa a segunda-feira da semana atual. Geração automática na segunda;
                   vencimento:{" "}
                   {selecionado.tipoSemanaCobranca === "SemanaCompleta" ? "sábado" : "sexta-feira"}.
                 </p>
