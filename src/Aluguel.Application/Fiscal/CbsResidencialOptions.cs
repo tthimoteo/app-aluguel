@@ -21,7 +21,7 @@ public sealed class CbsResidencialOptions
     public decimal AliquotaIbsTarifaSocialPercentual { get; set; } =
         CbsResidencialCalculo.Padrao.AliquotaIbsTarifaSocialPercentual;
 
-    /// <summary>Alíquota CBS (%) sem tarifa social. Padrão 3,65.</summary>
+    /// <summary>Alíquota CBS (%) sem tarifa social. Padrão 10,4.</summary>
     public decimal AliquotaSemTarifaSocialPercentual { get; set; } =
         CbsResidencialCalculo.Padrao.AliquotaCbsSemTarifaSocialPercentual;
 

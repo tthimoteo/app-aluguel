@@ -3,7 +3,7 @@ export const CBS_RESIDENCIAL_PADRAO = {
   descontoTarifaSocial: 600,
   aliquotaTarifaSocialPercentual: 11.3,
   aliquotaIbsTarifaSocialPercentual: 0.1,
-  aliquotaSemTarifaSocialPercentual: 3.65,
+  aliquotaSemTarifaSocialPercentual: 10.4,
   aliquotaIbsSemTarifaSocialPercentual: 0.1,
 } as const;
 
