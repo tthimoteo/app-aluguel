@@ -89,6 +89,7 @@ public static class DependencyInjection
 
         services.AddSingleton<ISecretProtector, AesSecretProtector>();
         services.AddSingleton<INfsePdfGenerator, NfseDanfsePdfGenerator>();
+        services.AddSingleton<INfseTotaisAutorizadosReader, NfseTotaisAutorizadosReader>();
         services.AddSingleton(TimeProvider.System);
         services.AddHostedService<AssinaturaCicloHostedService>();
         services.AddHttpClient();

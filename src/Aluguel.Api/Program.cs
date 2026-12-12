@@ -124,6 +124,8 @@ if (builder.Configuration.GetValue("Database:MigrateOnStartup", true))
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
+    var sincronizarTotais = scope.ServiceProvider.GetRequiredService<Aluguel.Application.Cobrancas.SincronizarTotalCobrancaNfse>();
+    await sincronizarTotais.SincronizarEmitidasAsync();
 }
 
 // Roles + admin sempre. Demo: Development por padrão; Database:SeedDemoUsers=false desliga mesmo em Development.

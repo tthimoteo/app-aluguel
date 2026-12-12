@@ -1,6 +1,7 @@
 using System.Globalization;
 using Aluguel.Application.Abstractions;
 using Aluguel.Application.Auditoria;
+using Aluguel.Application.Cobrancas;
 using Aluguel.Application.Cobrancas.BaixarArquivoCobranca;
 using Aluguel.Application.Clientes.EnviarCertificadoCliente;
 using Aluguel.Application.Common.Validacoes;
@@ -24,7 +25,8 @@ public sealed class CobrancaGeracaoService(
     ISecretProtector protector,
     IAuditoriaService auditoria,
     ICbsResidencialConfig cbsResidencialConfig,
-    IMunicipioEmitenteCnpj municipioEmitente) : ICobrancaGeracaoService
+    IMunicipioEmitenteCnpj municipioEmitente,
+    SincronizarTotalCobrancaNfse sincronizarTotal) : ICobrancaGeracaoService
 {
     public async Task<CobrancaDetalheDto> GerarAsync(GerarCobrancaParametros p, CancellationToken ct = default)
     {
@@ -119,6 +121,7 @@ public sealed class CobrancaGeracaoService(
                 agora);
 
             var xmlBytes = emissao.XmlNfse;
+            sincronizarTotal.Aplicar(nfse, xmlBytes);
             var pdfBytes = nfsePdf.Gerar(xmlBytes, emissao.ChaveAcesso!, competencia);
 
             var xmlRel = $"{imovel.TenantId:D}/{nfse.Id:D}.xml";

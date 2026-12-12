@@ -177,6 +177,11 @@ public class CobrancaRepository(AppDbContext db) : ICobrancaRepository
     public Task<NotaFiscalServico?> ObterNfseAsync(Guid id, CancellationToken ct = default) =>
         db.NotasFiscais.Include(n => n.Documentos).FirstOrDefaultAsync(n => n.Id == id, ct);
 
+    public async Task<IReadOnlyList<NotaFiscalServico>> ListarEmitidasAsync(CancellationToken ct = default) =>
+        await db.NotasFiscais
+            .Where(n => n.Status == StatusNfse.Emitida)
+            .ToListAsync(ct);
+
     public Task<Boleto?> ObterBoletoPorNfseAsync(Guid nfseId, CancellationToken ct = default) =>
         db.Boletos.FirstOrDefaultAsync(b => b.NfseId == nfseId, ct);
 

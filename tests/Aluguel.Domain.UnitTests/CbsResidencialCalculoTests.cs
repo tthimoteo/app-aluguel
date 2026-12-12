@@ -60,7 +60,7 @@ public class CbsResidencialCalculoTests
     }
 
     [Fact]
-    public void Nota_registra_ibs_e_cbs_sem_somar_ao_valor_faturado()
+    public void Nota_inclui_ibs_e_cbs_no_valor_faturado()
     {
         var nfse = new NotaFiscalServico(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "01/2027",
@@ -71,32 +71,25 @@ public class CbsResidencialCalculoTests
 
         nfse.ValorCbs.Should().Be(62.40m); // 2000 * 3.12%
         nfse.ValorIbs.Should().Be(2m);     // 2000 * 0.1%
-        nfse.ValorFaturado.Should().Be(2908m);
+        nfse.ValorFaturado.Should().Be(2972.40m); // 2908 + 62.40 + 2
     }
 
     [Fact]
-    public void Total_faturado_iguala_o_valor_da_nfse_sem_somar_cbs_e_ibs()
+    public void Total_faturado_segue_o_liquido_mais_ibs_e_cbs_da_nfse()
     {
-        // Aluguel 2500 + condo 400 + IPTU 115 + taxa 50 = 3065 (vServ da NFS-e).
-        // CBS/IBS continuam calculados só sobre o aluguel e não entram no faturado.
-        const decimal aluguel = 2500m;
-        const decimal condo = 400m;
-        const decimal iptu = 115m;
-        const decimal taxa = 50m;
-        var valorServico = aluguel + condo + iptu + taxa;
-
         var nfse = new NotaFiscalServico(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "12/2026",
-            valorServico, valorAluguel: aluguel, valorIptu: iptu, valorCondominio: condo);
+            valorServico: 2123.65m, valorAluguel: 2000m, valorIptu: 113.65m, valorCondominio: 0m);
 
-        var calc = CbsResidencialCalculo.Calcular(aluguel, OpcaoTributariaCbsResidencial.SemTarifaSocial);
-        calc.BaseCalculo.Should().Be(aluguel);
-        calc.ValorCbs.Should().Be(78.00m);
-        calc.ValorIbs.Should().Be(2.50m);
-
+        var calc = CbsResidencialCalculo.Calcular(2000m, OpcaoTributariaCbsResidencial.SemTarifaSocial);
         nfse.DefinirCalculoCbsResidencial(calc);
-        nfse.ValorServico.Should().Be(3065m);
-        nfse.ValorFaturado.Should().Be(3065m);
+        nfse.ValorFaturado.Should().Be(2188.05m);
+
+        nfse.AplicarTotaisDaNfse(2123.65m, 67.20m, 0.60m);
+
+        nfse.ValorCbs.Should().Be(67.20m);
+        nfse.ValorIbs.Should().Be(0.60m);
+        nfse.ValorFaturado.Should().Be(2191.45m);
     }
 
     [Fact]

@@ -79,6 +79,10 @@ public sealed class FakeCobrancaRepository : ICobrancaRepository
     public Task<NotaFiscalServico?> ObterNfseAsync(Guid id, CancellationToken ct = default) =>
         Task.FromResult(Nfses.FirstOrDefault(n => n.Id == id));
 
+    public Task<IReadOnlyList<NotaFiscalServico>> ListarEmitidasAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<NotaFiscalServico>>(
+            Nfses.Where(n => n.Status == StatusNfse.Emitida).ToList());
+
     public Task<Boleto?> ObterBoletoPorNfseAsync(Guid nfseId, CancellationToken ct = default) =>
         Task.FromResult(Boletos.FirstOrDefault(b => b.NfseId == nfseId));
 
