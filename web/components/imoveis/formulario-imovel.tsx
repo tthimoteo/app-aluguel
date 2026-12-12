@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { bff, BffError, type NovoImovelInput } from "@/lib/api/browser";
 import type { Imovel } from "@/lib/api/types";
-import { filtrarClientesAcessiveis, type ClienteOpcao } from "@/lib/clientes-acesso";
+import type { ClienteOpcao } from "@/lib/clientes-acesso";
 import { cn } from "@/lib/utils";
 
 const TIPOS: { valor: NovoImovelInput["tipo"]; rotulo: string }[] = [
@@ -45,18 +45,10 @@ export function FormularioImovel({
   const edicao = Boolean(imovel);
   const [pending, setPending] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [filtroCliente, setFiltroCliente] = useState("");
   const [clienteId, setClienteId] = useState(imovel?.clienteId ?? clienteInicial);
   const [endereco, setEndereco] = useState<EnderecoFormulario>(() =>
     imovel ? enderecoDeApi(imovel.endereco) : enderecoVazio(),
   );
-
-  const opcoesCliente = useMemo(() => {
-    const filtrados = filtrarClientesAcessiveis(clientes, filtroCliente);
-    const atual = clientes.find((c) => c.id === clienteId);
-    if (atual && !filtrados.some((c) => c.id === atual.id)) return [atual, ...filtrados];
-    return filtrados;
-  }, [clientes, filtroCliente, clienteId]);
 
   async function onSubmit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -135,16 +127,6 @@ export function FormularioImovel({
       <div className="grid gap-4 sm:grid-cols-2">
         {!edicao ? (
           <Campo rotulo="Cliente" htmlFor="clienteId" classe="sm:col-span-2">
-            {clientes.length > 1 ? (
-              <Input
-                type="search"
-                value={filtroCliente}
-                onChange={(e) => setFiltroCliente(e.target.value)}
-                placeholder="Buscar cliente"
-                className="mb-2 h-10 rounded-[4px]"
-                aria-label="Buscar cliente"
-              />
-            ) : null}
             <select
               id="clienteId"
               name="clienteId"
@@ -154,7 +136,7 @@ export function FormularioImovel({
               className={selectClass}
               data-cliente-inicial={clienteInicial}
             >
-              {opcoesCliente.map((c) => (
+              {clientes.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nome}
                   {c.detalhe ? ` (${c.detalhe})` : ""}
