@@ -14,25 +14,25 @@ public class CbsResidencialCalculoTests
 
         r.DescontoAplicado.Should().Be(651m);
         r.BaseCalculo.Should().Be(2849m);
-        r.AliquotaCbsPercentual.Should().Be(3.12m);
+        r.AliquotaCbsPercentual.Should().Be(10.4m);
         r.AliquotaIbsPercentual.Should().Be(0.1m);
-        r.ValorCbs.Should().Be(88.89m); // 2849 * 3.12%
-        r.ValorIbs.Should().Be(2.85m);  // 2849 * 0.1%
-        r.ValorTributos.Should().Be(91.74m);
+        r.ValorCbs.Should().Be(296.30m); // 2849 * 10.4%
+        r.ValorIbs.Should().Be(2.85m);   // 2849 * 0.1%
+        r.ValorTributos.Should().Be(299.15m);
     }
 
     [Fact]
-    public void Sem_tarifa_social_usa_cbs_10_4_e_ibs_sobre_aluguel()
+    public void Sem_tarifa_social_usa_cbs_3_12_e_ibs_sobre_aluguel()
     {
         var r = CbsResidencialCalculo.Calcular(3500m, OpcaoTributariaCbsResidencial.SemTarifaSocial);
 
         r.DescontoAplicado.Should().Be(0m);
         r.BaseCalculo.Should().Be(3500m);
-        r.AliquotaCbsPercentual.Should().Be(10.4m);
+        r.AliquotaCbsPercentual.Should().Be(3.12m);
         r.AliquotaIbsPercentual.Should().Be(0.1m);
-        r.ValorCbs.Should().Be(364.00m); // 3500 * 10.4%
+        r.ValorCbs.Should().Be(109.20m); // 3500 * 3.12%
         r.ValorIbs.Should().Be(3.50m);   // 3500 * 0.1%
-        r.ValorTributos.Should().Be(367.50m);
+        r.ValorTributos.Should().Be(112.70m);
     }
 
     [Fact]
@@ -69,16 +69,16 @@ public class CbsResidencialCalculoTests
         var calc = CbsResidencialCalculo.Calcular(2000m, OpcaoTributariaCbsResidencial.SemTarifaSocial);
         nfse.DefinirCalculoCbsResidencial(calc);
 
-        nfse.ValorCbs.Should().Be(208m);  // 2000 * 10.4%
-        nfse.ValorIbs.Should().Be(2m);    // 2000 * 0.1%
-        nfse.ValorFaturado.Should().Be(3118m); // 2908 + 208 + 2
+        nfse.ValorCbs.Should().Be(62.40m); // 2000 * 3.12%
+        nfse.ValorIbs.Should().Be(2m);     // 2000 * 0.1%
+        nfse.ValorFaturado.Should().Be(2972.40m); // 2908 + 62.40 + 2
     }
 
     [Fact]
     public void Total_faturado_soma_repasses_taxa_e_tributos_com_cbs_so_sobre_aluguel()
     {
         // Caso anexado: aluguel 2500 + condo 400 + IPTU 115 + taxa 50 = 3065 (vServ);
-        // CBS/IBS 10,4% + 0,1% só sobre 2500 → 260,00 + 2,50; total faturado 3327,50.
+        // CBS/IBS 3,12% + 0,1% só sobre 2500 → 78,00 + 2,50; total faturado 3145,50.
         const decimal aluguel = 2500m;
         const decimal condo = 400m;
         const decimal iptu = 115m;
@@ -91,12 +91,12 @@ public class CbsResidencialCalculoTests
 
         var calc = CbsResidencialCalculo.Calcular(aluguel, OpcaoTributariaCbsResidencial.SemTarifaSocial);
         calc.BaseCalculo.Should().Be(aluguel);
-        calc.ValorCbs.Should().Be(260.00m);
+        calc.ValorCbs.Should().Be(78.00m);
         calc.ValorIbs.Should().Be(2.50m);
 
         nfse.DefinirCalculoCbsResidencial(calc);
         nfse.ValorServico.Should().Be(3065m);
-        nfse.ValorFaturado.Should().Be(3327.50m);
+        nfse.ValorFaturado.Should().Be(3145.50m);
     }
 
     [Fact]
