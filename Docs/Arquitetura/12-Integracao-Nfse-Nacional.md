@@ -62,7 +62,7 @@ Resposta JSON: `{ removida, cancelamentoNfse, mensagem }` onde `cancelamentoNfse
 | `CbsResidencial:DescontoTarifaSocial` | Desconto na base (R$) — padrão **600** |
 | `CbsResidencial:AliquotaTarifaSocialPercentual` | CBS (%) com tarifa social — padrão **11,3** |
 | `CbsResidencial:AliquotaIbsTarifaSocialPercentual` | IBS (%) com tarifa social — padrão **0,1** |
-| `CbsResidencial:AliquotaSemTarifaSocialPercentual` | CBS (%) sem tarifa social — padrão **3,65** |
+| `CbsResidencial:AliquotaSemTarifaSocialPercentual` | CBS (%) sem tarifa social — padrão **10,4** |
 | `CbsResidencial:AliquotaIbsSemTarifaSocialPercentual` | IBS (%) sem tarifa social — padrão **0,1** |
 
 ### CBS residencial (tarifa social)
@@ -70,7 +70,7 @@ Resposta JSON: `{ removida, cancelamentoNfse, mensagem }` onde `cancelamentoNfse
 Na **primeira NFS-e** de locação residencial de um contrato, o operador escolhe na tela Gerar cobrança:
 
 1. **Tarifa social** — desconto configurável na base + CBS/IBS com alíquotas próprias; ou  
-2. **Sem tarifa social** — CBS 3,65% + IBS 0,1% sobre o aluguel (sem desconto; alíquotas configuráveis).
+2. **Sem tarifa social** — CBS 10,4% + IBS 0,1% sobre o aluguel (sem desconto; alíquotas configuráveis).
 
 A escolha é **persistida no imóvel** (`opcaoTributariaCbs` + `contratoIdOpcaoTributariaCbs`) e reutilizada nas competências seguintes até o **encerramento/cancelamento** do contrato (quando a opção é limpa). Os percentuais ficam em `Nfse:CbsResidencial` para manutenção quando a legislação mudar. Endpoint de leitura: `GET /api/cobrancas/parametros-cbs-residencial`.
 
