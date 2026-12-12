@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Headers;
+using System.Net.Security;
+using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
@@ -30,10 +32,7 @@ public sealed class SefinNfseNacionalProvider(
         X509Certificate2 cert;
         try
         {
-            cert = X509CertificateLoader.LoadPkcs12(
-                pedido.CertificadoPfx,
-                pedido.SenhaCertificado,
-                X509KeyStorageFlags.EphemeralKeySet);
+            cert = CarregarCertificado(pedido.CertificadoPfx, pedido.SenhaCertificado);
         }
         catch (Exception ex)
         {
@@ -65,10 +64,7 @@ public sealed class SefinNfseNacionalProvider(
 
             try
             {
-                using var handler = new HttpClientHandler();
-                handler.ClientCertificates.Add(cert);
-                handler.ClientCertificateOptions = ClientCertificateOption.Manual;
-
+                using var handler = CriarHandlerMtls(cert, pedido.CertificadoPfx, pedido.SenhaCertificado);
                 using var http = new HttpClient(handler)
                 {
                     BaseAddress = new Uri(opts.BaseUrl),
@@ -134,7 +130,7 @@ public sealed class SefinNfseNacionalProvider(
             catch (HttpRequestException ex)
             {
                 logger.LogError(ex, "Erro de transporte mTLS/HTTP com a SEFIN");
-                return Falha($"Falha de comunicação com a SEFIN: {ex.Message}", xmlAssinado);
+                return Falha(MensagemFalhaComunicacao(ex), xmlAssinado);
             }
         }
     }
@@ -148,10 +144,7 @@ public sealed class SefinNfseNacionalProvider(
         X509Certificate2 cert;
         try
         {
-            cert = X509CertificateLoader.LoadPkcs12(
-                pedido.CertificadoPfx,
-                pedido.SenhaCertificado,
-                X509KeyStorageFlags.EphemeralKeySet);
+            cert = CarregarCertificado(pedido.CertificadoPfx, pedido.SenhaCertificado);
         }
         catch (Exception ex)
         {
@@ -185,10 +178,7 @@ public sealed class SefinNfseNacionalProvider(
 
             try
             {
-                using var handler = new HttpClientHandler();
-                handler.ClientCertificates.Add(cert);
-                handler.ClientCertificateOptions = ClientCertificateOption.Manual;
-
+                using var handler = CriarHandlerMtls(cert, pedido.CertificadoPfx, pedido.SenhaCertificado);
                 using var http = new HttpClient(handler)
                 {
                     BaseAddress = new Uri(opts.BaseUrl),
@@ -247,7 +237,7 @@ public sealed class SefinNfseNacionalProvider(
             catch (HttpRequestException ex)
             {
                 logger.LogError(ex, "Erro de transporte mTLS/HTTP com a SEFIN (cancelamento)");
-                return FalhaCancelamento($"Falha de comunicação com a SEFIN: {ex.Message}");
+                return FalhaCancelamento(MensagemFalhaComunicacao(ex));
             }
         }
     }
@@ -369,6 +359,47 @@ public sealed class SefinNfseNacionalProvider(
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// A SEFIN pede o certificado A1 numa renegociação TLS. No Linux, o <see cref="HttpClientHandler"/>
+    /// com o certificado avulso falha com "corrupted frame". O contexto de certificado completa esse handshake.
+    /// </summary>
+    private static SocketsHttpHandler CriarHandlerMtls(X509Certificate2 cert, byte[] pfx, string senha)
+    {
+        var extras = X509CertificateLoader.LoadPkcs12Collection(
+            pfx, senha, X509KeyStorageFlags.EphemeralKeySet);
+        var cadeia = new X509Certificate2Collection();
+        foreach (var item in extras)
+        {
+            if (!string.Equals(item.Thumbprint, cert.Thumbprint, StringComparison.OrdinalIgnoreCase))
+                cadeia.Add(item);
+        }
+
+        var contexto = SslStreamCertificateContext.Create(
+            cert,
+            cadeia.Count == 0 ? null : cadeia,
+            offline: true);
+
+        return new SocketsHttpHandler
+        {
+            SslOptions = new SslClientAuthenticationOptions
+            {
+                ClientCertificateContext = contexto,
+                EnabledSslProtocols = SslProtocols.Tls12,
+            }
+        };
+    }
+
+    private static X509Certificate2 CarregarCertificado(byte[] pfx, string senha) =>
+        X509CertificateLoader.LoadPkcs12(pfx, senha, X509KeyStorageFlags.EphemeralKeySet);
+
+    private static string MensagemFalhaComunicacao(HttpRequestException ex)
+    {
+        var detalhe = ex.InnerException?.Message;
+        return string.IsNullOrWhiteSpace(detalhe)
+            ? $"Falha de comunicação com a SEFIN: {ex.Message}"
+            : $"Falha de comunicação com a SEFIN: {ex.Message} {detalhe}";
     }
 
     private static long? ExtrairNumero(byte[] xmlBytes)
