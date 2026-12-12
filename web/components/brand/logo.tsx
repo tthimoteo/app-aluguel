@@ -6,16 +6,22 @@ type LogoProps = {
   compact?: boolean;
   /**
    * `light` — fundo claro (header/login): logo original (navy + L laranja).
-   * `dark` / `orange` — fundo escuro (sidebar/hero): logo laranja anexada.
+   * `dark` — fundo escuro do painel: wordmark branco anexado.
+   * `orange` — fundo escuro de marketing (hero/cadastro): logo laranja.
    */
   surface?: "light" | "dark" | "orange";
 };
 
 export function Logo({ className, compact = false, surface = "light" }: LogoProps) {
   const onDark = surface === "dark" || surface === "orange";
-  const src = onDark ? "/lunno-logo-orange.png" : "/lunno-logo.png";
-  const width = compact ? 112 : onDark ? 200 : 152;
-  const height = compact ? 28 : onDark ? 52 : 38;
+  const src =
+    surface === "dark"
+      ? "/lunno-logo-white.png"
+      : surface === "orange"
+        ? "/lunno-logo-orange.png"
+        : "/lunno-logo.png";
+  const width = compact ? 112 : surface === "dark" ? 200 : onDark ? 200 : 152;
+  const height = compact ? 28 : surface === "dark" ? 47 : onDark ? 52 : 38;
 
   return (
     <div className={cn("flex items-center", className)}>
