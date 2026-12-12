@@ -25,11 +25,20 @@ public class MockNfseDanfseCompatTests
                 "28958973870", false, "Tomador", null, null, null,
                 "3550308", null, null, null, null, null),
             CertificadoPfx: [],
-            SenhaCertificado: "");
+            SenhaCertificado: "",
+            Imovel: new NfseDadosImovel(
+                "3550308", "03159070", "Rua Faria Lobato", "137", null, "Vila Santa Clara",
+                "3458756478", "110021000"));
 
         var r = await provider.EmitirAsync(pedido);
         Assert.True(r.Sucesso);
         Assert.NotNull(r.XmlNfse);
+        var xml = Encoding.UTF8.GetString(r.XmlNfse!);
+        xml.Should().Contain("inscImobFisc>3458756478<");
+        var m = NfseDanfseXmlParser.Parse(r.XmlNfse!, r.ChaveAcesso, "11/2026");
+        m.DanfseEspecial.Should().BeTrue();
+        m.ImovelInscricao.Should().Be("3458756478");
+        m.ImovelEndereco.Should().Contain("Faria Lobato");
         var pdf = new NfseDanfsePdfGenerator().Gerar(r.XmlNfse!, r.ChaveAcesso, "11/2026");
         Assert.True(pdf.Length > 1000);
         Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf.AsSpan(0, 4)));

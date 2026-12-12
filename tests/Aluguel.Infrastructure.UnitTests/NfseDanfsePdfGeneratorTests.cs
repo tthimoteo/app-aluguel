@@ -46,6 +46,32 @@ public class NfseDanfsePdfGeneratorTests
         m.ValorLiquido.Should().Be("R$ 100,00");
         m.TotalIbsCbs.Should().Be("R$ 0,30");
         m.ValorTotalNf.Should().Be("R$ 100,30");
+        m.DanfseEspecial.Should().BeTrue();
+        m.ImovelEndereco.Should().Contain("Faria Lobato");
+    }
+
+    [Fact]
+    public void Parser_preserva_letras_da_chave_alfanumerica()
+    {
+        const string chave = "355030822158099300001680000000000001261080001AB129";
+        var xml = File.ReadAllBytes(FixturePath("nfse-autorizada-sefin.xml"));
+        var m = NfseDanfseXmlParser.Parse(xml, chave, null);
+
+        m.ChaveAcesso.Should().Be(chave);
+        m.ConsultaPublicaUrl.Should().Contain(chave);
+    }
+
+    [Fact]
+    public void Gerar_pdf_da_locacao_usa_danfse_especial_v1()
+    {
+        var xml = File.ReadAllBytes(FixturePath("nfse-autorizada-sefin.xml"));
+        var pdf = new NfseDanfsePdfGenerator().Gerar(xml);
+        var texto = ExtrairTextoPdf(pdf);
+
+        texto.Should().Contain("DANFSe Especial v1.0");
+        texto.Should().Contain("Operação Não Sujeita ao ISSQN");
+        texto.Should().Contain("FORNECEDOR");
+        texto.Should().NotContain("TRIBUTAÇÃO MUNICIPAL");
     }
 
     [Fact]
@@ -61,5 +87,32 @@ public class NfseDanfsePdfGeneratorTests
         var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
         File.Exists(path).Should().BeTrue($"fixture {path} deve existir");
         return path;
+    }
+
+    private static string ExtrairTextoPdf(byte[] pdf)
+    {
+        var tmp = Path.Combine(Path.GetTempPath(), $"danfse-{Guid.NewGuid():N}.pdf");
+        File.WriteAllBytes(tmp, pdf);
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "pdftotext",
+                Arguments = $"-layout \"{tmp}\" -",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+            };
+            using var proc = System.Diagnostics.Process.Start(psi);
+            proc.Should().NotBeNull();
+            var saida = proc!.StandardOutput.ReadToEnd();
+            proc.WaitForExit(15_000).Should().BeTrue();
+            proc.ExitCode.Should().Be(0);
+            return saida;
+        }
+        finally
+        {
+            File.Delete(tmp);
+        }
     }
 }

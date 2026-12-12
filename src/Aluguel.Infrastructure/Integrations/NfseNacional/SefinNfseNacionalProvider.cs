@@ -175,7 +175,9 @@ public sealed class SefinNfseNacionalProvider(
                 return FalhaCancelamento($"Falha ao montar/assinar o evento de cancelamento: {ex.Message}");
             }
 
-            var chave = new string(pedido.ChaveAcesso.Where(char.IsDigit).ToArray());
+            var chave = NfseDanfseXmlParser.NormalizarChave(pedido.ChaveAcesso);
+            if (chave.Length != 50)
+                return FalhaCancelamento($"Chave de acesso da NFS-e deve ter 50 posições (recebido: {chave.Length}).");
             var payload = JsonSerializer.Serialize(new
             {
                 pedidoRegistroEventoXmlGZipB64 = GzipBase64.CompactarParaBase64(xmlAssinado)

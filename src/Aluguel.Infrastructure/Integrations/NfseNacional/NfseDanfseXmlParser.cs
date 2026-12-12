@@ -28,10 +28,8 @@ internal static class NfseDanfseXmlParser
 
         var id = inf.Attribute("Id")?.Value ?? "";
         var chave = !string.IsNullOrWhiteSpace(chaveFallback)
-            ? SomenteDigitos(chaveFallback)!
-            : id.StartsWith("NFS", StringComparison.OrdinalIgnoreCase) && id.Length > 3
-                ? id[3..]
-                : SomenteDigitos(id) ?? "";
+            ? NormalizarChave(chaveFallback)
+            : NormalizarChave(id);
 
         var dCompet = T(dps, "dCompet");
         var competencia = competenciaFallback ?? "";
@@ -137,8 +135,10 @@ internal static class NfseDanfseXmlParser
             ValorTotalNf = FormatMoney(vTotNf),
             TotalIbsCbs = FormatMoney(totalIbsCbs),
 
+            DanfseEspecial = SemIssqnEspecial(tribIssqn, T(cServ, "cTribNac")),
             ImovelMunicipio = T(imovel, "cMun"),
             ImovelEndereco = MontarEnderecoImovel(imovel),
+            ImovelInscricao = T(imovel?.Element(Ns + "gUnidImob"), "inscImobFisc"),
             ImovelPercentualCopropriedade = FormatPct(T(imovel?.Element(Ns + "gLocacao"), "pCopropriedade")),
             ImovelValorOperacao = FormatMoney(T(imovel?.Element(Ns + "gLocacao"), "vTotOper")),
         };
@@ -252,6 +252,20 @@ internal static class NfseDanfseXmlParser
             return dto.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.GetCultureInfo("pt-BR"));
         return iso;
     }
+
+    /// <summary>NT 009 §2.17: a chave tem 50 posições e pode conter letras.</summary>
+    internal static string NormalizarChave(string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+            return "";
+        var limpa = new string(valor.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        if (limpa.StartsWith("NFS", StringComparison.Ordinal) && limpa.Length >= 53)
+            limpa = limpa[3..];
+        return limpa;
+    }
+
+    private static bool SemIssqnEspecial(string tribIssqn, string? cTribNac) =>
+        tribIssqn is "4" || (cTribNac?.StartsWith("99", StringComparison.Ordinal) ?? false);
 
     private static string? SomenteDigitos(string? valor)
     {

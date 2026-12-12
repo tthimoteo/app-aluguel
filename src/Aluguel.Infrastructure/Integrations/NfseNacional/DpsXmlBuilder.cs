@@ -7,7 +7,7 @@ using Aluguel.Domain.Cobrancas;
 
 namespace Aluguel.Infrastructure.Integrations.NfseNacional;
 
-/// <summary>Monta o XML da DPS (layout v1.01) antes da assinatura XMLDSig.</summary>
+/// <summary>Monta o XML da DPS (layout v1.02, Anexo I de 10/12/2026) antes da assinatura XMLDSig.</summary>
 public static class DpsXmlBuilder
 {
     public static readonly XNamespace Ns = "http://www.sped.fazenda.gov.br/nfse";
@@ -140,7 +140,7 @@ public static class DpsXmlBuilder
 
         var dps = new XElement(Ns + "DPS",
             new XAttribute("xmlns", Ns.NamespaceName),
-            new XAttribute("versao", "1.01"),
+            new XAttribute("versao", "1.02"),
             infDps);
 
         var doc = new XDocument(new XDeclaration("1.0", "UTF-8", null), dps);
@@ -247,6 +247,8 @@ public static class DpsXmlBuilder
             new XElement(Ns + "cClassTrib", cClass));
 
         var ibs = new XElement(Ns + "IBSCBS");
+        // NT 009 §2.5: indFinal indica uso ou consumo pessoal. Locação residencial para PF é consumo pessoal.
+        ibs.Add(new XElement(Ns + "indFinal", pedido.Tomador.PessoaJuridica ? "0" : "1"));
         if (!string.IsNullOrWhiteSpace(cInd))
             ibs.Add(new XElement(Ns + "cIndOp", cInd));
 
@@ -264,7 +266,7 @@ public static class DpsXmlBuilder
         var pCop = imovel.PercentualCopropriedade.ToString("F2", CultureInfo.InvariantCulture);
         var vTot = valorOperacao.ToString("F2", CultureInfo.InvariantCulture);
 
-        // XSD prod. restrita NT 009 (release 1): após cMun só gLocacao/gUnidImob — inscImobFisc não entra no schema.
+        // XSD 1.02 (Anexo I 10/12/2026): gUnidImob aceita inscImobFisc e, na ausência de CIB, o endereço.
         var grupo = new XElement(Ns + "imovel",
             new XElement(Ns + "cMun", cMun),
             new XElement(Ns + "gLocacao",
@@ -275,8 +277,12 @@ public static class DpsXmlBuilder
         var lgr = imovel.Logradouro?.Trim();
         var nro = string.IsNullOrWhiteSpace(imovel.Numero) ? "S/N" : imovel.Numero.Trim();
         var bai = imovel.Bairro?.Trim();
+        var insc = imovel.InscricaoImobiliaria?.Trim();
         if (!string.IsNullOrEmpty(cep) && !string.IsNullOrWhiteSpace(lgr) && !string.IsNullOrWhiteSpace(bai))
         {
+            var unid = new XElement(Ns + "gUnidImob");
+            if (!string.IsNullOrWhiteSpace(insc))
+                unid.Add(new XElement(Ns + "inscImobFisc", Truncar(insc, 30)));
             var end = new XElement(Ns + "end",
                 new XElement(Ns + "CEP", Digitos(cep, 8, 8)),
                 new XElement(Ns + "xLgr", Truncar(lgr, 255)),
@@ -284,7 +290,8 @@ public static class DpsXmlBuilder
             if (!string.IsNullOrWhiteSpace(imovel.Complemento))
                 end.Add(new XElement(Ns + "xCpl", Truncar(imovel.Complemento.Trim(), 156)));
             end.Add(new XElement(Ns + "xBairro", Truncar(bai, 60)));
-            grupo.Add(new XElement(Ns + "gUnidImob", end));
+            unid.Add(end);
+            grupo.Add(unid);
         }
 
         return grupo;

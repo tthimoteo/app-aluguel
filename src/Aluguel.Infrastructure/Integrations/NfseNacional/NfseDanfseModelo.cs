@@ -59,8 +59,11 @@ internal sealed class NfseDanfseModelo
     public required string ValorTotalNf { get; init; }
     public required string TotalIbsCbs { get; init; }
 
+    /// <summary>NT 008 v1.03: locação e demais fatos sem ISSQN usam o DANFSe Especial.</summary>
+    public required bool DanfseEspecial { get; init; }
     public required string? ImovelMunicipio { get; init; }
     public required string? ImovelEndereco { get; init; }
+    public required string? ImovelInscricao { get; init; }
     public required string? ImovelPercentualCopropriedade { get; init; }
     public required string? ImovelValorOperacao { get; init; }
 }
