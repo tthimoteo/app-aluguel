@@ -81,7 +81,7 @@ public sealed class ReciboPagamentoPdfGenerator : IReciboPagamentoPdfGenerator
 
                 page.Footer().AlignCenter().Text(t =>
                 {
-                    t.Span("Documento gerado pelo APP Aluguel · Lucrare").FontSize(8).FontColor(Colors.Grey.Medium);
+                    t.Span("Documento gerado pelo Lunno").FontSize(8).FontColor(Colors.Grey.Medium);
                 });
             });
         }).GeneratePdf();

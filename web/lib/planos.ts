@@ -59,7 +59,7 @@ export function beneficiosDoPlano(plano: Plano): string[] {
     itens.push(`Período de avaliação de ${plano.trialDias || 7} dias`);
   } else if (plano.codigo === "PRO") {
     itens.push("Limites de imóveis e NFS-e configuráveis pelo Administrador");
-    itens.push("Sem limites de catálogo — sob consulta comercial com a Lucrare");
+    itens.push("Sem limites de catálogo — sob consulta comercial com a Lunno");
   } else {
     itens.push("Pagamento via PIX (Banco Inter)");
   }

@@ -3,30 +3,18 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { destinoPosLogin } from "@/lib/auth/redirect-seguro";
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [erro, setErro] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-
-  function destinoSeguro(): string {
-    const from = searchParams.get("from");
-    if (
-      from &&
-      from.startsWith("/") &&
-      !from.startsWith("//") &&
-      !from.startsWith("/login") &&
-      from !== "/"
-    ) {
-      return from;
-    }
-    return "/inicio";
-  }
 
   async function onSubmit(formData: FormData) {
     setErro(null);
@@ -53,7 +41,7 @@ export function LoginForm() {
       !ehAdmin && body?.usuario?.clientes?.some((c) => c.acessoRestrito) === true;
 
     startTransition(() => {
-      router.push(restrito ? "/minha-conta" : destinoSeguro());
+      router.push(restrito ? "/minha-conta" : destinoPosLogin(searchParams.get("from")));
       router.refresh();
     });
   }
@@ -64,6 +52,9 @@ export function LoginForm() {
         <ThemeToggle className="text-foreground hover:bg-muted" />
       </div>
       <div className="w-full max-w-[400px] rounded-lg bg-card p-8 shadow-[0_4px_6px_rgba(0,0,0,0.1)] ring-1 ring-border">
+        <div className="mb-6 flex justify-center">
+          <Logo />
+        </div>
         <h1 className="mb-6 text-center text-xl font-semibold text-secondary dark:text-foreground">Entrar</h1>
         <form
           action={(formData) => {
@@ -122,11 +113,6 @@ export function LoginForm() {
             Voltar à página inicial
           </Link>
         </p>
-        {process.env.NODE_ENV === "development" ? (
-          <p className="mt-4 text-center text-xs text-muted-foreground">
-            Demo: <span className="font-medium">gestor@demo.local</span> / Gestor@123456
-          </p>
-        ) : null}
       </div>
     </div>
   );

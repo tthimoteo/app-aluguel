@@ -1,4 +1,4 @@
-# APP Aluguel — Backend (.NET 9)
+# Lunno — Backend (.NET 9)
 
 Implementação do backend seguindo a arquitetura em [`../Docs/Arquitetura`](../Docs/Arquitetura). Solução em **Clean Architecture** com **CQRS leve (MediatR)**, **EF Core + PostgreSQL** e **ASP.NET Identity**.
 
@@ -63,7 +63,7 @@ Autorização por role/política (`Program.cs`): `GerenciaUsuarios` (Administrad
 
 Config em `appsettings.json` → seção `Jwt` (`Issuer`, `Audience`, `SigningKey`, `AccessTokenMinutes`, `RefreshTokenDays`). **A `SigningKey` do repositório é apenas para desenvolvimento** — use secret/variável de ambiente em ambientes reais.
 
-Em **Development**, o startup cria roles e usuários demo para testes: `admin@aluguel.local` / `Admin@123456` (Administrador), `gestor@demo.local` / `Gestor@123456` (Gestor), `analista@demo.local` / `Analista@123456` (Analista).
+Em **Development**, o startup pode criar roles e usuários demo para testes (credenciais definidas apenas no seed da API, não documentadas neste README).
 
 ## Módulo Clientes (CRUD)
 

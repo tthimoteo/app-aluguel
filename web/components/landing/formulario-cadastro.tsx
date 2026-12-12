@@ -121,7 +121,7 @@ export function FormularioCadastro({ planos, planoInicialId, modoInicial = "tria
     <div className="mx-auto grid min-h-svh max-w-5xl gap-8 px-4 py-10 md:grid-cols-[0.9fr_1.1fr] md:items-start md:px-6">
       <aside className="rounded-[8px] bg-[#003366] p-6 text-white shadow-[0_10px_25px_rgba(0,0,0,0.2)] md:sticky md:top-8">
         <Link href="/" className="inline-block text-white">
-          <Logo />
+          <Logo surface="orange" />
         </Link>
         <h1 className="mt-6 text-2xl font-bold leading-tight">
           {passo === 1 ? "Crie sua conta" : "Escolha como começar"}

@@ -49,7 +49,7 @@ public sealed class ContratarPlanoCommandHandler(
 
         if (plano.ValorMensal is null)
             throw new InvalidOperationException(
-                "O plano Pro é sob consulta comercial. Entre em contato com a Lucrare para contratar.");
+                "O plano Pro é sob consulta comercial. Entre em contato com a Lunno para contratar.");
 
         if (plano.ValorMensal <= 0)
             throw new InvalidOperationException("Plano sem valor mensal não gera cobrança PIX.");
@@ -176,7 +176,7 @@ public sealed class ContratarPlanoCommandHandler(
             assinatura,
             plano.Id,
             plano.ValorMensal!.Value,
-            $"Assinatura Lucrare — plano {plano.Nome} ({operacao})",
+            $"Assinatura Lunno — plano {plano.Nome} ({operacao})",
             assinaturaJaRastreada: !assinaturaNova,
             assinaturas,
             pix,

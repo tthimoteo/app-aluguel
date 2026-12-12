@@ -6,10 +6,10 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "APP Aluguel · Lucrare",
-    template: "%s · APP Aluguel",
+    default: "Lunno",
+    template: "%s · Lunno",
   },
-  description: "Gestão de locações, recebimentos e NFS-e — Lucrare Contabilidade.",
+  description: "Gestão de locações, recebimentos e NFS-e — Lunno.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

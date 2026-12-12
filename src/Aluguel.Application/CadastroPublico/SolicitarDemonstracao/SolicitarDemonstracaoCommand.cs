@@ -40,7 +40,7 @@ public sealed class SolicitarDemonstracaoCommandHandler(IEmailSender email)
         await email.EnviarAsync(
             new MensagemEmail(
                 Destinatario: DestinatarioPadrao,
-                Assunto: $"[APP Aluguel] Solicitação de demonstração — {nome}",
+                Assunto: $"[Lunno] Solicitação de demonstração — {nome}",
                 CorpoTexto: texto,
                 CorpoHtml: html,
                 RemetenteResposta: emailContato),
@@ -54,7 +54,7 @@ public sealed class SolicitarDemonstracaoCommandHandler(IEmailSender email)
     private static string MontarCorpoTexto(string nome, string email, string telefone, string? mensagem)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("Nova solicitação de demonstração do plano Pro (APP Aluguel).");
+        sb.AppendLine("Nova solicitação de demonstração do plano Pro (Lunno).");
         sb.AppendLine();
         sb.AppendLine($"Nome: {nome}");
         sb.AppendLine($"E-mail: {email}");
@@ -71,7 +71,7 @@ public sealed class SolicitarDemonstracaoCommandHandler(IEmailSender email)
         return $"""
             <div style="font-family:Montserrat,Arial,sans-serif;color:#2c3e50;line-height:1.5">
               <h2 style="color:#003366;margin:0 0 12px">Solicitação de demonstração · Plano Pro</h2>
-              <p style="margin:0 0 16px">Novo lead pelo formulário público do APP Aluguel.</p>
+              <p style="margin:0 0 16px">Novo lead pelo formulário público do Lunno.</p>
               <table style="border-collapse:collapse;width:100%;max-width:560px">
                 <tr><td style="padding:6px 0;font-weight:700;width:120px">Nome</td><td style="padding:6px 0">{E(nome)}</td></tr>
                 <tr><td style="padding:6px 0;font-weight:700">E-mail</td><td style="padding:6px 0"><a href="mailto:{E(email)}">{E(email)}</a></td></tr>

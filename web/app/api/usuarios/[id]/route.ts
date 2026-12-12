@@ -1,22 +1,42 @@
+import { isUuid, isUuidError, requireUuidSegment } from "@/lib/api/ids";
 import { proxyToApi } from "@/lib/api/proxy";
+import { NextResponse } from "next/server";
 
-function comCliente(id: string, request: Request) {
+function comCliente(seg: string, request: Request) {
   const clienteId = new URL(request.url).searchParams.get("clienteId");
-  return `/api/usuarios/${id}${clienteId ? `?clienteId=${encodeURIComponent(clienteId)}` : ""}`;
+  if (clienteId && !isUuid(clienteId)) {
+    return null;
+  }
+  return `/api/usuarios/${seg}${clienteId ? `?clienteId=${encodeURIComponent(clienteId)}` : ""}`;
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  return proxyToApi(comCliente(id, request));
+  const seg = requireUuidSegment((await params).id);
+  if (isUuidError(seg)) return seg;
+  const path = comCliente(seg, request);
+  if (!path) {
+    return NextResponse.json({ erro: "Identificador inválido." }, { status: 400 });
+  }
+  return proxyToApi(path);
 }
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const seg = requireUuidSegment((await params).id);
+  if (isUuidError(seg)) return seg;
+  const path = comCliente(seg, request);
+  if (!path) {
+    return NextResponse.json({ erro: "Identificador inválido." }, { status: 400 });
+  }
   const body = await request.text();
-  return proxyToApi(comCliente(id, request), { method: "PUT", body });
+  return proxyToApi(path, { method: "PUT", body });
 }
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  return proxyToApi(comCliente(id, request), { method: "DELETE" });
+  const seg = requireUuidSegment((await params).id);
+  if (isUuidError(seg)) return seg;
+  const path = comCliente(seg, request);
+  if (!path) {
+    return NextResponse.json({ erro: "Identificador inválido." }, { status: 400 });
+  }
+  return proxyToApi(path, { method: "DELETE" });
 }

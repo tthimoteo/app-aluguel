@@ -1,6 +1,6 @@
-# APP Aluguel (Lucrare)
+# Lunno
 
-SaaS multi-tenant da **Lucrare** para gestão de locações, recebimentos, inadimplência e emissão de **NFS-e**. Backend **.NET 9** e frontend **Next.js 15**, sobre PostgreSQL.
+SaaS multi-tenant **Lunno** (Lucrare Contabilidade) para gestão de locações, recebimentos, inadimplência e emissão de **NFS-e**. Backend **.NET 9** e frontend **Next.js 15**, sobre PostgreSQL.
 
 - Especificação: [`Docs/APP-Aluguel-Especificacao.md`](Docs/APP-Aluguel-Especificacao.md)
 - Arquitetura: [`Docs/Arquitetura/README.md`](Docs/Arquitetura/README.md)
@@ -26,7 +26,7 @@ ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Aluguel.Api
 cd web && npm install && npm run dev
 ```
 
-API: `http://localhost:5272` · App: `http://localhost:3000` · login demo: `gestor@demo.local` / `Gestor@123456`.
+API: `http://localhost:5272` · App: `http://localhost:3000`.
 
 ## Produção (domínio Lucrare)
 
@@ -34,7 +34,7 @@ Guia completo: [`Docs/Arquitetura/17-Deploy-Producao.md`](Docs/Arquitetura/17-De
 
 | Camada | Host | Domínio sugerido |
 |---|---|---|
-| Frontend | Vercel | `https://aluguel.lucrarecontabilidade.com.br` |
+| Frontend | Vercel | `https://lunno.lucrarecontabilidade.com.br` |
 | API | Render (Docker) | `https://api.aluguel.lucrarecontabilidade.com.br` |
 
 Arquivos: `Dockerfile`, `render.yaml`, `web/vercel.json`.

@@ -13,7 +13,7 @@ public static class NfseCancelamentoPolitica
     /// (Latin-1). Evitar travessão tipográfico e demais Unicode fora de Latin-1.
     /// </summary>
     public const string MotivoRemocaoCobranca =
-        "Remocao de cobranca no APP Aluguel - cancelamento solicitado pelo emitente.";
+        "Remocao de cobranca no Lunno - cancelamento solicitado pelo emitente.";
 
     public const string CodigoMotivoErroEmissao = "1";
 

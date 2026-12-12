@@ -33,7 +33,7 @@ export function MobileSidebar({ itens }: { itens: NavItem[] }) {
       >
         <SheetHeader className="border-b border-sidebar-border">
           <SheetTitle className="text-sidebar-foreground">
-            <Logo />
+            <Logo surface="dark" />
           </SheetTitle>
         </SheetHeader>
         <SidebarNav itens={itens} onNavigate={() => setOpen(false)} />

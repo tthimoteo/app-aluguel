@@ -1,7 +1,9 @@
+import { isUuidError, requireUuidSegment } from "@/lib/api/ids";
 import { proxyToApi } from "@/lib/api/proxy";
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const seg = requireUuidSegment((await params).id);
+  if (isUuidError(seg)) return seg;
   const body = await request.text();
-  return proxyToApi(`/api/imoveis/${id}`, { method: "PUT", body });
+  return proxyToApi(`/api/imoveis/${seg}`, { method: "PUT", body });
 }

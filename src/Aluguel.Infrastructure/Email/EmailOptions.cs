@@ -21,7 +21,7 @@ public sealed class EmailOptions
     public string SmtpUser { get; set; } = "";
     public string SmtpPassword { get; set; } = "";
     public string Remetente { get; set; } = "";
-    public string RemetenteNome { get; set; } = "APP Aluguel · Lucrare";
+    public string RemetenteNome { get; set; } = "Lunno";
 
     /// <summary>Caixa que recebe leads do formulário «Solicitar Demonstração».</summary>
     public string DestinatarioDemonstracao { get; set; } = "tthimoteoconsultoria@gmail.com";

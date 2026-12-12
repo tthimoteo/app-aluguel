@@ -185,7 +185,7 @@ public sealed class ProcessarCicloAssinaturasCommandHandler(
             assinatura,
             plano.Id,
             plano.ValorMensal.Value,
-            $"Renovação Lucrare — plano {plano.Nome}",
+            $"Renovação Lunno — plano {plano.Nome}",
             assinaturaJaRastreada: true,
             assinaturas,
             pix,

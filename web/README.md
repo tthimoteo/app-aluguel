@@ -1,8 +1,8 @@
-# APP Aluguel — Frontend (Next.js 15)
+# Lunno — Frontend (Next.js 15)
 
-Interface web do **APP Aluguel** (Lucrare): gestão de locações, recebimentos e NFS-e.
+Interface web do **Lunno**: gestão de locações, recebimentos e NFS-e.
 
-Stack: **Next.js 15** · **React 19** · **TypeScript** · **Tailwind v4** · **shadcn/ui** · **Lucide** · **Recharts**. Identidade visual da skill `lucrare-frontend` (laranja `#DB6838`, navy `#2C3E50`).
+Stack: **Next.js 15** · **React 19** · **TypeScript** · **Tailwind v4** · **shadcn/ui** · **Lucide** · **Recharts**. Identidade visual da skill `lucrare-frontend` (laranja `#DB6838`, navy `#2C3E50`), com marca de produto **Lunno**.
 
 ## Pré-requisitos
 
@@ -18,13 +18,7 @@ npm install
 npm run dev
 ```
 
-Abra [http://localhost:3000](http://localhost:3000). Em Development, usuários demo da API:
-
-| Perfil | E-mail | Senha |
-|---|---|---|
-| Administrador | `admin@aluguel.local` | `Admin@123456` |
-| Gestor | `gestor@demo.local` | `Gestor@123456` |
-| Analista | `analista@demo.local` | `Analista@123456` |
+Abra [http://localhost:3000](http://localhost:3000). Credenciais de desenvolvimento ficam apenas no seed da API (não documentadas aqui).
 
 ## O que está no esqueleto
 

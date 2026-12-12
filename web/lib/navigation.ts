@@ -72,5 +72,5 @@ export function tituloDaRota(pathname: string): string {
   ];
   candidatos.sort((a, b) => b.href.length - a.href.length);
   const match = candidatos.find(({ href }) => pathname === href || pathname.startsWith(`${href}/`));
-  return match?.label ?? "APP Aluguel";
+  return match?.label ?? "Lunno";
 }
