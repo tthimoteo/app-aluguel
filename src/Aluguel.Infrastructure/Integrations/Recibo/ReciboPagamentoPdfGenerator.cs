@@ -36,7 +36,7 @@ public sealed class ReciboPagamentoPdfGenerator : IReciboPagamentoPdfGenerator
 
                 page.Header().Column(col =>
                 {
-                    col.Item().Text("LUCRARE").Bold().FontSize(16).FontColor(Color.FromHex("#2C3E50"));
+                    col.Item().Text("LUNNO").Bold().FontSize(16).FontColor(Color.FromHex("#2C3E50"));
                     col.Item().Text("Recibo de pagamento").FontSize(13).FontColor(Color.FromHex("#DB6838"));
                     col.Item().PaddingTop(6).LineHorizontal(1).LineColor(Color.FromHex("#E9ECEF"));
                 });
