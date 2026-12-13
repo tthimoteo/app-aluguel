@@ -248,6 +248,11 @@ export const bff = {
     bffFetch<Cliente>(`/api/clientes/${id}`, { method: "PUT", body: JSON.stringify(dados) }),
   obterParametrosCbsResidencial: () =>
     bffFetch<CbsResidencialParametros>("/api/cobrancas/parametros-cbs-residencial"),
+  gerarCobrancasPendentes: () =>
+    bffFetch<{ geradas: number; falhas: { imovelNome: string; inquilinoNome: string; competencia: string; motivo: string }[] }>(
+      "/api/cobrancas/gerar-pendentes",
+      { method: "POST" },
+    ),
   gerarCobranca: (dados: {
     imovelId: string;
     competencia: string;

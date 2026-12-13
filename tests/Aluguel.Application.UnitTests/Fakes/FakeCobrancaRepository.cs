@@ -15,7 +15,9 @@ public sealed class FakeCobrancaRepository : ICobrancaRepository
 
     public Task<(IReadOnlyList<CobrancaListItemDto> Itens, int Total)> ListarAsync(
         Guid? clienteId, Guid? imovelId, string? competencia,
-        int skip, int take, CancellationToken ct = default) =>
+        int skip, int take, CancellationToken ct = default,
+        bool? pago = null, DateOnly? dataInicio = null, DateOnly? dataFim = null,
+        IReadOnlyCollection<Guid>? clientesFiltro = null) =>
         Task.FromResult<(IReadOnlyList<CobrancaListItemDto>, int)>(([], 0));
 
     public Task<CobrancaResumoDto> ContarResumoVencimentosAsync(

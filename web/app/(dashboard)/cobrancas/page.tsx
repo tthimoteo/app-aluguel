@@ -6,20 +6,29 @@ import { PageHeader } from "@/components/data/page-header";
 import { StatusBadge } from "@/components/data/status-badge";
 import { FiltrosCobranca } from "@/components/cobrancas/filtros-cobranca";
 import { GerarCobrancaDialog, type ImovelParaCobranca } from "@/components/cobrancas/gerar-cobranca-dialog";
+import { GerarPendentesButton } from "@/components/cobrancas/gerar-pendentes-button";
+import { RecebimentoCobranca } from "@/components/cobrancas/recebimento-cobranca";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError, api } from "@/lib/api/server";
+import { listarClientesAcessiveis } from "@/lib/clientes-acesso.server";
 import { requireSession, temPerfil } from "@/lib/auth/session";
 import { formatarMoeda } from "@/lib/format";
 
 export default async function CobrancasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ competencia?: string; imovelId?: string; clienteId?: string }>;
+  searchParams: Promise<{
+    imovelId?: string;
+    clienteId?: string;
+    pagamento?: string;
+    dataInicio?: string;
+    dataFim?: string;
+  }>;
 }) {
   const usuario = await requireSession();
   const ehAdmin = temPerfil(usuario, "Administrador");
   const me = await api.me();
-  const { competencia, imovelId, clienteId } = await searchParams;
+  const { imovelId, clienteId, pagamento, dataInicio, dataFim } = await searchParams;
 
   if (!ehAdmin) {
     const vinculo =
@@ -28,15 +37,24 @@ export default async function CobrancasPage({
     if (!vinculo?.permiteCobranca) redirect("/inicio");
   }
 
-  const clienteFiltro = ehAdmin ? clienteId : me.clienteId ?? undefined;
+  const clientesAcesso = await listarClientesAcessiveis();
+  const mostrarCliente = clientesAcesso.length > 1;
+  const clienteFiltro =
+    clienteId && clientesAcesso.some((c) => c.id === clienteId)
+      ? clienteId
+      : mostrarCliente
+        ? undefined
+        : clientesAcesso[0]?.id;
 
   let pagina;
   try {
     pagina = await api.cobrancas({
       clienteId: clienteFiltro,
       imovelId,
-      competencia,
-      take: 50,
+      pagamento,
+      dataInicio,
+      dataFim,
+      take: 100,
     });
   } catch (e) {
     if (e instanceof ApiError && e.status === 400) {
@@ -52,15 +70,22 @@ export default async function CobrancasPage({
 
   const podeGerar = temPerfil(usuario, "Administrador", "Gestor", "Analista");
 
-  const [imoveisPagina, clientesPagina, contratosPagina] = await Promise.all([
-    api.imoveis({ clienteId: clienteFiltro, take: 100 }).catch(() => ({ itens: [], total: 0, skip: 0, take: 0 })),
-    ehAdmin
-      ? api.clientes({ take: 100 }).catch(() => ({ itens: [], total: 0, skip: 0, take: 0 }))
-      : Promise.resolve({ itens: [], total: 0, skip: 0, take: 0 }),
-    api
-      .contratos({ clienteId: clienteFiltro, status: "Ativo", take: 100 })
-      .catch(() => ({ itens: [], total: 0, skip: 0, take: 0 })),
-  ]);
+  const clientesParaImoveis = clienteFiltro
+    ? [clienteFiltro]
+    : clientesAcesso.map((c) => c.id);
+  const paginasImoveis = await Promise.all(
+    clientesParaImoveis.map((id) =>
+      api.imoveis({ clienteId: id, take: 100 }).catch(() => ({ itens: [], total: 0, skip: 0, take: 0 })),
+    ),
+  );
+  const imoveisPagina = { itens: paginasImoveis.flatMap((p) => p.itens) };
+
+  const paginasContratos = await Promise.all(
+    clientesParaImoveis.map((id) =>
+      api.contratos({ clienteId: id, status: "Ativo", take: 100 }).catch(() => ({ itens: [], total: 0, skip: 0, take: 0 })),
+    ),
+  );
+  const contratosPagina = { itens: paginasContratos.flatMap((p) => p.itens) };
 
   const contratosPorImovel = new Map(
     contratosPagina.itens.map((c) => [c.imovelId, c] as const),
@@ -96,15 +121,24 @@ export default async function CobrancasPage({
       <PageHeader
         titulo="Cobrança"
         descricao="Histórico de cobranças por competência. Consulte NFS-e (XML/PDF) e recibo quando disponíveis."
-        acao={podeGerar ? <GerarCobrancaDialog imoveis={imoveisParaGerar} /> : null}
+        acao={
+          podeGerar ? (
+            <div className="flex flex-wrap gap-2">
+              <GerarPendentesButton />
+              <GerarCobrancaDialog imoveis={imoveisParaGerar} />
+            </div>
+          ) : null
+        }
       />
       <FiltrosCobranca
-        competencia={competencia}
         imovelId={imovelId}
-        clienteId={clienteId}
-        mostrarCliente={ehAdmin}
+        clienteId={clienteFiltro}
+        pagamento={pagamento}
+        dataInicio={dataInicio}
+        dataFim={dataFim}
+        mostrarCliente={mostrarCliente}
         imoveis={imoveisPagina.itens.map((i) => ({ id: i.id, nome: i.nome }))}
-        clientes={clientesPagina.itens.map((c) => ({ id: c.id, nome: c.nomeExibicao }))}
+        clientes={clientesAcesso.map((c) => ({ id: c.id, nome: c.nome }))}
       />
       {pagina.itens.length === 0 ? (
         <EmptyState mensagem="Nenhuma cobrança encontrada. Ajuste os filtros ou aguarde novas emissões." />
@@ -116,77 +150,85 @@ export default async function CobrancasPage({
                 <TableHeader className="bg-[#34495e] [&_th]:text-white">
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="text-white">Competência</TableHead>
-                    {ehAdmin ? <TableHead className="text-white">Cliente</TableHead> : null}
                     <TableHead className="text-white">Imóvel</TableHead>
-                    <TableHead className="text-white">Valor</TableHead>
-                    <TableHead className="text-white">NFS-e</TableHead>
+                    <TableHead className="text-white">Inquilino</TableHead>
                     <TableHead className="text-white">Pagamento</TableHead>
-                    <TableHead className="text-white">Docs</TableHead>
+                    <TableHead className="text-white">Valor total</TableHead>
+                    <TableHead className="text-white">Recebimento</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pagina.itens.map((c) => (
-                    <TableRow key={c.id} className="cursor-pointer hover:bg-muted/40">
-                      <TableCell className="font-medium">
-                        <Link href={`/cobrancas/${c.id}`} className="text-primary hover:underline">
-                          {c.competencia}
-                        </Link>
-                      </TableCell>
-                      {ehAdmin ? (
-                        <TableCell>
-                          <Link href={`/cobrancas/${c.id}`} className="block">
-                            {c.clienteNome}
-                          </Link>
+                  {pagina.itens.map((c) => {
+                    const pendente = !c.temPagamento;
+                    return (
+                      <TableRow key={c.id} className="align-top">
+                        <TableCell colSpan={6} className="p-0">
+                          <div className="bg-muted/60 px-3 py-2 text-sm font-semibold text-foreground">
+                            {c.imovelNome} — {c.inquilinoNome ?? "Sem inquilino"}
+                          </div>
+                          <div className="grid grid-cols-6 items-center gap-2 px-3 py-2 text-sm">
+                            <div>
+                              {pendente ? (
+                                <Link href={`/cobrancas/${c.id}`} className="font-medium text-primary hover:underline">
+                                  {c.competencia}
+                                </Link>
+                              ) : (
+                                <Link href={`/cobrancas/${c.id}`} className="text-foreground hover:underline">
+                                  {c.competencia}
+                                </Link>
+                              )}
+                            </div>
+                            <div>{c.imovelNome}</div>
+                            <div>{c.inquilinoNome ?? "—"}</div>
+                            <div>
+                              <StatusBadge status={c.temPagamento ? "Pago" : "Pendente"} />
+                            </div>
+                            <div>{formatarMoeda(c.valorFaturado)}</div>
+                            <div>
+                              {pendente && podeGerar ? (
+                                <RecebimentoCobranca
+                                  cobrancaId={c.id}
+                                  competencia={c.competencia}
+                                  valorFaturado={c.valorFaturado}
+                                />
+                              ) : (
+                                "—"
+                              )}
+                            </div>
+                          </div>
                         </TableCell>
-                      ) : null}
-                      <TableCell>
-                        <Link href={`/cobrancas/${c.id}`} className="block">
-                          {c.imovelNome}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link href={`/cobrancas/${c.id}`} className="block">
-                          {formatarMoeda(c.valorFaturado)}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link href={`/cobrancas/${c.id}`} className="block">
-                          <StatusBadge status={c.statusNfse} />
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link href={`/cobrancas/${c.id}`} className="block">
-                          <StatusBadge status={c.temPagamento ? "Pago" : "Pendente"} />
-                        </Link>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        <Link href={`/cobrancas/${c.id}`} className="block">
-                          {[c.temXml && "XML", c.temPdfNfse && "PDF", c.temRecibo && "Recibo"]
-                            .filter(Boolean)
-                            .join(" · ") || "—"}
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </DesktopTable>
           }
           mobile={pagina.itens.map((c) => (
             <MobileCard key={c.id}>
-              <Link href={`/cobrancas/${c.id}`} className="block space-y-2">
-                <p className="font-semibold text-primary">
-                  {c.competencia} · {c.imovelNome}
-                </p>
-                {ehAdmin ? <CardField label="Cliente">{c.clienteNome}</CardField> : null}
-                <CardField label="Valor">{formatarMoeda(c.valorFaturado)}</CardField>
-                <CardField label="NFS-e">
-                  <StatusBadge status={c.statusNfse} />
-                </CardField>
-                <CardField label="Pagamento">
-                  <StatusBadge status={c.temPagamento ? "Pago" : "Pendente"} />
-                </CardField>
-              </Link>
+              <p className="mb-2 rounded-md bg-muted/60 px-2 py-1 font-semibold">
+                {c.imovelNome} — {c.inquilinoNome ?? "Sem inquilino"}
+              </p>
+              <CardField label="Competência">
+                <Link href={`/cobrancas/${c.id}`} className="font-medium text-primary hover:underline">
+                  {c.competencia}
+                </Link>
+              </CardField>
+              <CardField label="Imóvel">{c.imovelNome}</CardField>
+              <CardField label="Inquilino">{c.inquilinoNome ?? "—"}</CardField>
+              <CardField label="Pagamento">
+                <StatusBadge status={c.temPagamento ? "Pago" : "Pendente"} />
+              </CardField>
+              <CardField label="Valor total">{formatarMoeda(c.valorFaturado)}</CardField>
+              {!c.temPagamento && podeGerar ? (
+                <div className="pt-2">
+                  <RecebimentoCobranca
+                    cobrancaId={c.id}
+                    competencia={c.competencia}
+                    valorFaturado={c.valorFaturado}
+                  />
+                </div>
+              ) : null}
             </MobileCard>
           ))}
         />

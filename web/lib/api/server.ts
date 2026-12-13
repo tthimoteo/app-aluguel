@@ -139,6 +139,9 @@ export const api = {
     clienteId?: string;
     imovelId?: string;
     competencia?: string;
+    pagamento?: string;
+    dataInicio?: string;
+    dataFim?: string;
     take?: number;
     skip?: number;
   }) =>
@@ -147,6 +150,9 @@ export const api = {
         clienteId: opts?.clienteId,
         imovelId: opts?.imovelId,
         competencia: opts?.competencia,
+        pagamento: opts?.pagamento,
+        dataInicio: opts?.dataInicio,
+        dataFim: opts?.dataFim,
         take: opts?.take ?? 50,
         skip: opts?.skip ?? 0,
       })}`,

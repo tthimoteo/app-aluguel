@@ -18,6 +18,7 @@ export type CobrancaListItem = {
   clienteNome: string;
   imovelId: string;
   imovelNome: string;
+  inquilinoNome: string | null;
   competencia: string;
   valorFaturado: number;
   statusNfse: string;
