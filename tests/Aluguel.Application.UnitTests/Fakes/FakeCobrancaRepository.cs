@@ -11,14 +11,33 @@ public sealed class FakeCobrancaRepository : ICobrancaRepository
     public List<Boleto> Boletos { get; } = [];
     public List<Pagamento> Pagamentos { get; } = [];
     public List<DocumentoFiscal> Documentos { get; } = [];
+    public List<CobrancaListItemDto> Listagem { get; } = [];
     public int SalvouVezes { get; private set; }
+    public bool? UltimoPago { get; private set; }
+    public DateOnly? UltimaDataInicio { get; private set; }
+    public DateOnly? UltimaDataFim { get; private set; }
 
     public Task<(IReadOnlyList<CobrancaListItemDto> Itens, int Total)> ListarAsync(
         Guid? clienteId, Guid? imovelId, string? competencia,
         int skip, int take, CancellationToken ct = default,
         bool? pago = null, DateOnly? dataInicio = null, DateOnly? dataFim = null,
-        IReadOnlyCollection<Guid>? clientesFiltro = null) =>
-        Task.FromResult<(IReadOnlyList<CobrancaListItemDto>, int)>(([], 0));
+        IReadOnlyCollection<Guid>? clientesFiltro = null)
+    {
+        UltimoPago = pago;
+        UltimaDataInicio = dataInicio;
+        UltimaDataFim = dataFim;
+        IEnumerable<CobrancaListItemDto> filtrados = Listagem;
+        if (clienteId is { } cid)
+            filtrados = filtrados.Where(i => i.ClienteId == cid);
+        if (imovelId is { } iid)
+            filtrados = filtrados.Where(i => i.ImovelId == iid);
+        if (!string.IsNullOrWhiteSpace(competencia))
+            filtrados = filtrados.Where(i => i.Competencia == competencia.Trim());
+        if (pago is { } somentePago)
+            filtrados = filtrados.Where(i => i.TemPagamento == somentePago);
+        var lista = filtrados.ToList();
+        return Task.FromResult<(IReadOnlyList<CobrancaListItemDto>, int)>((lista.Skip(skip).Take(take).ToList(), lista.Count));
+    }
 
     public Task<CobrancaResumoDto> ContarResumoVencimentosAsync(
         Guid? clienteId, DateOnly hoje, CancellationToken ct = default)

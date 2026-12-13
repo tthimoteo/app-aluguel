@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ExtrairListagemButton } from "@/components/cobrancas/extrair-listagem-button";
 import { selectClass } from "@/components/imoveis/campos-endereco";
 
 export type OpcaoFiltro = { id: string; nome: string };
@@ -62,7 +63,7 @@ export function FiltrosCobranca({
   return (
     <form
       onSubmit={onSubmit}
-      className="mb-4 grid gap-3 rounded-lg bg-card p-4 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border sm:grid-cols-2 lg:grid-cols-4"
+      className={`mb-4 grid gap-3 rounded-lg bg-card p-4 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border sm:grid-cols-2 ${mostrarCliente ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
     >
       {mostrarCliente ? (
         <div className="flex flex-col gap-1.5">
@@ -102,15 +103,30 @@ export function FiltrosCobranca({
           ))}
         </datalist>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="dataInicio">Período de</Label>
-        <Input id="dataInicio" name="dataInicio" type="date" defaultValue={dataInicio ?? ""} className="h-10 rounded-[4px]" />
+      <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
+        <Label htmlFor="dataInicio">Período de cobrança</Label>
+        <div className="flex h-10 items-center gap-1.5 rounded-[4px] border border-input bg-background px-2">
+          <span className="shrink-0 text-xs text-muted-foreground">De</span>
+          <Input
+            id="dataInicio"
+            name="dataInicio"
+            type="date"
+            aria-label="Início do período de cobrança"
+            defaultValue={dataInicio ?? ""}
+            className="h-8 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
+          />
+          <span className="shrink-0 text-xs text-muted-foreground">Até</span>
+          <Input
+            id="dataFim"
+            name="dataFim"
+            type="date"
+            aria-label="Fim do período de cobrança"
+            defaultValue={dataFim ?? ""}
+            className="h-8 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
+          />
+        </div>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="dataFim">Período até</Label>
-        <Input id="dataFim" name="dataFim" type="date" defaultValue={dataFim ?? ""} className="h-10 rounded-[4px]" />
-      </div>
-      <div className="flex items-end gap-2">
+      <div className={`flex flex-wrap items-end gap-2 sm:col-span-2 ${mostrarCliente ? "lg:col-span-4" : "lg:col-span-3"}`}>
         <Button type="submit" className="h-10 rounded-[4px] px-4">
           Filtrar
         </Button>
@@ -120,6 +136,13 @@ export function FiltrosCobranca({
         >
           Limpar
         </Link>
+        <ExtrairListagemButton
+          clienteId={clienteId}
+          imovelId={imovelId}
+          pagamento={pagamento}
+          dataInicio={dataInicio}
+          dataFim={dataFim}
+        />
       </div>
     </form>
   );
