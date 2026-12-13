@@ -4,6 +4,7 @@ using Aluguel.Application.Cobrancas.BaixarArquivoCobranca;
 using Aluguel.Application.Cobrancas.GerarCobranca;
 using Aluguel.Application.Cobrancas.GerarCobrancasPendentes;
 using Aluguel.Application.Cobrancas.GerarFalhasCobrancaPdf;
+using Aluguel.Application.Cobrancas.GerarListagemCobrancasPdf;
 using Aluguel.Application.Abstractions;
 using Aluguel.Application.Cobrancas.ListarCobrancas;
 using Aluguel.Application.Cobrancas.ObterCobranca;
@@ -61,6 +62,21 @@ public static class CobrancaEndpoints
             return Results.Ok(pagina);
         })
         .WithName("ListarCobrancas");
+
+        grupo.MapGet("/listagem.pdf", async (Guid? clienteId, Guid? imovelId, string? pagamento,
+            DateOnly? dataInicio, DateOnly? dataFim, ISender sender, CancellationToken ct) =>
+        {
+            bool? pago = pagamento?.Trim().ToLowerInvariant() switch
+            {
+                "pago" or "pagos" => true,
+                "pendente" or "pendentes" => false,
+                _ => null,
+            };
+            var pdf = await sender.Send(
+                new GerarListagemCobrancasPdfQuery(clienteId, imovelId, pago, dataInicio, dataFim), ct);
+            return Results.File(pdf, "application/pdf", "listagem-cobrancas.pdf");
+        })
+        .WithName("BaixarListagemCobrancasPdf");
 
         grupo.MapGet("/resumo", async (Guid? clienteId, ISender sender, CancellationToken ct) =>
         {

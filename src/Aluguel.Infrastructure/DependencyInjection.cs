@@ -88,6 +88,7 @@ public static class DependencyInjection
         }
         services.AddSingleton<IReciboPagamentoPdfGenerator, ReciboPagamentoPdfGenerator>();
         services.AddSingleton<IFalhasCobrancaPdfGenerator, FalhasCobrancaPdfGenerator>();
+        services.AddSingleton<IListagemCobrancasPdfGenerator, ListagemCobrancasPdfGenerator>();
 
         services.AddSingleton<ISecretProtector, AesSecretProtector>();
         services.AddSingleton<INfsePdfGenerator, NfseDanfsePdfGenerator>();
