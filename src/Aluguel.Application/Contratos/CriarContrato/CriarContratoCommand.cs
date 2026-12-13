@@ -75,7 +75,10 @@ public sealed class CriarContratoCommandHandler(
             request.TipoSemanaCobranca);
 
         contratos.Adicionar(contrato);
+        if (imovel.OpcaoTributariaCbs is { } opcaoCbs)
+            imovel.DefinirOpcaoTributariaCbs(opcaoCbs, contrato.Id);
         await contratos.SalvarAlteracoesAsync(cancellationToken);
+        await imoveis.SalvarAlteracoesAsync(cancellationToken);
 
         var dto = contrato.ParaDto();
         await auditoria.RegistrarAsync(

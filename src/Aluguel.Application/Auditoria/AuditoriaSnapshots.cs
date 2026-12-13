@@ -52,6 +52,8 @@ public static class AuditoriaSnapshots
         i.DiaVencimentoCobranca,
         i.DespesasCondominiais,
         i.ValorIptu,
+        OpcaoTributariaCbs = i.OpcaoTributariaCbs?.ToString(),
+        i.ContratoIdOpcaoTributariaCbs,
     };
 
     public static object DeInquilino(InquilinoDto d) => new

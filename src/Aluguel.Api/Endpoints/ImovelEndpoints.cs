@@ -9,6 +9,7 @@ using Aluguel.Application.Imoveis.ListarImoveis;
 using Aluguel.Application.Imoveis.ObterImovelPorId;
 using Aluguel.Application.Imoveis.RemoverImovel;
 using Aluguel.Domain.Common;
+using Aluguel.Domain.Fiscal;
 using Aluguel.Domain.Imoveis;
 using MediatR;
 
@@ -35,7 +36,8 @@ public sealed record DefinirCobrancaImovelRequest(
     PropositoLocacao? PropositoLocacao,
     int? DiaVencimentoCobranca,
     decimal? DespesasCondominiais,
-    decimal? ValorIptu);
+    decimal? ValorIptu,
+    OpcaoTributariaCbsResidencial? OpcaoTributariaCbs = null);
 
 public static class ImovelEndpoints
 {
@@ -95,7 +97,8 @@ public static class ImovelEndpoints
                 req.PropositoLocacao,
                 req.DiaVencimentoCobranca,
                 req.DespesasCondominiais,
-                req.ValorIptu), ct);
+                req.ValorIptu,
+                req.OpcaoTributariaCbs), ct);
             return dto is null ? Results.NotFound() : Results.Ok(dto);
         })
         .WithName("DefinirCobrancaImovel")

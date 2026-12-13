@@ -2,6 +2,8 @@ using Aluguel.Application.Abstractions;
 using Aluguel.Application.Auditoria;
 using Aluguel.Application.Common.Acesso;
 using Aluguel.Domain.Auditoria;
+using Aluguel.Domain.Contratos;
+using Aluguel.Domain.Fiscal;
 using Aluguel.Domain.Imoveis;
 using MediatR;
 
@@ -14,10 +16,12 @@ public sealed record DefinirCobrancaImovelCommand(
     PropositoLocacao? PropositoLocacao,
     int? DiaVencimentoCobranca,
     decimal? DespesasCondominiais,
-    decimal? ValorIptu) : IRequest<ImovelDto?>;
+    decimal? ValorIptu,
+    OpcaoTributariaCbsResidencial? OpcaoTributariaCbs = null) : IRequest<ImovelDto?>;
 
 public sealed class DefinirCobrancaImovelCommandHandler(
     IImovelRepository repositorio,
+    IContratoRepository contratos,
     ICurrentUser currentUser,
     IAuditoriaService auditoria)
     : IRequestHandler<DefinirCobrancaImovelCommand, ImovelDto?>
@@ -42,6 +46,22 @@ public sealed class DefinirCobrancaImovelCommandHandler(
             request.DiaVencimentoCobranca,
             request.DespesasCondominiais,
             request.ValorIptu);
+
+        if (ImovelCbsResidencial.EhLocacaoResidencial(imovel))
+        {
+            if (request.OpcaoTributariaCbs is not { } opcao || !Enum.IsDefined(opcao))
+                throw new ArgumentException(
+                    "Na primeira NFS-e de imóvel residencial, selecione a opção de CBS: " +
+                    "TarifaSocial (desconto + alíquota maior) ou SemTarifaSocial (alíquota reduzida).");
+
+            var ativos = await contratos.ListarAsync(
+                imovel.ClienteId, imovel.Id, null, StatusContrato.Ativo, 0, 1, cancellationToken);
+            imovel.DefinirOpcaoTributariaCbsCadastro(opcao, ativos.FirstOrDefault()?.Id);
+        }
+        else
+        {
+            imovel.LimparOpcaoTributariaCbs();
+        }
 
         await repositorio.SalvarAlteracoesAsync(cancellationToken);
         var dto = imovel.ParaDto();
