@@ -137,6 +137,24 @@ public static class CompetenciaCobranca
         return lista;
     }
 
+    /// <summary>
+    /// Competência da data corrente: mês atual na cobrança mensal e semana ISO atual na semanal.
+    /// Devolve nulo quando essa competência é anterior à competência inicial do imóvel.
+    /// </summary>
+    public static string? CompetenciaCorrente(
+        string competenciaInicial,
+        PeriodicidadeCobranca periodicidade,
+        DateOnly hoje)
+    {
+        if (!Valida(competenciaInicial) || !EhMensal(competenciaInicial))
+            return null;
+
+        var atual = ParaData(hoje, periodicidade);
+        if (Inicio(atual) < Inicio(competenciaInicial))
+            return null;
+        return atual;
+    }
+
     public static DateOnly HojeSaoPaulo(TimeProvider? clock = null)
     {
         var agora = (clock ?? TimeProvider.System).GetUtcNow();
