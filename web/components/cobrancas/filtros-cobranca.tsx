@@ -1,4 +1,8 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,45 +11,59 @@ import { selectClass } from "@/components/imoveis/campos-endereco";
 export type OpcaoFiltro = { id: string; nome: string };
 
 export function FiltrosCobranca({
-  competencia,
   imovelId,
   clienteId,
+  pagamento,
+  dataInicio,
+  dataFim,
   imoveis,
   clientes,
   mostrarCliente,
 }: {
-  competencia?: string;
   imovelId?: string;
   clienteId?: string;
+  pagamento?: string;
+  dataInicio?: string;
+  dataFim?: string;
   imoveis: OpcaoFiltro[];
   clientes?: OpcaoFiltro[];
   mostrarCliente?: boolean;
 }) {
+  const router = useRouter();
+  const inicial = imoveis.find((i) => i.id === imovelId)?.nome ?? "";
+  const [imovelTexto, setImovelTexto] = useState(inicial);
+
+  const imovelSelecionado = useMemo(() => {
+    const termo = imovelTexto.trim().toLowerCase();
+    if (!termo) return "";
+    const exato = imoveis.find((i) => i.nome.toLowerCase() === termo);
+    if (exato) return exato.id;
+    const parciais = imoveis.filter((i) => i.nome.toLowerCase().includes(termo));
+    return parciais.length === 1 ? parciais[0]!.id : "";
+  }, [imovelTexto, imoveis]);
+
+  function onSubmit(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const dados = new FormData(ev.currentTarget);
+    const qs = new URLSearchParams();
+    const cliente = String(dados.get("clienteId") ?? "");
+    const situacao = String(dados.get("pagamento") ?? "");
+    const de = String(dados.get("dataInicio") ?? "");
+    const ate = String(dados.get("dataFim") ?? "");
+    if (cliente) qs.set("clienteId", cliente);
+    if (situacao && situacao !== "todos") qs.set("pagamento", situacao);
+    if (imovelSelecionado) qs.set("imovelId", imovelSelecionado);
+    if (de) qs.set("dataInicio", de);
+    if (ate) qs.set("dataFim", ate);
+    const query = qs.toString();
+    router.push(query ? `/cobrancas?${query}` : "/cobrancas");
+  }
+
   return (
-    <form method="get" className="mb-4 grid gap-3 rounded-lg bg-card p-4 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border sm:grid-cols-2 lg:grid-cols-4">
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="competencia">Competência</Label>
-        <Input
-          id="competencia"
-          name="competencia"
-          placeholder="MM/AAAA ou Sww/AAAA"
-          defaultValue={competencia ?? ""}
-          className="h-10 rounded-[4px]"
-          pattern="(0[1-9]|1[0-2]|S(0[1-9]|[1-4]\d|5[0-3]))\/\d{4}"
-          title="Use MM/AAAA para mês ou Sww/AAAA para semana ISO"
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="imovelId">Imóvel</Label>
-        <select id="imovelId" name="imovelId" defaultValue={imovelId ?? ""} className={selectClass}>
-          <option value="">Todos</option>
-          {imoveis.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.nome}
-            </option>
-          ))}
-        </select>
-      </div>
+    <form
+      onSubmit={onSubmit}
+      className="mb-4 grid gap-3 rounded-lg bg-card p-4 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border sm:grid-cols-2 lg:grid-cols-4"
+    >
       {mostrarCliente ? (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="clienteId">Cliente</Label>
@@ -59,6 +77,39 @@ export function FiltrosCobranca({
           </select>
         </div>
       ) : null}
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="pagamento">Situação de pagamento</Label>
+        <select id="pagamento" name="pagamento" defaultValue={pagamento ?? "todos"} className={selectClass}>
+          <option value="todos">Todos</option>
+          <option value="pagos">Pagos</option>
+          <option value="pendentes">Pendentes</option>
+        </select>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="imovelNome">Imóvel</Label>
+        <Input
+          id="imovelNome"
+          list="imoveis-cobranca"
+          value={imovelTexto}
+          onChange={(e) => setImovelTexto(e.target.value)}
+          placeholder="Digite ou escolha o imóvel"
+          className="h-10 rounded-[4px]"
+          autoComplete="off"
+        />
+        <datalist id="imoveis-cobranca">
+          {imoveis.map((i) => (
+            <option key={i.id} value={i.nome} />
+          ))}
+        </datalist>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="dataInicio">Período de</Label>
+        <Input id="dataInicio" name="dataInicio" type="date" defaultValue={dataInicio ?? ""} className="h-10 rounded-[4px]" />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="dataFim">Período até</Label>
+        <Input id="dataFim" name="dataFim" type="date" defaultValue={dataFim ?? ""} className="h-10 rounded-[4px]" />
+      </div>
       <div className="flex items-end gap-2">
         <Button type="submit" className="h-10 rounded-[4px] px-4">
           Filtrar

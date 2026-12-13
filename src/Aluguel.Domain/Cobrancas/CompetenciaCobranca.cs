@@ -100,6 +100,43 @@ public static class CompetenciaCobranca
             ? "Sábado (semana completa)"
             : "Sexta-feira (semana útil)";
 
+    /// <summary>
+    /// Competências já iniciadas até <paramref name="hoje"/>, a partir da competência inicial do imóvel.
+    /// Semanal: semanas ISO cuja segunda-feira já chegou e não é anterior ao início da competência inicial.
+    /// </summary>
+    public static IReadOnlyList<string> CompetenciasAte(
+        string competenciaInicial,
+        PeriodicidadeCobranca periodicidade,
+        DateOnly hoje)
+    {
+        if (!Valida(competenciaInicial) || !EhMensal(competenciaInicial))
+            return [];
+
+        var inicio = Inicio(competenciaInicial);
+        var lista = new List<string>();
+        if (periodicidade == PeriodicidadeCobranca.Semanal)
+        {
+            var segunda = inicio;
+            while (segunda.DayOfWeek != DayOfWeek.Monday)
+                segunda = segunda.AddDays(1);
+            while (segunda <= hoje)
+            {
+                lista.Add(Semanal(segunda));
+                segunda = segunda.AddDays(7);
+            }
+            return lista;
+        }
+
+        var mes = new DateOnly(inicio.Year, inicio.Month, 1);
+        var ultimo = new DateOnly(hoje.Year, hoje.Month, 1);
+        while (mes <= ultimo)
+        {
+            lista.Add(Mensal(mes));
+            mes = mes.AddMonths(1);
+        }
+        return lista;
+    }
+
     public static DateOnly HojeSaoPaulo(TimeProvider? clock = null)
     {
         var agora = (clock ?? TimeProvider.System).GetUtcNow();

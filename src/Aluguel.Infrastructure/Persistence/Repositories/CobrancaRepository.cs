@@ -1,5 +1,6 @@
 using Aluguel.Application.Abstractions;
 using Aluguel.Application.Cobrancas;
+using Aluguel.Domain.Cobrancas;
 using Aluguel.Domain.Financeiro;
 using Aluguel.Domain.Fiscal;
 using Microsoft.EntityFrameworkCore;
@@ -10,29 +11,35 @@ public class CobrancaRepository(AppDbContext db) : ICobrancaRepository
 {
     public async Task<(IReadOnlyList<CobrancaListItemDto> Itens, int Total)> ListarAsync(
         Guid? clienteId, Guid? imovelId, string? competencia,
-        int skip, int take, CancellationToken ct = default)
+        int skip, int take, CancellationToken ct = default,
+        bool? pago = null, DateOnly? dataInicio = null, DateOnly? dataFim = null,
+        IReadOnlyCollection<Guid>? clientesFiltro = null)
     {
         var query = db.NotasFiscais.AsNoTracking().AsQueryable();
 
         if (clienteId is { } cid)
             query = query.Where(n => n.ClienteId == cid);
+        else if (clientesFiltro is { Count: > 0 })
+            query = query.Where(n => clientesFiltro.Contains(n.ClienteId));
         if (imovelId is { } iid)
             query = query.Where(n => n.ImovelId == iid);
         if (!string.IsNullOrWhiteSpace(competencia))
             query = query.Where(n => n.Competencia == competencia.Trim());
+        if (pago is { } somentePago)
+        {
+            query = somentePago
+                ? query.Where(n => db.Pagamentos.Any(p => p.NfseId == n.Id))
+                : query.Where(n => !db.Pagamentos.Any(p => p.NfseId == n.Id));
+        }
 
-        var total = await query.CountAsync(ct);
-
-        var pagina = await query
-            .OrderByDescending(n => n.Competencia)
-            .ThenByDescending(n => n.CreatedAt)
-            .Skip(skip)
-            .Take(take)
+        var candidatas = await query
+            .OrderByDescending(n => n.CreatedAt)
             .Select(n => new
             {
                 n.Id,
                 n.ClienteId,
                 n.ImovelId,
+                n.InquilinoId,
                 n.Competencia,
                 n.ValorFaturado,
                 Status = n.Status.ToString(),
@@ -41,6 +48,21 @@ public class CobrancaRepository(AppDbContext db) : ICobrancaRepository
                 TemRecibo = n.Documentos.Any(d => d.Tipo == TipoDocumentoFiscal.ReciboPagamento),
             })
             .ToListAsync(ct);
+
+        if (dataInicio is not null || dataFim is not null)
+        {
+            candidatas = candidatas.Where(n =>
+            {
+                if (!CompetenciaCobranca.Valida(n.Competencia)) return false;
+                var inicio = CompetenciaCobranca.Inicio(n.Competencia);
+                if (dataInicio is { } de && inicio < de) return false;
+                if (dataFim is { } ate && inicio > ate) return false;
+                return true;
+            }).ToList();
+        }
+
+        var total = candidatas.Count;
+        var pagina = candidatas.Skip(skip).Take(take).ToList();
 
         var ids = pagina.Select(p => p.Id).ToList();
         var clienteIds = pagina.Select(p => p.ClienteId).Distinct().ToList();
@@ -53,6 +75,12 @@ public class CobrancaRepository(AppDbContext db) : ICobrancaRepository
 
         var imoveis = await db.Imoveis.AsNoTracking()
             .Where(i => imovelIds.Contains(i.Id))
+            .Select(i => new { i.Id, i.Nome })
+            .ToDictionaryAsync(i => i.Id, i => i.Nome, ct);
+
+        var inquilinoIds = pagina.Where(p => p.InquilinoId is not null).Select(p => p.InquilinoId!.Value).Distinct().ToList();
+        var inquilinos = await db.Inquilinos.AsNoTracking()
+            .Where(i => inquilinoIds.Contains(i.Id))
             .Select(i => new { i.Id, i.Nome })
             .ToDictionaryAsync(i => i.Id, i => i.Nome, ct);
 
@@ -75,6 +103,7 @@ public class CobrancaRepository(AppDbContext db) : ICobrancaRepository
                 clientes.GetValueOrDefault(p.ClienteId, "—"),
                 p.ImovelId,
                 imoveis.GetValueOrDefault(p.ImovelId, "—"),
+                p.InquilinoId is { } inqId ? inquilinos.GetValueOrDefault(inqId) : null,
                 p.Competencia,
                 p.ValorFaturado,
                 p.Status,

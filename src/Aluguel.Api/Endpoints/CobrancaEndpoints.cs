@@ -2,6 +2,9 @@ using Aluguel.Application.Autorizacao;
 using Aluguel.Application.Cobrancas;
 using Aluguel.Application.Cobrancas.BaixarArquivoCobranca;
 using Aluguel.Application.Cobrancas.GerarCobranca;
+using Aluguel.Application.Cobrancas.GerarCobrancasPendentes;
+using Aluguel.Application.Cobrancas.GerarFalhasCobrancaPdf;
+using Aluguel.Application.Abstractions;
 using Aluguel.Application.Cobrancas.ListarCobrancas;
 using Aluguel.Application.Cobrancas.ObterCobranca;
 using Aluguel.Application.Cobrancas.ObterResumoCobrancas;
@@ -31,6 +34,8 @@ public static class CobrancaEndpoints
         bool EmitirNfse = true,
         OpcaoTributariaCbsResidencial? OpcaoTributariaCbs = null);
 
+    public sealed record FalhasCobrancaPdfRequest(IReadOnlyList<FalhaCobrancaPdfItem>? Falhas);
+
     public sealed record RegistrarPagamentoRequest(
         DateOnly? DataPagamento = null,
         decimal? ValorPago = null);
@@ -42,10 +47,17 @@ public static class CobrancaEndpoints
             .RequireAuthorization();
 
         grupo.MapGet("/", async (Guid? clienteId, Guid? imovelId, string? competencia,
-            int? skip, int? take, ISender sender, CancellationToken ct) =>
+            int? skip, int? take, string? pagamento, DateOnly? dataInicio, DateOnly? dataFim,
+            ISender sender, CancellationToken ct) =>
         {
+            bool? pago = pagamento?.Trim().ToLowerInvariant() switch
+            {
+                "pago" or "pagos" => true,
+                "pendente" or "pendentes" => false,
+                _ => null,
+            };
             var pagina = await sender.Send(new ListarCobrancasQuery(
-                clienteId, imovelId, competencia, skip ?? 0, take ?? 20), ct);
+                clienteId, imovelId, competencia, skip ?? 0, take ?? 20, pago, dataInicio, dataFim), ct);
             return Results.Ok(pagina);
         })
         .WithName("ListarCobrancas");
@@ -161,6 +173,22 @@ public static class CobrancaEndpoints
         grupo.MapGet("/{id:guid}/recibo.pdf", async (Guid id, ISender sender, CancellationToken ct) =>
             await Baixar(id, TipoDownloadCobranca.ReciboPdf, sender, ct))
         .WithName("BaixarReciboPdf");
+
+        grupo.MapPost("/gerar-pendentes", async (ISender sender, CancellationToken ct) =>
+        {
+            var resultado = await sender.Send(new GerarCobrancasPendentesCommand(), ct);
+            return Results.Ok(resultado);
+        })
+        .WithName("GerarCobrancasPendentes")
+        .RequireAuthorization(Politicas.OperaCobranca);
+
+        grupo.MapPost("/falhas.pdf", async (FalhasCobrancaPdfRequest req, ISender sender, CancellationToken ct) =>
+        {
+            var pdf = await sender.Send(new GerarFalhasCobrancaPdfCommand(req.Falhas ?? []), ct);
+            return Results.File(pdf, "application/pdf", "cobrancas-nao-geradas.pdf");
+        })
+        .WithName("BaixarFalhasCobrancaPdf")
+        .RequireAuthorization(Politicas.OperaCobranca);
 
         grupo.MapPost("/processar-automaticas", async (DateOnly? referencia, ISender sender, CancellationToken ct) =>
         {

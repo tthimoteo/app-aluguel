@@ -6,6 +6,7 @@ public sealed record CobrancaListItemDto(
     string ClienteNome,
     Guid ImovelId,
     string ImovelNome,
+    string? InquilinoNome,
     string Competencia,
     decimal ValorFaturado,
     string StatusNfse,

@@ -8,7 +8,9 @@ public interface ICobrancaRepository
 {
     Task<(IReadOnlyList<CobrancaListItemDto> Itens, int Total)> ListarAsync(
         Guid? clienteId, Guid? imovelId, string? competencia,
-        int skip, int take, CancellationToken ct = default);
+        int skip, int take, CancellationToken ct = default,
+        bool? pago = null, DateOnly? dataInicio = null, DateOnly? dataFim = null,
+        IReadOnlyCollection<Guid>? clientesFiltro = null);
 
     /// <summary>
     /// Conta cobranças não canceladas sem pagamento (em aberto) e, entre elas,

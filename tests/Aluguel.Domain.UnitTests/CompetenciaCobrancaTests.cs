@@ -74,6 +74,18 @@ public class CompetenciaCobrancaTests
     }
 
     [Fact]
+    public void Competencias_ate_hoje_cobrem_meses_e_semanas_ja_iniciadas()
+    {
+        var hoje = new DateOnly(2026, 12, 13);
+        CompetenciaCobranca.CompetenciasAte("11/2026", PeriodicidadeCobranca.Mensal, hoje)
+            .Should().Equal("11/2026", "12/2026");
+
+        var semanas = CompetenciaCobranca.CompetenciasAte("12/2026", PeriodicidadeCobranca.Semanal, hoje);
+        semanas.Should().Equal("S50/2026");
+        semanas.Should().NotContain("S51/2026");
+    }
+
+    [Fact]
     public void Semana_53_so_e_valida_quando_existe_no_ano_iso()
     {
         CompetenciaCobranca.Valida("S53/2025").Should().BeFalse();
