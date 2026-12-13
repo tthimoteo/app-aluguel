@@ -158,7 +158,9 @@ public sealed class CobrancaGeracaoService(
         Contrato contrato,
         NotaFiscalServico nfse)
     {
-        var opcaoSalva = imovel.ContratoIdOpcaoTributariaCbs == contrato.Id
+        var opcaoSalva = imovel.OpcaoTributariaCbs is not null
+            && (imovel.ContratoIdOpcaoTributariaCbs is null
+                || imovel.ContratoIdOpcaoTributariaCbs == contrato.Id)
             ? imovel.OpcaoTributariaCbs
             : null;
 

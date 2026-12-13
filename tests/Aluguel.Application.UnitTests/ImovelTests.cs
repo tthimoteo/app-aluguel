@@ -6,6 +6,7 @@ using Aluguel.Application.Imoveis.ListarImoveis;
 using Aluguel.Application.Imoveis.RemoverImovel;
 using Aluguel.Application.UnitTests.Fakes;
 using Aluguel.Domain.Common;
+using Aluguel.Domain.Fiscal;
 using Aluguel.Domain.Imoveis;
 using FluentAssertions;
 using FluentValidation.TestHelper;
@@ -169,7 +170,8 @@ public class ImovelTests
         repo.Itens.Add(imovel);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new DefinirCobrancaImovelCommandHandler(repo, gestor, new FakeAuditoriaService());
+        var handler = new DefinirCobrancaImovelCommandHandler(
+            repo, new FakeContratoRepository(), gestor, new FakeAuditoriaService());
 
         var dto = await handler.Handle(
             new DefinirCobrancaImovelCommand(
@@ -193,7 +195,8 @@ public class ImovelTests
         repo.Itens.Add(imovel);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new DefinirCobrancaImovelCommandHandler(repo, gestor, new FakeAuditoriaService());
+        var handler = new DefinirCobrancaImovelCommandHandler(
+            repo, new FakeContratoRepository(), gestor, new FakeAuditoriaService());
 
         var dto = await handler.Handle(
             new DefinirCobrancaImovelCommand(imovel.Id, "01/2026", PropositoLocacao.Comercial, 10, null, null),
@@ -201,5 +204,27 @@ public class ImovelTests
 
         dto.Should().BeNull();
         repo.SalvouVezes.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Definir_cobranca_residencial_grava_opcao_de_cbs()
+    {
+        var repo = new FakeImovelRepository();
+        var imovel = new Imovel(Tenant, ClienteA, "Apto", TipoImovel.Residencial);
+        repo.Itens.Add(imovel);
+
+        var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
+        var handler = new DefinirCobrancaImovelCommandHandler(
+            repo, new FakeContratoRepository(), gestor, new FakeAuditoriaService());
+
+        var dto = await handler.Handle(
+            new DefinirCobrancaImovelCommand(
+                imovel.Id, "01/2026", PropositoLocacao.Residencial, 10, null, null,
+                OpcaoTributariaCbsResidencial.SemTarifaSocial),
+            default);
+
+        dto.Should().NotBeNull();
+        dto!.OpcaoTributariaCbs.Should().Be(nameof(OpcaoTributariaCbsResidencial.SemTarifaSocial));
+        imovel.OpcaoTributariaCbs.Should().Be(OpcaoTributariaCbsResidencial.SemTarifaSocial);
     }
 }

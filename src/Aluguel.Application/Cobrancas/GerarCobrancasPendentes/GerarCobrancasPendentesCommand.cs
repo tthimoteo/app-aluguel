@@ -113,38 +113,37 @@ public sealed class GerarCobrancasPendentesCommandHandler(
             return;
         }
 
-        var competencias = CompetenciaCobranca.CompetenciasAte(
+        var competencia = CompetenciaCobranca.CompetenciaCorrente(
             imovel.CompetenciaInicial, contrato.PeriodicidadeCobranca, hoje);
+        if (competencia is null)
+            return;
 
-        foreach (var competencia in competencias)
+        if (await cobrancas.ExisteCobrancaNaoCanceladaAsync(imovel.Id, competencia, ct))
+            return;
+
+        try
         {
-            if (await cobrancas.ExisteCobrancaNaoCanceladaAsync(imovel.Id, competencia, ct))
-                continue;
-
-            try
-            {
-                var taxa = contrato.TaxaAdministrativa ?? 0m;
-                await geracao.GerarAsync(new GerarCobrancaParametros(
-                    imovel,
-                    contrato,
-                    competencia,
-                    contrato.ValorAluguel,
-                    IncluirCondominio: (imovel.DespesasCondominiais ?? 0m) > 0,
-                    ValorCondominio: imovel.DespesasCondominiais,
-                    IncluirIptu: (imovel.ValorIptu ?? 0m) > 0,
-                    ValorIptu: imovel.ValorIptu,
-                    IncluirTaxaAdministrativa: taxa > 0,
-                    ValorTaxaAdministrativa: taxa,
-                    DiaVencimento: contrato.DiaVencimento,
-                    EmitirNfse: contrato.EmiteNfse,
-                    UsuarioEmissorId: currentUser.UserId), ct);
-                contabilizar();
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                falhas.Add(new FalhaGeracaoCobrancaDto(
-                    imovel.Nome, inquilinoNome, competencia, ex.Message));
-            }
+            var taxa = contrato.TaxaAdministrativa ?? 0m;
+            await geracao.GerarAsync(new GerarCobrancaParametros(
+                imovel,
+                contrato,
+                competencia,
+                contrato.ValorAluguel,
+                IncluirCondominio: (imovel.DespesasCondominiais ?? 0m) > 0,
+                ValorCondominio: imovel.DespesasCondominiais,
+                IncluirIptu: (imovel.ValorIptu ?? 0m) > 0,
+                ValorIptu: imovel.ValorIptu,
+                IncluirTaxaAdministrativa: taxa > 0,
+                ValorTaxaAdministrativa: taxa,
+                DiaVencimento: contrato.DiaVencimento,
+                EmitirNfse: contrato.EmiteNfse,
+                UsuarioEmissorId: currentUser.UserId), ct);
+            contabilizar();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            falhas.Add(new FalhaGeracaoCobrancaDto(
+                imovel.Nome, inquilinoNome, competencia, ex.Message));
         }
     }
 

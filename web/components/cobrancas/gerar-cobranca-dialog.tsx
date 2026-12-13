@@ -94,10 +94,11 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
 
   const opcaoCbsSalva =
     selecionado &&
-    selecionado.contratoId &&
-    selecionado.contratoIdOpcaoTributariaCbs === selecionado.contratoId &&
     (selecionado.opcaoTributariaCbs === "TarifaSocial" ||
-      selecionado.opcaoTributariaCbs === "SemTarifaSocial")
+      selecionado.opcaoTributariaCbs === "SemTarifaSocial") &&
+    (!selecionado.contratoId ||
+      !selecionado.contratoIdOpcaoTributariaCbs ||
+      selecionado.contratoIdOpcaoTributariaCbs === selecionado.contratoId)
       ? (selecionado.opcaoTributariaCbs as OpcaoTributariaCbs)
       : null;
 

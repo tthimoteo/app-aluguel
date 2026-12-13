@@ -103,8 +103,19 @@ public class Imovel : AggregateRoot, ITenantOwned, IAuditable, ISoftDeletable
     {
         if (contratoId == Guid.Empty)
             throw new ArgumentException("Contrato inválido.", nameof(contratoId));
+        DefinirOpcaoTributariaCbsCadastro(opcao, contratoId);
+    }
+
+    /// <summary>
+    /// Grava a opção de CBS do cadastro de cobrança. O contrato pode ser informado depois,
+    /// quando o contrato ativo for incluído.
+    /// </summary>
+    public void DefinirOpcaoTributariaCbsCadastro(OpcaoTributariaCbsResidencial opcao, Guid? contratoId)
+    {
         if (!Enum.IsDefined(opcao))
             throw new ArgumentOutOfRangeException(nameof(opcao));
+        if (contratoId == Guid.Empty)
+            throw new ArgumentException("Contrato inválido.", nameof(contratoId));
 
         OpcaoTributariaCbs = opcao;
         ContratoIdOpcaoTributariaCbs = contratoId;
