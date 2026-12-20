@@ -207,7 +207,7 @@ public class ImovelTests
     }
 
     [Fact]
-    public async Task Definir_cobranca_residencial_grava_opcao_de_cbs()
+    public async Task Definir_cobranca_residencial_grava_regra_unica_de_cbs()
     {
         var repo = new FakeImovelRepository();
         var imovel = new Imovel(Tenant, ClienteA, "Apto", TipoImovel.Residencial);
@@ -219,12 +219,11 @@ public class ImovelTests
 
         var dto = await handler.Handle(
             new DefinirCobrancaImovelCommand(
-                imovel.Id, "01/2026", PropositoLocacao.Residencial, 10, null, null,
-                OpcaoTributariaCbsResidencial.SemTarifaSocial),
+                imovel.Id, "01/2026", PropositoLocacao.Residencial, 10, null, null),
             default);
 
         dto.Should().NotBeNull();
-        dto!.OpcaoTributariaCbs.Should().Be(nameof(OpcaoTributariaCbsResidencial.SemTarifaSocial));
-        imovel.OpcaoTributariaCbs.Should().Be(OpcaoTributariaCbsResidencial.SemTarifaSocial);
+        dto!.OpcaoTributariaCbs.Should().Be(nameof(OpcaoTributariaCbsResidencial.TarifaSocial));
+        imovel.OpcaoTributariaCbs.Should().Be(OpcaoTributariaCbsResidencial.TarifaSocial);
     }
 }

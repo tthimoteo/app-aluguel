@@ -22,7 +22,7 @@ import {
   type CobrancaImovelInput,
   type NovoContratoInput,
 } from "@/lib/api/browser";
-import type { Contrato, Imovel, Inquilino, OpcaoTributariaCbs, PropositoLocacao } from "@/lib/api/types";
+import type { Contrato, Imovel, Inquilino, PropositoLocacao } from "@/lib/api/types";
 import { ehLocacaoResidencial } from "@/lib/cbs-residencial";
 import {
   competenciaValida,
@@ -88,11 +88,6 @@ export function FormularioCobrancaImovel({
 
   const [competencia, setCompetencia] = useState(imovel.competenciaInicial ?? "");
   const [proposito, setProposito] = useState(imovel.propositoLocacao ?? "");
-  const [opcaoCbs, setOpcaoCbs] = useState<OpcaoTributariaCbs | "">(
-    imovel.opcaoTributariaCbs === "TarifaSocial" || imovel.opcaoTributariaCbs === "SemTarifaSocial"
-      ? imovel.opcaoTributariaCbs
-      : "",
-  );
   const residencial = ehLocacaoResidencial(imovel.tipo, proposito || null);
   const [aluguel, setAluguel] = useState(moedaParaInput(contratoAtivo?.valorAluguel));
   const [condominio, setCondominio] = useState(moedaParaInput(imovel.despesasCondominiais));
@@ -135,13 +130,6 @@ export function FormularioCobrancaImovel({
   } | null {
     if (!competenciaValida(competencia)) {
       setErro("Competência inicial deve estar no formato MM/AAAA.");
-      return null;
-    }
-
-    if (residencial && opcaoCbs !== "TarifaSocial" && opcaoCbs !== "SemTarifaSocial") {
-      setErro(
-        "Na primeira NFS-e de imóvel residencial, selecione a opção de CBS: TarifaSocial (desconto + alíquota maior) ou SemTarifaSocial (alíquota reduzida).",
-      );
       return null;
     }
 
@@ -219,7 +207,7 @@ export function FormularioCobrancaImovel({
       diaVencimentoCobranca: null,
       despesasCondominiais: valores.condominio,
       valorIptu: valores.iptu,
-      opcaoTributariaCbs: residencial ? (opcaoCbs as OpcaoTributariaCbs) : null,
+      opcaoTributariaCbs: residencial ? "TarifaSocial" : null,
     };
     await bff.definirCobrancaImovel(imovel.id, dados);
   }
@@ -256,13 +244,6 @@ export function FormularioCobrancaImovel({
       return;
     }
 
-    if (residencial && !opcaoCbs) {
-      setErro(
-        "Na primeira NFS-e de imóvel residencial, selecione a opção de CBS: TarifaSocial (desconto + alíquota maior) ou SemTarifaSocial (alíquota reduzida).",
-      );
-      return;
-    }
-
     setPending(true);
     try {
       await salvarImovelCobranca(valores);
@@ -285,13 +266,6 @@ export function FormularioCobrancaImovel({
     const valores = validarValores();
     if (!valores) return;
     if (!validarAnexo(anexoArquivo)) return;
-    if (residencial && opcaoCbs !== "TarifaSocial" && opcaoCbs !== "SemTarifaSocial") {
-      setErro(
-        "Na primeira NFS-e de imóvel residencial, selecione a opção de CBS: TarifaSocial (desconto + alíquota maior) ou SemTarifaSocial (alíquota reduzida).",
-      );
-      return;
-    }
-
     const dados: NovoContratoInput = {
       imovelId: imovel.id,
       inquilinoId: String(form.get("inquilinoId") ?? inquilino?.id ?? ""),
@@ -382,14 +356,8 @@ export function FormularioCobrancaImovel({
           <CampoDetalhe rotulo="Propósito" valor={rotuloProposito(imovel.propositoLocacao)} />
           {ehLocacaoResidencial(imovel.tipo, imovel.propositoLocacao) ? (
             <CampoDetalhe
-              rotulo="Opção de CBS"
-              valor={
-                imovel.opcaoTributariaCbs === "TarifaSocial"
-                  ? "TarifaSocial (desconto + alíquota maior)"
-                  : imovel.opcaoTributariaCbs === "SemTarifaSocial"
-                    ? "SemTarifaSocial (alíquota reduzida)"
-                    : "—"
-              }
+              rotulo="IBS/CBS residencial"
+              valor="Desconto de R$ 651 na base + redução de 70% sobre CBS 10,4% e IBS 0,1%"
             />
           ) : null}
           <CampoDetalhe
@@ -635,38 +603,12 @@ export function FormularioCobrancaImovel({
             </select>
           </Campo>
           {residencial ? (
-            <div className="sm:col-span-2">
-              <p className="mb-2 text-sm font-medium">
-                Na primeira NFS-e de imóvel residencial, selecione a opção de CBS:
+            <div className="sm:col-span-2 rounded-[4px] border border-border bg-[#F8F9FA] p-3 text-sm dark:bg-muted/40">
+              <p className="font-medium text-[#2C3E50] dark:text-foreground">IBS/CBS da locação residencial</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Regra única na NFS-e: desconto de R$ 651 na base de cálculo; redução de 70% sobre as
+                alíquotas originais CBS 10,4% e IBS 0,1%. O valor total da operação é o líquido + IBS + CBS.
               </p>
-              <div className="grid gap-2">
-                <label className="flex cursor-pointer items-start gap-2 rounded-[4px] border border-border p-3 text-sm">
-                  <input
-                    type="radio"
-                    name="cobranca-opcao-cbs"
-                    className="mt-0.5 size-4 accent-[#DB6838]"
-                    checked={opcaoCbs === "TarifaSocial"}
-                    onChange={() => {
-                      setErro(null);
-                      setOpcaoCbs("TarifaSocial");
-                    }}
-                  />
-                  <span>TarifaSocial (desconto + alíquota maior)</span>
-                </label>
-                <label className="flex cursor-pointer items-start gap-2 rounded-[4px] border border-border p-3 text-sm">
-                  <input
-                    type="radio"
-                    name="cobranca-opcao-cbs"
-                    className="mt-0.5 size-4 accent-[#DB6838]"
-                    checked={opcaoCbs === "SemTarifaSocial"}
-                    onChange={() => {
-                      setErro(null);
-                      setOpcaoCbs("SemTarifaSocial");
-                    }}
-                  />
-                  <span>SemTarifaSocial (alíquota reduzida)</span>
-                </label>
-              </div>
             </div>
           ) : null}
           <Campo rotulo="Periodicidade" htmlFor="cobranca-periodicidade">

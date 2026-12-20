@@ -49,14 +49,12 @@ public sealed class DefinirCobrancaImovelCommandHandler(
 
         if (ImovelCbsResidencial.EhLocacaoResidencial(imovel))
         {
-            if (request.OpcaoTributariaCbs is not { } opcao || !Enum.IsDefined(opcao))
-                throw new ArgumentException(
-                    "Na primeira NFS-e de imóvel residencial, selecione a opção de CBS: " +
-                    "TarifaSocial (desconto + alíquota maior) ou SemTarifaSocial (alíquota reduzida).");
-
+            // Regra única: não há mais escolha. Grava TarifaSocial quando já houver contrato ativo.
             var ativos = await contratos.ListarAsync(
                 imovel.ClienteId, imovel.Id, null, StatusContrato.Ativo, 0, 1, cancellationToken);
-            imovel.DefinirOpcaoTributariaCbsCadastro(opcao, ativos.FirstOrDefault()?.Id);
+            imovel.DefinirOpcaoTributariaCbsCadastro(
+                OpcaoTributariaCbsResidencial.TarifaSocial,
+                ativos.FirstOrDefault()?.Id);
         }
         else
         {

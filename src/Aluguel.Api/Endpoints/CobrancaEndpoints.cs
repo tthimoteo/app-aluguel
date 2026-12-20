@@ -94,13 +94,15 @@ public static class CobrancaEndpoints
 
         grupo.MapGet("/parametros-cbs-residencial", (IOptions<CbsResidencialOptions> opts) =>
         {
-            var p = opts.Value;
+            var p = opts.Value.ParaParametros();
+            var calc = CbsResidencialCalculo.Calcular(0m, p);
             return Results.Ok(new CbsResidencialParametrosDto(
-                p.DescontoTarifaSocial,
-                p.AliquotaTarifaSocialPercentual,
-                p.AliquotaIbsTarifaSocialPercentual,
-                p.AliquotaSemTarifaSocialPercentual,
-                p.AliquotaIbsSemTarifaSocialPercentual));
+                p.DescontoBaseCalculo,
+                p.AliquotaCbsOriginalPercentual,
+                p.AliquotaIbsOriginalPercentual,
+                p.PercentualReducaoAliquota,
+                calc.AliquotaCbsEfetivaPercentual,
+                calc.AliquotaIbsEfetivaPercentual));
         })
         .WithName("ObterParametrosCbsResidencial");
 

@@ -258,8 +258,16 @@ public static class DpsXmlBuilder
             ibs.Add(new XElement(Ns + "cIndOp", cInd));
 
         // E0932: cIndOp de imóvel (020101/020201/…) exige grupo imovel.
+        // Valor Total da Operação = valor líquido + IBS + CBS.
         if (cInd is not null && cInd.StartsWith("02", StringComparison.Ordinal) && pedido.Imovel is not null)
-            ibs.Add(MontarGrupoImovel(pedido.Imovel, pedido.ValorServico));
+        {
+            var tribIbsCbs = pedido.TributosIbsCbs;
+            var vTotOper = decimal.Round(
+                pedido.ValorServico + (tribIbsCbs?.ValorCbs ?? 0m) + (tribIbsCbs?.ValorIbs ?? 0m),
+                2,
+                MidpointRounding.AwayFromZero);
+            ibs.Add(MontarGrupoImovel(pedido.Imovel, vTotOper));
+        }
 
         ibs.Add(new XElement(Ns + "valores", trib));
         return ibs;

@@ -149,8 +149,8 @@ public sealed class CobrancaGeracaoService(
     }
 
     /// <summary>
-    /// Na 1ª NFS-e residencial do contrato, exige escolha (tarifa social ou alíquota reduzida),
-    /// persiste no imóvel e aplica o cálculo; nas demais competências reutiliza a opção salva.
+    /// Aplica a regra única de IBS/CBS residencial (desconto na base + redução de 70%
+    /// nas alíquotas originais) e registra a opção vigente no imóvel.
     /// </summary>
     private void AplicarOpcaoCbsResidencial(
         GerarCobrancaParametros p,
@@ -158,45 +158,18 @@ public sealed class CobrancaGeracaoService(
         Contrato contrato,
         NotaFiscalServico nfse)
     {
-        var opcaoSalva = imovel.OpcaoTributariaCbs is not null
-            && (imovel.ContratoIdOpcaoTributariaCbs is null
-                || imovel.ContratoIdOpcaoTributariaCbs == contrato.Id)
-            ? imovel.OpcaoTributariaCbs
-            : null;
-
-        OpcaoTributariaCbsResidencial opcao;
-        if (opcaoSalva is { } vigente)
-        {
-            if (p.OpcaoTributariaCbs is { } pedida && pedida != vigente)
-            {
-                throw new InvalidOperationException(
-                    "A opção de CBS deste imóvel já foi definida na primeira NFS-e do contrato vigente " +
-                    "e não pode ser alterada até o encerramento/cancelamento do contrato.");
-            }
-
-            opcao = vigente;
-        }
-        else
-        {
-            if (p.OpcaoTributariaCbs is null)
-            {
-                throw new ArgumentException(
-                    "Na primeira NFS-e de imóvel residencial, selecione a opção de CBS: " +
-                    "TarifaSocial (desconto + alíquota maior) ou SemTarifaSocial (alíquota reduzida).");
-            }
-
-            if (!Enum.IsDefined(p.OpcaoTributariaCbs.Value))
-                throw new ArgumentException("Opção tributária de CBS inválida.");
-
-            opcao = p.OpcaoTributariaCbs.Value;
-            imovel.DefinirOpcaoTributariaCbs(opcao, contrato.Id);
-        }
-
         var calculo = CbsResidencialCalculo.Calcular(
             p.ValorAluguel,
-            opcao,
             cbsResidencialConfig.ObterParametros());
         nfse.DefinirCalculoCbsResidencial(calculo);
+
+        if (imovel.OpcaoTributariaCbs is null
+            || imovel.ContratoIdOpcaoTributariaCbs is null
+            || imovel.ContratoIdOpcaoTributariaCbs != contrato.Id
+            || imovel.OpcaoTributariaCbs != OpcaoTributariaCbsResidencial.TarifaSocial)
+        {
+            imovel.DefinirOpcaoTributariaCbs(OpcaoTributariaCbsResidencial.TarifaSocial, contrato.Id);
+        }
     }
 
     private async Task<NfseEmissaoResultado> EmitirNfseNacionalAsync(
@@ -287,10 +260,16 @@ public sealed class CobrancaGeracaoService(
         NfseTributosIbsCbs? tribIbsCbs = null;
         if ((nfse.ValorCbs ?? 0m) > 0m || (nfse.ValorIbs ?? 0m) > 0m)
         {
+            var parametros = cbsResidencialConfig.ObterParametros();
+            var calc = CbsResidencialCalculo.Calcular(valorAluguel, parametros);
             tribIbsCbs = new NfseTributosIbsCbs(
-                BaseCalculo: nfse.ValorBaseCbs ?? valorAluguel,
-                AliquotaCbsPercentual: nfse.AliquotaCbsPercentual ?? 0m,
-                AliquotaIbsPercentual: nfse.AliquotaIbsPercentual ?? 0m,
+                BaseCalculo: nfse.ValorBaseCbs ?? calc.BaseCalculo,
+                AliquotaCbsOriginalPercentual: nfse.AliquotaCbsPercentual ?? calc.AliquotaCbsOriginalPercentual,
+                AliquotaIbsOriginalPercentual: nfse.AliquotaIbsPercentual ?? calc.AliquotaIbsOriginalPercentual,
+                PercentualReducaoCbs: calc.PercentualReducaoAliquota,
+                PercentualReducaoIbs: calc.PercentualReducaoAliquota,
+                AliquotaCbsEfetivaPercentual: calc.AliquotaCbsEfetivaPercentual,
+                AliquotaIbsEfetivaPercentual: calc.AliquotaIbsEfetivaPercentual,
                 ValorCbs: nfse.ValorCbs ?? 0m,
                 ValorIbs: nfse.ValorIbs ?? 0m);
         }
@@ -393,10 +372,9 @@ public sealed class CobrancaGeracaoService(
 
     private static decimal RedutorSocial(NotaFiscalServico nfse, decimal valorAluguel)
     {
-        if (nfse.OpcaoTributariaCbs != OpcaoTributariaCbsResidencial.TarifaSocial)
+        if (nfse.ValorBaseCbs is null)
             return 0m;
-        var baseCalculo = nfse.ValorBaseCbs ?? valorAluguel;
-        var redutor = decimal.Round(valorAluguel - baseCalculo, 2, MidpointRounding.AwayFromZero);
+        var redutor = decimal.Round(valorAluguel - nfse.ValorBaseCbs.Value, 2, MidpointRounding.AwayFromZero);
         return redutor > 0m ? redutor : 0m;
     }
 

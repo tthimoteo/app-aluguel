@@ -61,21 +61,22 @@ Resposta JSON: `{ removida, cancelamentoNfse, mensagem }` onde `cancelamentoNfse
 | `EnviarImPrestador` | Envia `prest/IM` (E0120 se CNC municipal incompleto) |
 | `CodigoNbsPadrao` | cNBS Lucrare residencial = **`110021000`** (comercial = `110022000` via tipo do imóvel) |
 | `CbsResidencial:DescontoTarifaSocial` | Desconto na base (R$) — padrão **651** |
-| `CbsResidencial:AliquotaTarifaSocialPercentual` | CBS (%) com tarifa social — padrão **10,4** |
-| `CbsResidencial:AliquotaIbsTarifaSocialPercentual` | IBS (%) com tarifa social — padrão **0,1** |
-| `CbsResidencial:AliquotaSemTarifaSocialPercentual` | CBS (%) sem tarifa social — padrão **3,12** |
-| `CbsResidencial:AliquotaIbsSemTarifaSocialPercentual` | IBS (%) sem tarifa social — padrão **0,1** |
+| `CbsResidencial:AliquotaTarifaSocialPercentual` | Alíquota CBS original (%) — padrão **10,4** |
+| `CbsResidencial:AliquotaIbsTarifaSocialPercentual` | Alíquota IBS original (%) — padrão **0,1** |
+| `CbsResidencial:PercentualReducaoAliquota` | Redução (%) sobre CBS e IBS — padrão **70** |
 
-### CBS residencial (tarifa social)
+### CBS residencial (regra única)
 
-Na **primeira NFS-e** de locação residencial de um contrato, o operador escolhe na tela Gerar cobrança:
+Para locação residencial, a NFS-e aplica **uma única regra**, sem escolha do operador:
 
-1. **Tarifa social** — desconto de R$ 651 na base + CBS 10,4% + IBS 0,1%; ou  
-2. **Sem tarifa social** — CBS 3,12% + IBS 0,1% sobre o aluguel (sem desconto; alíquotas configuráveis).
+1. Desconto de **R$ 651** na base de cálculo (aluguel).
+2. Alíquotas originais **CBS 10,4%** e **IBS 0,1%**, com **redução de 70%** (efetivas **3,12%** e **0,03%**).
+3. No XML e no DANFSe constam a alíquota original, a redução e a alíquota efetiva de CBS e de IBS.
+4. O **Valor Total da Operação** (`vTotOper`) é **valor líquido + IBS + CBS**.
 
-A escolha é **persistida no imóvel** (`opcaoTributariaCbs` + `contratoIdOpcaoTributariaCbs`) e reutilizada nas competências seguintes até o **encerramento/cancelamento** do contrato (quando a opção é limpa). Os percentuais ficam em `Nfse:CbsResidencial` para manutenção quando a legislação mudar. Endpoint de leitura: `GET /api/cobrancas/parametros-cbs-residencial`.
+Os percentuais ficam em `Nfse:CbsResidencial` para manutenção quando a legislação mudar. Endpoint de leitura: `GET /api/cobrancas/parametros-cbs-residencial`.
 
-O **valor faturado da cobrança** é o total da NFS-e exibido no DANFSe como **Valor Líquido + IBS/CBS**: valor líquido + CBS + IBS, menos desconto, mais multa e juros. CBS e IBS incidem **somente sobre o aluguel** (com desconto de tarifa social quando aplicável). Depois da emissão, a cobrança usa os valores de CBS e IBS do XML autorizado, e não o cálculo local, quando a SEFIN devolve alíquotas efetivas diferentes. O `vServ` enviado à SEFIN permanece a base do serviço (aluguel + repasses + taxa). No ambiente Mock, o XML autorizado discrimina `vBC`, alíquotas, `vCBS` e `vIBS` nos campos `IBSCBS` para o DANFSe refletir esses valores.
+O **valor faturado da cobrança** é o total da NFS-e exibido no DANFSe como **Valor Líquido + IBS/CBS**: valor líquido + CBS + IBS, menos desconto, mais multa e juros. CBS e IBS incidem **somente sobre o aluguel** (após o desconto de R$ 651). Depois da emissão, a cobrança usa os valores de CBS e IBS do XML autorizado, e não o cálculo local, quando a SEFIN devolve alíquotas efetivas diferentes. O `vServ` enviado à SEFIN permanece a base do serviço (aluguel + repasses + taxa). No ambiente Mock, o XML autorizado discrimina `vBC`, alíquotas originais, redução, alíquotas efetivas, `vCBS` e `vIBS` nos campos `IBSCBS` para o DANFSe refletir esses valores.
 
 Cadastro do cliente (Minha Conta / Admin): `codigoServico` = cTribNac, `codigoIndicadorOperacao` = cIndOp, `classificacaoTributaria` = cClassTrib — cada um com **6 dígitos** (FluentValidation).
 
