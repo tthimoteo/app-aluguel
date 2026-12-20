@@ -21,13 +21,23 @@ public sealed class CbsResidencialOptions
     public decimal AliquotaIbsTarifaSocialPercentual { get; set; } =
         CbsResidencialCalculo.Padrao.AliquotaIbsOriginalPercentual;
 
-    /// <summary>Redução percentual das alíquotas CBS e IBS. Padrão 70.</summary>
+    /// <summary>Redução (%) das alíquotas quando o contrato tem ≥ 90 dias. Padrão 70.</summary>
     public decimal PercentualReducaoAliquota { get; set; } =
         CbsResidencialCalculo.Padrao.PercentualReducaoAliquota;
+
+    /// <summary>Redução (%) das alíquotas quando o contrato tem &lt; 90 dias. Padrão 40.</summary>
+    public decimal PercentualReducaoAliquotaCurtoPrazo { get; set; } =
+        CbsResidencialCalculo.Padrao.PercentualReducaoAliquotaCurtoPrazo;
+
+    /// <summary>Limite em dias para aplicar a redução de curto prazo. Padrão 90.</summary>
+    public int DiasLimiteCurtoPrazo { get; set; } =
+        CbsResidencialCalculo.Padrao.DiasLimiteCurtoPrazo;
 
     public CbsResidencialParametros ParaParametros() => new(
         DescontoTarifaSocial,
         AliquotaTarifaSocialPercentual,
         AliquotaIbsTarifaSocialPercentual,
-        PercentualReducaoAliquota);
+        PercentualReducaoAliquota,
+        PercentualReducaoAliquotaCurtoPrazo,
+        DiasLimiteCurtoPrazo);
 }

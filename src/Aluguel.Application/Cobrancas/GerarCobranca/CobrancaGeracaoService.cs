@@ -101,7 +101,7 @@ public sealed class CobrancaGeracaoService(
             GarantirCompetenciaNaoFuturaParaEmissao(competencia);
 
             var emissao = await EmitirNfseNacionalAsync(
-                nfse, imovel, contrato.InquilinoId, competencia, valorBaseNota,
+                nfse, imovel, contrato, competencia, valorBaseNota,
                 p.ValorAluguel, condo, iptu, taxa, ct);
 
             if (!emissao.Sucesso || emissao.XmlNfse is null || string.IsNullOrWhiteSpace(emissao.ChaveAcesso))
@@ -149,8 +149,8 @@ public sealed class CobrancaGeracaoService(
     }
 
     /// <summary>
-    /// Aplica a regra única de IBS/CBS residencial (desconto na base + redução de 70%
-    /// nas alíquotas originais) e registra a opção vigente no imóvel.
+    /// Aplica IBS/CBS residencial (desconto na base + redução de 70% ou 40%
+    /// conforme o período do contrato) e registra a opção vigente no imóvel.
     /// </summary>
     private void AplicarOpcaoCbsResidencial(
         GerarCobrancaParametros p,
@@ -158,8 +158,10 @@ public sealed class CobrancaGeracaoService(
         Contrato contrato,
         NotaFiscalServico nfse)
     {
-        var calculo = CbsResidencialCalculo.Calcular(
+        var calculo = CbsResidencialCalculo.CalcularParaContrato(
             p.ValorAluguel,
+            contrato.DataInicio,
+            contrato.DataFimPrevista,
             cbsResidencialConfig.ObterParametros());
         nfse.DefinirCalculoCbsResidencial(calculo);
 
@@ -175,7 +177,7 @@ public sealed class CobrancaGeracaoService(
     private async Task<NfseEmissaoResultado> EmitirNfseNacionalAsync(
         NotaFiscalServico nfse,
         Domain.Imoveis.Imovel imovel,
-        Guid inquilinoId,
+        Contrato contrato,
         string competencia,
         decimal valorTotal,
         decimal valorAluguel,
@@ -184,6 +186,7 @@ public sealed class CobrancaGeracaoService(
         decimal taxa,
         CancellationToken ct)
     {
+        var inquilinoId = contrato.InquilinoId;
         var clienteId = imovel.ClienteId;
         var cliente = await clientes.ObterPorIdAsync(clienteId, ct)
             ?? throw new InvalidOperationException("Cliente emitente não encontrado.");
@@ -260,8 +263,11 @@ public sealed class CobrancaGeracaoService(
         NfseTributosIbsCbs? tribIbsCbs = null;
         if ((nfse.ValorCbs ?? 0m) > 0m || (nfse.ValorIbs ?? 0m) > 0m)
         {
-            var parametros = cbsResidencialConfig.ObterParametros();
-            var calc = CbsResidencialCalculo.Calcular(valorAluguel, parametros);
+            var calc = CbsResidencialCalculo.CalcularParaContrato(
+                valorAluguel,
+                contrato.DataInicio,
+                contrato.DataFimPrevista,
+                cbsResidencialConfig.ObterParametros());
             tribIbsCbs = new NfseTributosIbsCbs(
                 BaseCalculo: nfse.ValorBaseCbs ?? calc.BaseCalculo,
                 AliquotaCbsOriginalPercentual: nfse.AliquotaCbsPercentual ?? calc.AliquotaCbsOriginalPercentual,

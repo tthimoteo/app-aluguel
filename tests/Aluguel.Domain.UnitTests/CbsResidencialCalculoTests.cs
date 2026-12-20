@@ -26,6 +26,44 @@ public class CbsResidencialCalculoTests
     }
 
     [Fact]
+    public void Contrato_com_menos_de_90_dias_usa_reducao_de_40_porcento()
+    {
+        var inicio = new DateOnly(2026, 1, 1);
+        var fim = new DateOnly(2026, 3, 31); // 89 dias
+        CbsResidencialCalculo.EhContratoCurtoPrazo(inicio, fim).Should().BeTrue();
+
+        var r = CbsResidencialCalculo.CalcularParaContrato(3500m, inicio, fim);
+
+        r.PercentualReducaoAliquota.Should().Be(40m);
+        r.AliquotaCbsEfetivaPercentual.Should().Be(6.24m); // 10.4 * 0.6
+        r.AliquotaIbsEfetivaPercentual.Should().Be(0.06m);  // 0.1 * 0.6
+        r.BaseCalculo.Should().Be(2849m);
+        r.ValorCbs.Should().Be(177.78m); // 2849 * 6.24%
+        r.ValorIbs.Should().Be(1.71m);   // 2849 * 0.06%
+    }
+
+    [Fact]
+    public void Contrato_com_90_dias_ou_mais_mantem_reducao_de_70_porcento()
+    {
+        var inicio = new DateOnly(2026, 1, 1);
+        var fim = new DateOnly(2026, 4, 1); // 90 dias
+        CbsResidencialCalculo.EhContratoCurtoPrazo(inicio, fim).Should().BeFalse();
+
+        var r = CbsResidencialCalculo.CalcularParaContrato(3500m, inicio, fim);
+        r.PercentualReducaoAliquota.Should().Be(70m);
+        r.AliquotaCbsEfetivaPercentual.Should().Be(3.12m);
+    }
+
+    [Fact]
+    public void Contrato_sem_data_fim_usa_reducao_de_70_porcento()
+    {
+        var inicio = new DateOnly(2026, 1, 1);
+        CbsResidencialCalculo.EhContratoCurtoPrazo(inicio, null).Should().BeFalse();
+        var r = CbsResidencialCalculo.CalcularParaContrato(2000m, inicio, null);
+        r.PercentualReducaoAliquota.Should().Be(70m);
+    }
+
+    [Fact]
     public void Desconto_nao_ultrapassa_aluguel()
     {
         var r = CbsResidencialCalculo.Calcular(400m);
