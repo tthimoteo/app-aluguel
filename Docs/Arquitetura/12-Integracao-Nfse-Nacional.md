@@ -72,11 +72,11 @@ Para locação residencial, a NFS-e aplica **uma única regra**, sem escolha do 
 1. Desconto de **R$ 651** na base de cálculo (aluguel).
 2. Alíquotas originais **CBS 10,4%** e **IBS 0,1%**, com **redução de 70%** (efetivas **3,12%** e **0,03%**).
 3. No XML e no DANFSe constam a alíquota original, a redução e a alíquota efetiva de CBS e de IBS.
-4. O **Valor Total da Operação** (`vTotOper`) é **valor líquido + IBS + CBS**.
+4. O total cobrado (DANFSe **Valor Líquido + IBS/CBS** / `vTotNF`) é **valor líquido + IBS + CBS**. O campo `vTotOper` de `gLocacao` permanece igual a `vServ` quando a copropriedade é 100% — a SEFIN rejeita com **E0433** se forem diferentes.
 
 Os percentuais ficam em `Nfse:CbsResidencial` para manutenção quando a legislação mudar. Endpoint de leitura: `GET /api/cobrancas/parametros-cbs-residencial`.
 
-O **valor faturado da cobrança** é o total da NFS-e exibido no DANFSe como **Valor Líquido + IBS/CBS**: valor líquido + CBS + IBS, menos desconto, mais multa e juros. CBS e IBS incidem **somente sobre o aluguel** (após o desconto de R$ 651). Depois da emissão, a cobrança usa os valores de CBS e IBS do XML autorizado, e não o cálculo local, quando a SEFIN devolve alíquotas efetivas diferentes. O `vServ` enviado à SEFIN permanece a base do serviço (aluguel + repasses + taxa). No ambiente Mock, o XML autorizado discrimina `vBC`, alíquotas originais, redução, alíquotas efetivas, `vCBS` e `vIBS` nos campos `IBSCBS` para o DANFSe refletir esses valores.
+O **valor faturado da cobrança** é o total da NFS-e exibido no DANFSe como **Valor Líquido + IBS/CBS**: valor líquido + CBS + IBS, menos desconto, mais multa e juros. CBS e IBS incidem **somente sobre o aluguel** (após o desconto de R$ 651). Depois da emissão, a cobrança usa os valores de CBS e IBS do XML autorizado, e não o cálculo local, quando a SEFIN devolve alíquotas efetivas diferentes. O `vServ` enviado à SEFIN permanece a base do serviço (aluguel + repasses + taxa) e, na locação `99.03` com 100% de copropriedade, deve coincidir com `vTotOper` (E0433). No ambiente Mock, o XML autorizado discrimina `vBC`, alíquotas originais, redução, alíquotas efetivas, `vCBS` e `vIBS` nos campos `IBSCBS` para o DANFSe refletir esses valores.
 
 Cadastro do cliente (Minha Conta / Admin): `codigoServico` = cTribNac, `codigoIndicadorOperacao` = cIndOp, `classificacaoTributaria` = cClassTrib — cada um com **6 dígitos** (FluentValidation).
 

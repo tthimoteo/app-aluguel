@@ -146,6 +146,50 @@ public class DpsXmlBuilderTests
     }
 
     [Fact]
+    public void Montar_vTotOper_iguala_vServ_mesmo_com_ibs_cbs_E0433()
+    {
+        // SEFIN E0433: locação 99.03 exige vServ = vTotOper × pCopropriedade.
+        // IBS/CBS entram no total faturado, não em vTotOper.
+        var opts = new NfseOptions { Ambiente = "ProducaoRestrita", IncluirIbsCbs = true };
+        var pedido = new NfseEmissaoPedido(
+            Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
+            "12/2026",
+            ValorServico: 3015m,
+            DescricaoServico: "Aluguel",
+            Prestador: new NfsePartePrestador(
+                "15809930000168", true, null, "PRESTADOR",
+                null, null, "990301", "020101", "200027", "SimplesNacional",
+                "3550308", "03159070", "Rua A", "1", null, "Centro"),
+            Tomador: new NfseParteTomador(
+                "52998224725", false, "Tomador", null,
+                null, null, "3550308",
+                "01310100", "Av Paulista", "1000", null, "Bela Vista"),
+            CertificadoPfx: [],
+            SenhaCertificado: "senha",
+            Imovel: new NfseDadosImovel(
+                "3550308", "03159070", "Rua A", "1", null, "Centro",
+                "123", NfseCodigosPadrao.CodigoNbsResidencial, ValorRedutorSocial: 651m),
+            TributosIbsCbs: new NfseTributosIbsCbs(
+                BaseCalculo: 1849m,
+                AliquotaCbsOriginalPercentual: 10.4m,
+                AliquotaIbsOriginalPercentual: 0.1m,
+                PercentualReducaoCbs: 70m,
+                PercentualReducaoIbs: 70m,
+                AliquotaCbsEfetivaPercentual: 3.12m,
+                AliquotaIbsEfetivaPercentual: 0.03m,
+                ValorCbs: 57.69m,
+                ValorIbs: 0.55m));
+
+        var xml = DpsXmlBuilder.Montar(
+            pedido, opts, "100000000000001",
+            new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.FromHours(-3)), out _);
+
+        xml.Should().Contain("<vServ>3015.00</vServ>");
+        xml.Should().Contain("<vTotOper>3015.00</vTotOper>");
+        xml.Should().NotContain("<vTotOper>3073.24</vTotOper>");
+    }
+
+    [Fact]
     public void Montar_emissao_usa_municipio_do_emitente_mesmo_com_imovel_em_outra_cidade()
     {
         var opts = new NfseOptions { Ambiente = "ProducaoRestrita", IncluirIbsCbs = true };

@@ -607,7 +607,7 @@ export function FormularioCobrancaImovel({
               <p className="font-medium text-[#2C3E50] dark:text-foreground">IBS/CBS da locação residencial</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Regra única na NFS-e: desconto de R$ 651 na base de cálculo; redução de 70% sobre as
-                alíquotas originais CBS 10,4% e IBS 0,1%. O valor total da operação é o líquido + IBS + CBS.
+                alíquotas originais CBS 10,4% e IBS 0,1%. O total cobrado é o líquido + IBS + CBS.
               </p>
             </div>
           ) : null}

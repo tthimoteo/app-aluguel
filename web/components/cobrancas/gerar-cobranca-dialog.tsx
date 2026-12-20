@@ -456,7 +456,7 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                       <Linha rotulo="CBS" valor={formatarMoeda(simCbs.valorCbs)} />
                       <Linha rotulo="IBS" valor={formatarMoeda(simCbs.valorIbs)} />
                       <Linha
-                        rotulo="Valor total da operação (líquido + IBS + CBS)"
+                        rotulo="Total cobrado (líquido + IBS + CBS)"
                         valor={formatarMoeda(total)}
                         destaque
                       />

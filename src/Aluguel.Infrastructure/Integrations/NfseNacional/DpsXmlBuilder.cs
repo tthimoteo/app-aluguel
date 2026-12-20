@@ -258,16 +258,11 @@ public static class DpsXmlBuilder
             ibs.Add(new XElement(Ns + "cIndOp", cInd));
 
         // E0932: cIndOp de imóvel (020101/020201/…) exige grupo imovel.
-        // Valor Total da Operação = valor líquido + IBS + CBS.
+        // E0433 (locação 99.03): vServ = vTotOper × (pCopropriedade / 100).
+        // Com copropriedade 100%, vTotOper deve ser igual a vServ (sem IBS/CBS).
+        // O total cobrado (líquido + IBS + CBS) fica em vTotNF / valor faturado, não em vTotOper.
         if (cInd is not null && cInd.StartsWith("02", StringComparison.Ordinal) && pedido.Imovel is not null)
-        {
-            var tribIbsCbs = pedido.TributosIbsCbs;
-            var vTotOper = decimal.Round(
-                pedido.ValorServico + (tribIbsCbs?.ValorCbs ?? 0m) + (tribIbsCbs?.ValorIbs ?? 0m),
-                2,
-                MidpointRounding.AwayFromZero);
-            ibs.Add(MontarGrupoImovel(pedido.Imovel, vTotOper));
-        }
+            ibs.Add(MontarGrupoImovel(pedido.Imovel, pedido.ValorServico));
 
         ibs.Add(new XElement(Ns + "valores", trib));
         return ibs;

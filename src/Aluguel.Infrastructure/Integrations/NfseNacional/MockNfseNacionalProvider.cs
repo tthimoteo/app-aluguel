@@ -192,13 +192,8 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
 
         var cMun = Escape(imovel.CodigoMunicipioIbge ?? pedido.Prestador.CodigoMunicipioIbge ?? "3550308");
         var pCop = imovel.PercentualCopropriedade.ToString("F2", CultureInfo.InvariantCulture);
-        // Valor Total da Operação = valor líquido + IBS + CBS.
-        var trib = pedido.TributosIbsCbs;
-        var vTot = decimal.Round(
-                pedido.ValorServico + (trib?.ValorCbs ?? 0m) + (trib?.ValorIbs ?? 0m),
-                2,
-                MidpointRounding.AwayFromZero)
-            .ToString("F2", CultureInfo.InvariantCulture);
+        // E0433: vTotOper deve igualar vServ quando a copropriedade é 100%.
+        var vTot = pedido.ValorServico.ToString("F2", CultureInfo.InvariantCulture);
         var insc = string.IsNullOrWhiteSpace(imovel.InscricaoImobiliaria)
             ? ""
             : $"<inscImobFisc>{Escape(imovel.InscricaoImobiliaria.Trim())}</inscImobFisc>";
