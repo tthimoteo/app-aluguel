@@ -30,7 +30,7 @@ export default async function ClientesPage({
         descricao="Gestão de locadores da plataforma (somente Administrador)."
         acao={
           <Link href="/clientes/novo" className={cn(buttonVariants(), "h-9 rounded-[4px]")}>
-            Novo cliente
+            Novo locador
           </Link>
         }
       />

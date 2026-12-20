@@ -46,7 +46,7 @@ export default async function HomePage() {
         acao={
           ehAdmin ? (
             <Link href="/clientes" className={cn(buttonVariants(), "h-9 rounded-[4px] px-4")}>
-              Incluir cliente
+              Incluir locador
             </Link>
           ) : podeIncluirImovel ? (
             <Link href="/imoveis/novo" className={cn(buttonVariants(), "h-9 rounded-[4px] px-4")}>
