@@ -65,29 +65,43 @@ public class MockNfseDanfseCompatTests
             CertificadoPfx: [],
             SenhaCertificado: "",
             TributosIbsCbs: new NfseTributosIbsCbs(
-                BaseCalculo: 2500m,
-                AliquotaCbsPercentual: 10.4m,
-                AliquotaIbsPercentual: 0.1m,
-                ValorCbs: 260.00m,
-                ValorIbs: 2.50m));
+                BaseCalculo: 1849m,
+                AliquotaCbsOriginalPercentual: 10.4m,
+                AliquotaIbsOriginalPercentual: 0.1m,
+                PercentualReducaoCbs: 70m,
+                PercentualReducaoIbs: 70m,
+                AliquotaCbsEfetivaPercentual: 3.12m,
+                AliquotaIbsEfetivaPercentual: 0.03m,
+                ValorCbs: 57.69m,
+                ValorIbs: 0.55m));
 
         var r = await provider.EmitirAsync(pedido);
         r.Sucesso.Should().BeTrue();
         var xml = Encoding.UTF8.GetString(r.XmlNfse!);
-        xml.Should().Contain("<vBC>2500.00</vBC>");
+        xml.Should().Contain("<vBC>1849.00</vBC>");
         xml.Should().Contain("<pCBS>10.40</pCBS>");
-        xml.Should().Contain("<vCBS>260.00</vCBS>");
-        xml.Should().Contain("<vIBSTot>2.50</vIBSTot>");
-        xml.Should().Contain("<vTotNF>3277.50</vTotNF>"); // 3015 + 260.00 + 2.50
+        xml.Should().Contain("<pRedAliqCBS>70.00</pRedAliqCBS>");
+        xml.Should().Contain("<pAliqEfetCBS>3.12</pAliqEfetCBS>");
+        xml.Should().Contain("<pIBSUF>0.10</pIBSUF>");
+        xml.Should().Contain("<pRedAliqUF>70.00</pRedAliqUF>");
+        xml.Should().Contain("<pAliqEfetUF>0.03</pAliqEfetUF>");
+        xml.Should().Contain("<vCBS>57.69</vCBS>");
+        xml.Should().Contain("<vIBSTot>0.55</vIBSTot>");
+        xml.Should().Contain("<vTotNF>3073.24</vTotNF>"); // 3015 + 57.69 + 0.55
         xml.Should().Contain("<vLiq>3015.00</vLiq>");
 
         var m = NfseDanfseXmlParser.Parse(r.XmlNfse!, r.ChaveAcesso, "12/2026");
-        m.ValorCbs.Should().Be("R$ 260,00");
-        m.ValorTotalIbs.Should().Be("R$ 2,50");
-        m.BaseCalculoIbsCbs.Should().Be("R$ 2.500,00");
+        m.ValorCbs.Should().Be("R$ 57,69");
+        m.ValorTotalIbs.Should().Be("R$ 0,55");
+        m.BaseCalculoIbsCbs.Should().Be("R$ 1.849,00");
         m.AliquotaCbs.Should().Be("10,4%");
+        m.ReducaoAliqCbs.Should().Be("70%");
+        m.AliquotaEfetivaCbs.Should().Be("3,12%");
+        m.AliquotaIbsUf.Should().Be("0,1%");
+        m.ReducaoAliqIbsUf.Should().Be("70%");
+        m.AliquotaEfetivaIbsUf.Should().Be("0,03%");
         m.ValorServico.Should().Be("R$ 3.015,00");
-        m.TotalIbsCbs.Should().Be("R$ 262,50");
-        m.ValorTotalNf.Should().Be("R$ 3.277,50");
+        m.TotalIbsCbs.Should().Be("R$ 58,24");
+        m.ValorTotalNf.Should().Be("R$ 3.073,24");
     }
 }

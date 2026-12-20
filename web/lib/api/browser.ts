@@ -126,7 +126,7 @@ export type CobrancaImovelInput = {
   diaVencimentoCobranca?: number | null;
   despesasCondominiais?: number | null;
   valorIptu?: number | null;
-  opcaoTributariaCbs?: "TarifaSocial" | "SemTarifaSocial" | null;
+  opcaoTributariaCbs?: "TarifaSocial" | "SemTarifaSocial" | null; // legado; ignorado pelo backend
 };
 
 export type NovoInquilinoInput = {

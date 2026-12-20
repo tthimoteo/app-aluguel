@@ -20,8 +20,12 @@ public interface INfseNacionalProvider
 /// </summary>
 public sealed record NfseTributosIbsCbs(
     decimal BaseCalculo,
-    decimal AliquotaCbsPercentual,
-    decimal AliquotaIbsPercentual,
+    decimal AliquotaCbsOriginalPercentual,
+    decimal AliquotaIbsOriginalPercentual,
+    decimal PercentualReducaoCbs,
+    decimal PercentualReducaoIbs,
+    decimal AliquotaCbsEfetivaPercentual,
+    decimal AliquotaIbsEfetivaPercentual,
     decimal ValorCbs,
     decimal ValorIbs);
 

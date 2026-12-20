@@ -25,8 +25,12 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
         var valorServico = pedido.ValorServico;
         var trib = pedido.TributosIbsCbs;
         var baseCalc = trib?.BaseCalculo ?? valorServico;
-        var pCbs = trib?.AliquotaCbsPercentual ?? 0m;
-        var pIbs = trib?.AliquotaIbsPercentual ?? 0m;
+        var pCbs = trib?.AliquotaCbsOriginalPercentual ?? 0m;
+        var pIbs = trib?.AliquotaIbsOriginalPercentual ?? 0m;
+        var pRedCbs = trib?.PercentualReducaoCbs ?? 0m;
+        var pRedIbs = trib?.PercentualReducaoIbs ?? 0m;
+        var pCbsEfet = trib?.AliquotaCbsEfetivaPercentual ?? pCbs;
+        var pIbsEfet = trib?.AliquotaIbsEfetivaPercentual ?? pIbs;
         var vCbs = trib?.ValorCbs ?? 0m;
         var vIbs = trib?.ValorIbs ?? 0m;
         var vTotNf = decimal.Round(valorServico + vCbs + vIbs, 2, MidpointRounding.AwayFromZero);
@@ -88,8 +92,8 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
                     <vBC>{M(baseCalc)}</vBC>
                     <uf>
                       <pIBSUF>{P(pIbs)}</pIBSUF>
-                      <pRedAliqUF>0.00</pRedAliqUF>
-                      <pAliqEfetUF>{P(pIbs)}</pAliqEfetUF>
+                      <pRedAliqUF>{P(pRedIbs)}</pRedAliqUF>
+                      <pAliqEfetUF>{P(pIbsEfet)}</pAliqEfetUF>
                     </uf>
                     <mun>
                       <pIBSMun>0.00</pIBSMun>
@@ -98,8 +102,8 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
                     </mun>
                     <fed>
                       <pCBS>{P(pCbs)}</pCBS>
-                      <pRedAliqCBS>0.00</pRedAliqCBS>
-                      <pAliqEfetCBS>{P(pCbs)}</pAliqEfetCBS>
+                      <pRedAliqCBS>{P(pRedCbs)}</pRedAliqCBS>
+                      <pAliqEfetCBS>{P(pCbsEfet)}</pAliqEfetCBS>
                     </fed>
                   </valores>
                   <totCIBS>
@@ -188,7 +192,13 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
 
         var cMun = Escape(imovel.CodigoMunicipioIbge ?? pedido.Prestador.CodigoMunicipioIbge ?? "3550308");
         var pCop = imovel.PercentualCopropriedade.ToString("F2", CultureInfo.InvariantCulture);
-        var vTot = pedido.ValorServico.ToString("F2", CultureInfo.InvariantCulture);
+        // Valor Total da Operação = valor líquido + IBS + CBS.
+        var trib = pedido.TributosIbsCbs;
+        var vTot = decimal.Round(
+                pedido.ValorServico + (trib?.ValorCbs ?? 0m) + (trib?.ValorIbs ?? 0m),
+                2,
+                MidpointRounding.AwayFromZero)
+            .ToString("F2", CultureInfo.InvariantCulture);
         var insc = string.IsNullOrWhiteSpace(imovel.InscricaoImobiliaria)
             ? ""
             : $"<inscImobFisc>{Escape(imovel.InscricaoImobiliaria.Trim())}</inscImobFisc>";

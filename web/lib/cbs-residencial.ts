@@ -1,29 +1,31 @@
-/** Parâmetros padrão de IBS/CBS residencial (espelham Nfse:CbsResidencial no backend). */
+/** Parâmetros padrão da regra única de IBS/CBS residencial. */
 export const CBS_RESIDENCIAL_PADRAO = {
   descontoTarifaSocial: 651,
-  aliquotaTarifaSocialPercentual: 10.4,
-  aliquotaIbsTarifaSocialPercentual: 0.1,
-  aliquotaSemTarifaSocialPercentual: 3.12,
-  aliquotaIbsSemTarifaSocialPercentual: 0.1,
+  aliquotaCbsOriginalPercentual: 10.4,
+  aliquotaIbsOriginalPercentual: 0.1,
+  percentualReducaoAliquota: 70,
+  aliquotaCbsEfetivaPercentual: 3.12,
+  aliquotaIbsEfetivaPercentual: 0.03,
 } as const;
-
-export type OpcaoTributariaCbs = "TarifaSocial" | "SemTarifaSocial";
 
 export type CbsResidencialParametros = {
   descontoTarifaSocial: number;
-  aliquotaTarifaSocialPercentual: number;
-  aliquotaIbsTarifaSocialPercentual: number;
-  aliquotaSemTarifaSocialPercentual: number;
-  aliquotaIbsSemTarifaSocialPercentual: number;
+  aliquotaCbsOriginalPercentual: number;
+  aliquotaIbsOriginalPercentual: number;
+  percentualReducaoAliquota: number;
+  aliquotaCbsEfetivaPercentual: number;
+  aliquotaIbsEfetivaPercentual: number;
 };
 
 export type CbsResidencialSimulacao = {
-  opcao: OpcaoTributariaCbs;
   valorAluguel: number;
   descontoAplicado: number;
   baseCalculo: number;
-  aliquotaCbsPercentual: number;
-  aliquotaIbsPercentual: number;
+  aliquotaCbsOriginalPercentual: number;
+  aliquotaIbsOriginalPercentual: number;
+  percentualReducaoAliquota: number;
+  aliquotaCbsEfetivaPercentual: number;
+  aliquotaIbsEfetivaPercentual: number;
   valorCbs: number;
   valorIbs: number;
   valorTributos: number;
@@ -33,43 +35,31 @@ function arredondar2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
+function arredondar4(n: number): number {
+  return Math.round((n + Number.EPSILON) * 10000) / 10000;
+}
+
 export function simularCbsResidencial(
   valorAluguel: number,
-  opcao: OpcaoTributariaCbs,
   parametros: CbsResidencialParametros = CBS_RESIDENCIAL_PADRAO,
 ): CbsResidencialSimulacao {
   const aluguel = Number.isFinite(valorAluguel) && valorAluguel > 0 ? valorAluguel : 0;
-  if (opcao === "TarifaSocial") {
-    const desconto = Math.min(Math.max(0, parametros.descontoTarifaSocial), aluguel);
-    const baseCalculo = arredondar2(aluguel - desconto);
-    const aliquotaCbsPercentual = parametros.aliquotaTarifaSocialPercentual;
-    const aliquotaIbsPercentual = parametros.aliquotaIbsTarifaSocialPercentual;
-    const valorCbs = arredondar2((baseCalculo * aliquotaCbsPercentual) / 100);
-    const valorIbs = arredondar2((baseCalculo * aliquotaIbsPercentual) / 100);
-    return {
-      opcao,
-      valorAluguel: aluguel,
-      descontoAplicado: desconto,
-      baseCalculo,
-      aliquotaCbsPercentual,
-      aliquotaIbsPercentual,
-      valorCbs,
-      valorIbs,
-      valorTributos: arredondar2(valorCbs + valorIbs),
-    };
-  }
-  const baseCalculo = arredondar2(aluguel);
-  const aliquotaCbsPercentual = parametros.aliquotaSemTarifaSocialPercentual;
-  const aliquotaIbsPercentual = parametros.aliquotaIbsSemTarifaSocialPercentual;
-  const valorCbs = arredondar2((baseCalculo * aliquotaCbsPercentual) / 100);
-  const valorIbs = arredondar2((baseCalculo * aliquotaIbsPercentual) / 100);
+  const desconto = Math.min(Math.max(0, parametros.descontoTarifaSocial), aluguel);
+  const baseCalculo = arredondar2(aluguel - desconto);
+  const fator = 1 - Math.min(100, Math.max(0, parametros.percentualReducaoAliquota)) / 100;
+  const aliquotaCbsEfetivaPercentual = arredondar4(parametros.aliquotaCbsOriginalPercentual * fator);
+  const aliquotaIbsEfetivaPercentual = arredondar4(parametros.aliquotaIbsOriginalPercentual * fator);
+  const valorCbs = arredondar2((baseCalculo * aliquotaCbsEfetivaPercentual) / 100);
+  const valorIbs = arredondar2((baseCalculo * aliquotaIbsEfetivaPercentual) / 100);
   return {
-    opcao,
     valorAluguel: aluguel,
-    descontoAplicado: 0,
+    descontoAplicado: desconto,
     baseCalculo,
-    aliquotaCbsPercentual,
-    aliquotaIbsPercentual,
+    aliquotaCbsOriginalPercentual: parametros.aliquotaCbsOriginalPercentual,
+    aliquotaIbsOriginalPercentual: parametros.aliquotaIbsOriginalPercentual,
+    percentualReducaoAliquota: parametros.percentualReducaoAliquota,
+    aliquotaCbsEfetivaPercentual,
+    aliquotaIbsEfetivaPercentual,
     valorCbs,
     valorIbs,
     valorTributos: arredondar2(valorCbs + valorIbs),

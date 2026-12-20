@@ -1,9 +1,10 @@
 namespace Aluguel.Application.Fiscal;
 
-/// <summary>Parâmetros públicos de IBS/CBS residencial (simulação na UI).</summary>
+/// <summary>Parâmetros públicos da regra única de IBS/CBS residencial.</summary>
 public sealed record CbsResidencialParametrosDto(
     decimal DescontoTarifaSocial,
-    decimal AliquotaTarifaSocialPercentual,
-    decimal AliquotaIbsTarifaSocialPercentual,
-    decimal AliquotaSemTarifaSocialPercentual,
-    decimal AliquotaIbsSemTarifaSocialPercentual);
+    decimal AliquotaCbsOriginalPercentual,
+    decimal AliquotaIbsOriginalPercentual,
+    decimal PercentualReducaoAliquota,
+    decimal AliquotaCbsEfetivaPercentual,
+    decimal AliquotaIbsEfetivaPercentual);

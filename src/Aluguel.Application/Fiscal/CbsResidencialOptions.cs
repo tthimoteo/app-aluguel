@@ -4,35 +4,30 @@ namespace Aluguel.Application.Fiscal;
 
 /// <summary>
 /// Alíquotas e desconto de IBS/CBS para locação residencial.
-/// Configurável em <c>Nfse:CbsResidencial</c> (facilita mudança nos próximos anos).
+/// Configurável em <c>Nfse:CbsResidencial</c>.
 /// </summary>
 public sealed class CbsResidencialOptions
 {
     public const string SectionName = "Nfse:CbsResidencial";
 
-    /// <summary>Desconto de tarifa social na base (R$). Padrão 651.</summary>
-    public decimal DescontoTarifaSocial { get; set; } = CbsResidencialCalculo.Padrao.DescontoTarifaSocial;
+    /// <summary>Desconto na base de cálculo (R$). Padrão 651.</summary>
+    public decimal DescontoTarifaSocial { get; set; } = CbsResidencialCalculo.Padrao.DescontoBaseCalculo;
 
-    /// <summary>Alíquota CBS (%) com tarifa social. Padrão 10,4.</summary>
+    /// <summary>Alíquota CBS original (%) sem redutor. Padrão 10,4.</summary>
     public decimal AliquotaTarifaSocialPercentual { get; set; } =
-        CbsResidencialCalculo.Padrao.AliquotaCbsTarifaSocialPercentual;
+        CbsResidencialCalculo.Padrao.AliquotaCbsOriginalPercentual;
 
-    /// <summary>Alíquota IBS (%) com tarifa social. Padrão 0,1 (transição 2027).</summary>
+    /// <summary>Alíquota IBS original (%) sem redutor. Padrão 0,1.</summary>
     public decimal AliquotaIbsTarifaSocialPercentual { get; set; } =
-        CbsResidencialCalculo.Padrao.AliquotaIbsTarifaSocialPercentual;
+        CbsResidencialCalculo.Padrao.AliquotaIbsOriginalPercentual;
 
-    /// <summary>Alíquota CBS (%) sem tarifa social. Padrão 3,12.</summary>
-    public decimal AliquotaSemTarifaSocialPercentual { get; set; } =
-        CbsResidencialCalculo.Padrao.AliquotaCbsSemTarifaSocialPercentual;
-
-    /// <summary>Alíquota IBS (%) sem tarifa social. Padrão 0,1 (mesma transição da opção com tarifa).</summary>
-    public decimal AliquotaIbsSemTarifaSocialPercentual { get; set; } =
-        CbsResidencialCalculo.Padrao.AliquotaIbsSemTarifaSocialPercentual;
+    /// <summary>Redução percentual das alíquotas CBS e IBS. Padrão 70.</summary>
+    public decimal PercentualReducaoAliquota { get; set; } =
+        CbsResidencialCalculo.Padrao.PercentualReducaoAliquota;
 
     public CbsResidencialParametros ParaParametros() => new(
         DescontoTarifaSocial,
         AliquotaTarifaSocialPercentual,
         AliquotaIbsTarifaSocialPercentual,
-        AliquotaSemTarifaSocialPercentual,
-        AliquotaIbsSemTarifaSocialPercentual);
+        PercentualReducaoAliquota);
 }

@@ -283,14 +283,16 @@ export type PropositoLocacao =
   | "AdministracaoDeImoveis"
   | "IntermediacaoImobiliaria";
 
+/** Legado: a regra vigente é única e não exige escolha. */
 export type OpcaoTributariaCbs = "TarifaSocial" | "SemTarifaSocial";
 
 export type CbsResidencialParametros = {
   descontoTarifaSocial: number;
-  aliquotaTarifaSocialPercentual: number;
-  aliquotaIbsTarifaSocialPercentual: number;
-  aliquotaSemTarifaSocialPercentual: number;
-  aliquotaIbsSemTarifaSocialPercentual: number;
+  aliquotaCbsOriginalPercentual: number;
+  aliquotaIbsOriginalPercentual: number;
+  percentualReducaoAliquota: number;
+  aliquotaCbsEfetivaPercentual: number;
+  aliquotaIbsEfetivaPercentual: number;
 };
 
 export type Imovel = {
