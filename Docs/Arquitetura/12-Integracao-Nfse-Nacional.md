@@ -63,14 +63,18 @@ Resposta JSON: `{ removida, cancelamentoNfse, mensagem }` onde `cancelamentoNfse
 | `CbsResidencial:DescontoTarifaSocial` | Desconto na base (R$) — padrão **651** |
 | `CbsResidencial:AliquotaTarifaSocialPercentual` | Alíquota CBS original (%) — padrão **10,4** |
 | `CbsResidencial:AliquotaIbsTarifaSocialPercentual` | Alíquota IBS original (%) — padrão **0,1** |
-| `CbsResidencial:PercentualReducaoAliquota` | Redução (%) sobre CBS e IBS — padrão **70** |
+| `CbsResidencial:PercentualReducaoAliquota` | Redução (%) sobre CBS e IBS quando o contrato tem **≥ 90 dias** — padrão **70** |
+| `CbsResidencial:PercentualReducaoAliquotaCurtoPrazo` | Redução (%) quando o período do contrato (fim − início) é **&lt; 90 dias** — padrão **40** |
+| `CbsResidencial:DiasLimiteCurtoPrazo` | Limite em dias para a redução de curto prazo — padrão **90** |
 
 ### CBS residencial (regra única)
 
 Para locação residencial, a NFS-e aplica **uma única regra**, sem escolha do operador:
 
 1. Desconto de **R$ 651** na base de cálculo (aluguel).
-2. Alíquotas originais **CBS 10,4%** e **IBS 0,1%**, com **redução de 70%** (efetivas **3,12%** e **0,03%**).
+2. Alíquotas originais **CBS 10,4%** e **IBS 0,1%**, com redução conforme o **período do contrato** (`DataFimPrevista − DataInicio`):
+   - **≥ 90 dias** (ou sem data fim): redução de **70%** (efetivas **3,12%** e **0,03%**).
+   - **&lt; 90 dias**: redução de **40%** (efetivas **6,24%** e **0,06%**).
 3. No XML e no DANFSe constam a alíquota original, a redução e a alíquota efetiva de CBS e de IBS.
 4. O total cobrado (DANFSe **Valor Líquido + IBS/CBS** / `vTotNF`) é **valor líquido + IBS + CBS**. O campo `vTotOper` de `gLocacao` permanece igual a `vServ` quando a copropriedade é 100% — a SEFIN rejeita com **E0433** se forem diferentes.
 

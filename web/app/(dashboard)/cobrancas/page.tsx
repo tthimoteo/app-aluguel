@@ -111,6 +111,8 @@ export default async function CobrancasPage({
         emiteNfse: contrato?.emiteNfse ?? true,
         temContratoAtivo: Boolean(contrato),
         contratoId: contrato?.id ?? null,
+        contratoDataInicio: contrato?.dataInicio ?? null,
+        contratoDataFimPrevista: contrato?.dataFimPrevista ?? null,
         opcaoTributariaCbs: i.opcaoTributariaCbs ?? null,
         contratoIdOpcaoTributariaCbs: i.contratoIdOpcaoTributariaCbs ?? null,
       };

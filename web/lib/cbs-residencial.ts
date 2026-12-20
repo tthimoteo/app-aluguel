@@ -1,11 +1,15 @@
-/** Parâmetros padrão da regra única de IBS/CBS residencial. */
+/** Parâmetros padrão da regra de IBS/CBS residencial (longo e curto prazo). */
 export const CBS_RESIDENCIAL_PADRAO = {
   descontoTarifaSocial: 651,
   aliquotaCbsOriginalPercentual: 10.4,
   aliquotaIbsOriginalPercentual: 0.1,
   percentualReducaoAliquota: 70,
+  percentualReducaoAliquotaCurtoPrazo: 40,
+  diasLimiteCurtoPrazo: 90,
   aliquotaCbsEfetivaPercentual: 3.12,
   aliquotaIbsEfetivaPercentual: 0.03,
+  aliquotaCbsEfetivaCurtoPrazoPercentual: 6.24,
+  aliquotaIbsEfetivaCurtoPrazoPercentual: 0.06,
 } as const;
 
 export type CbsResidencialParametros = {
@@ -13,8 +17,12 @@ export type CbsResidencialParametros = {
   aliquotaCbsOriginalPercentual: number;
   aliquotaIbsOriginalPercentual: number;
   percentualReducaoAliquota: number;
+  percentualReducaoAliquotaCurtoPrazo: number;
+  diasLimiteCurtoPrazo: number;
   aliquotaCbsEfetivaPercentual: number;
   aliquotaIbsEfetivaPercentual: number;
+  aliquotaCbsEfetivaCurtoPrazoPercentual: number;
+  aliquotaIbsEfetivaCurtoPrazoPercentual: number;
 };
 
 export type CbsResidencialSimulacao = {
@@ -29,6 +37,7 @@ export type CbsResidencialSimulacao = {
   valorCbs: number;
   valorIbs: number;
   valorTributos: number;
+  contratoCurtoPrazo: boolean;
 };
 
 function arredondar2(n: number): number {
@@ -39,14 +48,51 @@ function arredondar4(n: number): number {
   return Math.round((n + Number.EPSILON) * 10000) / 10000;
 }
 
+/** Diferença em dias (fim − início). Sem fim → null (prazo indeterminado). */
+export function duracaoContratoEmDias(
+  dataInicio: string | null | undefined,
+  dataFim: string | null | undefined,
+): number | null {
+  if (!dataInicio || !dataFim) return null;
+  const inicio = Date.parse(`${dataInicio}T00:00:00Z`);
+  const fim = Date.parse(`${dataFim}T00:00:00Z`);
+  if (!Number.isFinite(inicio) || !Number.isFinite(fim)) return null;
+  return Math.round((fim - inicio) / 86_400_000);
+}
+
+export function ehContratoCurtoPrazo(
+  dataInicio: string | null | undefined,
+  dataFim: string | null | undefined,
+  diasLimite: number = CBS_RESIDENCIAL_PADRAO.diasLimiteCurtoPrazo,
+): boolean {
+  const dias = duracaoContratoEmDias(dataInicio, dataFim);
+  return dias !== null && dias < diasLimite;
+}
+
+export function resolverPercentualReducao(
+  dataInicio: string | null | undefined,
+  dataFim: string | null | undefined,
+  parametros: CbsResidencialParametros = CBS_RESIDENCIAL_PADRAO,
+): number {
+  return ehContratoCurtoPrazo(dataInicio, dataFim, parametros.diasLimiteCurtoPrazo)
+    ? parametros.percentualReducaoAliquotaCurtoPrazo
+    : parametros.percentualReducaoAliquota;
+}
+
 export function simularCbsResidencial(
   valorAluguel: number,
   parametros: CbsResidencialParametros = CBS_RESIDENCIAL_PADRAO,
+  dataInicio?: string | null,
+  dataFim?: string | null,
 ): CbsResidencialSimulacao {
   const aluguel = Number.isFinite(valorAluguel) && valorAluguel > 0 ? valorAluguel : 0;
   const desconto = Math.min(Math.max(0, parametros.descontoTarifaSocial), aluguel);
   const baseCalculo = arredondar2(aluguel - desconto);
-  const fator = 1 - Math.min(100, Math.max(0, parametros.percentualReducaoAliquota)) / 100;
+  const curto = ehContratoCurtoPrazo(dataInicio, dataFim, parametros.diasLimiteCurtoPrazo);
+  const percentualReducaoAliquota = curto
+    ? parametros.percentualReducaoAliquotaCurtoPrazo
+    : parametros.percentualReducaoAliquota;
+  const fator = 1 - Math.min(100, Math.max(0, percentualReducaoAliquota)) / 100;
   const aliquotaCbsEfetivaPercentual = arredondar4(parametros.aliquotaCbsOriginalPercentual * fator);
   const aliquotaIbsEfetivaPercentual = arredondar4(parametros.aliquotaIbsOriginalPercentual * fator);
   const valorCbs = arredondar2((baseCalculo * aliquotaCbsEfetivaPercentual) / 100);
@@ -57,12 +103,13 @@ export function simularCbsResidencial(
     baseCalculo,
     aliquotaCbsOriginalPercentual: parametros.aliquotaCbsOriginalPercentual,
     aliquotaIbsOriginalPercentual: parametros.aliquotaIbsOriginalPercentual,
-    percentualReducaoAliquota: parametros.percentualReducaoAliquota,
+    percentualReducaoAliquota,
     aliquotaCbsEfetivaPercentual,
     aliquotaIbsEfetivaPercentual,
     valorCbs,
     valorIbs,
     valorTributos: arredondar2(valorCbs + valorIbs),
+    contratoCurtoPrazo: curto,
   };
 }
 

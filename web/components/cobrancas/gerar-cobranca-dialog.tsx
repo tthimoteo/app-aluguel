@@ -53,6 +53,8 @@ export type ImovelParaCobranca = {
   emiteNfse: boolean;
   temContratoAtivo: boolean;
   contratoId: string | null;
+  contratoDataInicio: string | null;
+  contratoDataFimPrevista: string | null;
   opcaoTributariaCbs: OpcaoTributariaCbs | string | null;
   contratoIdOpcaoTributariaCbs: string | null;
 };
@@ -98,7 +100,7 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
     void bff
       .obterParametrosCbsResidencial()
       .then((p) => {
-        if (!cancelado) setCbsParams(p);
+        if (!cancelado) setCbsParams({ ...CBS_RESIDENCIAL_PADRAO, ...p });
       })
       .catch(() => {
         if (!cancelado) setCbsParams(CBS_RESIDENCIAL_PADRAO);
@@ -140,7 +142,12 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
 
   const simCbs =
     emitirNfse && residencial
-      ? simularCbsResidencial(Number.isNaN(aluguel) ? 0 : aluguel, cbsParams)
+      ? simularCbsResidencial(
+          Number.isNaN(aluguel) ? 0 : aluguel,
+          cbsParams,
+          selecionado?.contratoDataInicio,
+          selecionado?.contratoDataFimPrevista,
+        )
       : null;
   const total = subtotal + (simCbs?.valorTributos ?? 0);
 
@@ -436,10 +443,17 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                     IBS/CBS da locação residencial
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Regra única: desconto de {formatarMoeda(cbsParams.descontoTarifaSocial)} na base,
-                    redução de {formatarAliquota(cbsParams.percentualReducaoAliquota)} sobre as
-                    alíquotas originais CBS {formatarAliquota(cbsParams.aliquotaCbsOriginalPercentual)} e
-                    IBS {formatarAliquota(cbsParams.aliquotaIbsOriginalPercentual)}.
+                    Regra única: desconto de {formatarMoeda(cbsParams.descontoTarifaSocial)} na base e
+                    redução de{" "}
+                    {formatarAliquota(
+                      simCbs?.percentualReducaoAliquota ?? cbsParams.percentualReducaoAliquota,
+                    )}{" "}
+                    sobre as alíquotas originais CBS{" "}
+                    {formatarAliquota(cbsParams.aliquotaCbsOriginalPercentual)} e IBS{" "}
+                    {formatarAliquota(cbsParams.aliquotaIbsOriginalPercentual)}
+                    {simCbs?.contratoCurtoPrazo
+                      ? ` (contrato com menos de ${cbsParams.diasLimiteCurtoPrazo} dias).`
+                      : ` (contrato com ${cbsParams.diasLimiteCurtoPrazo} dias ou mais, ou sem data fim).`}
                   </p>
                   {simCbs ? (
                     <dl className="mt-3 grid gap-1.5 rounded-[4px] bg-[#F8F9FA] p-3 text-xs dark:bg-muted/40">

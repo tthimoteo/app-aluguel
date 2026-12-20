@@ -291,8 +291,12 @@ export type CbsResidencialParametros = {
   aliquotaCbsOriginalPercentual: number;
   aliquotaIbsOriginalPercentual: number;
   percentualReducaoAliquota: number;
+  percentualReducaoAliquotaCurtoPrazo: number;
+  diasLimiteCurtoPrazo: number;
   aliquotaCbsEfetivaPercentual: number;
   aliquotaIbsEfetivaPercentual: number;
+  aliquotaCbsEfetivaCurtoPrazoPercentual: number;
+  aliquotaIbsEfetivaCurtoPrazoPercentual: number;
 };
 
 export type Imovel = {

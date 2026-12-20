@@ -5,7 +5,9 @@ public sealed record CbsResidencialParametros(
     decimal DescontoBaseCalculo,
     decimal AliquotaCbsOriginalPercentual,
     decimal AliquotaIbsOriginalPercentual,
-    decimal PercentualReducaoAliquota);
+    decimal PercentualReducaoAliquota,
+    decimal PercentualReducaoAliquotaCurtoPrazo = 40m,
+    int DiasLimiteCurtoPrazo = 90);
 
 /// <summary>Resultado do cálculo de IBS/CBS sobre o aluguel residencial.</summary>
 public sealed record CbsResidencialResultado(
@@ -31,9 +33,9 @@ public sealed record CbsResidencialResultado(
 }
 
 /// <summary>
-/// Cálculo único de IBS/CBS para locação residencial:
+/// Cálculo de IBS/CBS para locação residencial:
 /// desconto de R$ 651 na base; alíquotas originais CBS 10,4% e IBS 0,1%
-/// com redução de 70% (alíquotas efetivas 3,12% e 0,03%).
+/// com redução de 70% (contrato ≥ 90 dias) ou 40% (contrato &lt; 90 dias).
 /// </summary>
 public static class CbsResidencialCalculo
 {
@@ -41,7 +43,59 @@ public static class CbsResidencialCalculo
         DescontoBaseCalculo: 651m,
         AliquotaCbsOriginalPercentual: 10.4m,
         AliquotaIbsOriginalPercentual: 0.1m,
-        PercentualReducaoAliquota: 70m);
+        PercentualReducaoAliquota: 70m,
+        PercentualReducaoAliquotaCurtoPrazo: 40m,
+        DiasLimiteCurtoPrazo: 90);
+
+    /// <summary>
+    /// Diferença em dias entre início e fim do contrato (<c>fim - início</c>).
+    /// Sem data fim, considera prazo indeterminado (não é curto prazo).
+    /// </summary>
+    public static int? DuracaoEmDias(DateOnly dataInicio, DateOnly? dataFim)
+    {
+        if (dataFim is null) return null;
+        return dataFim.Value.DayNumber - dataInicio.DayNumber;
+    }
+
+    /// <summary>
+    /// Contrato com período inferior a <paramref name="diasLimite"/> dias
+    /// (padrão 90). Sem data fim → false (usa redução plena).
+    /// </summary>
+    public static bool EhContratoCurtoPrazo(
+        DateOnly dataInicio,
+        DateOnly? dataFim,
+        int diasLimite = 90)
+    {
+        var dias = DuracaoEmDias(dataInicio, dataFim);
+        return dias is not null && dias.Value < diasLimite;
+    }
+
+    /// <summary>
+    /// Resolve o percentual de redução: 40% se o período for &lt; 90 dias; senão 70%.
+    /// </summary>
+    public static decimal ResolverPercentualReducao(
+        DateOnly dataInicio,
+        DateOnly? dataFim,
+        CbsResidencialParametros? parametros = null)
+    {
+        var p = parametros ?? Padrao;
+        return EhContratoCurtoPrazo(dataInicio, dataFim, p.DiasLimiteCurtoPrazo)
+            ? p.PercentualReducaoAliquotaCurtoPrazo
+            : p.PercentualReducaoAliquota;
+    }
+
+    /// <summary>
+    /// Devolve os parâmetros com a redução já resolvida para o período do contrato.
+    /// </summary>
+    public static CbsResidencialParametros ParaPeriodoContrato(
+        DateOnly dataInicio,
+        DateOnly? dataFim,
+        CbsResidencialParametros? parametros = null)
+    {
+        var p = parametros ?? Padrao;
+        var reducao = ResolverPercentualReducao(dataInicio, dataFim, p);
+        return p with { PercentualReducaoAliquota = reducao };
+    }
 
     public static CbsResidencialResultado Calcular(
         decimal valorAluguel,
@@ -73,5 +127,15 @@ public static class CbsResidencialCalculo
             aliqIbsEfetiva,
             cbs,
             ibs);
+    }
+
+    /// <summary>Calcula IBS/CBS aplicando a redução conforme o período do contrato.</summary>
+    public static CbsResidencialResultado CalcularParaContrato(
+        decimal valorAluguel,
+        DateOnly dataInicio,
+        DateOnly? dataFim,
+        CbsResidencialParametros? parametros = null)
+    {
+        return Calcular(valorAluguel, ParaPeriodoContrato(dataInicio, dataFim, parametros));
     }
 }
