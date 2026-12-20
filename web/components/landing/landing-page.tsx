@@ -43,7 +43,7 @@ const FUNCIONALIDADES = [
     itens: ["Casas", "Apartamentos", "Salas comerciais", "Galpões", "Terrenos"],
   },
   {
-    titulo: "Cadastro de inquilinos",
+    titulo: "Cadastro de locatários",
     itens: ["Pessoa Física", "Pessoa Jurídica"],
   },
   {
@@ -92,7 +92,7 @@ const PERFIS = [
 
 const COMPARATIVO: { recurso: string; planilha: "ok" | "nao"; erp: "ok" | "nao" | "alguns"; nosso: "ok" }[] = [
   { recurso: "Controle de imóveis", planilha: "ok", erp: "ok", nosso: "ok" },
-  { recurso: "Controle de inquilinos", planilha: "nao", erp: "ok", nosso: "ok" },
+  { recurso: "Controle de locatários", planilha: "nao", erp: "ok", nosso: "ok" },
   { recurso: "Cobrança de aluguel", planilha: "nao", erp: "ok", nosso: "ok" },
   { recurso: "IPTU e condomínio", planilha: "nao", erp: "ok", nosso: "ok" },
   { recurso: "PIX integrado", planilha: "nao", erp: "ok", nosso: "ok" },
@@ -181,7 +181,7 @@ export function LandingPage({ planos }: { planos: Plano[] }) {
                 Gerencie seus imóveis, receba seus aluguéis e emita NFS-e em um único sistema.
               </h1>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-white/85 md:text-lg">
-                Controle imóveis, inquilinos, contratos, cobranças por PIX e emissão de NFS-e com uma
+                Controle imóveis, locatários, contratos, cobranças por PIX e emissão de NFS-e com uma
                 plataforma simples, preparada para a Reforma Tributária e sem a complexidade dos ERPs
                 tradicionais.
               </p>

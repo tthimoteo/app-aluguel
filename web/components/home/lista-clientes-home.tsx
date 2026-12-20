@@ -16,14 +16,14 @@ export function ListaClientesHome({
   return (
     <section>
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-semibold">Clientes</h3>
+        <h3 className="text-sm font-semibold">Locadores</h3>
         <Link href="/clientes" className="text-sm font-medium text-primary hover:text-primary/80">
           Ver todos
         </Link>
       </div>
 
       {clientes.itens.length === 0 ? (
-        <EmptyState mensagem="Nenhum cliente cadastrado." />
+        <EmptyState mensagem="Nenhum locador cadastrado." />
       ) : (
         <DataList
           desktop={

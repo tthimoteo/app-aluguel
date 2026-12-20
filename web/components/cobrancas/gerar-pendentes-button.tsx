@@ -112,7 +112,7 @@ export function GerarPendentesButton() {
             <DialogDescription>
               {resultado && resultado.falhas.length === 0
                 ? `Todas as cobranças foram geradas com sucesso. ${resultado.geradas} cobrança(s) gerada(s).`
-                : "Algumas cobranças não foram geradas. Confira o imóvel, o inquilino e o motivo."}
+                : "Algumas cobranças não foram geradas. Confira o imóvel, o locatário e o motivo."}
             </DialogDescription>
           </DialogHeader>
           {resultado && resultado.falhas.length > 0 ? (

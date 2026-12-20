@@ -26,8 +26,8 @@ export default async function ClientesPage({
   return (
     <div>
       <PageHeader
-        titulo="Clientes"
-        descricao="Gestão de clientes da plataforma (somente Administrador)."
+        titulo="Locadores"
+        descricao="Gestão de locadores da plataforma (somente Administrador)."
         acao={
           <Link href="/clientes/novo" className={cn(buttonVariants(), "h-9 rounded-[4px]")}>
             Novo cliente
@@ -36,7 +36,7 @@ export default async function ClientesPage({
       />
       <SearchForm placeholder="Nome, CPF ou CNPJ" defaultValue={termo} />
       {pagina.itens.length === 0 ? (
-        <EmptyState mensagem="Nenhum cliente encontrado. Cadastre o primeiro com “Novo cliente”." />
+        <EmptyState mensagem="Nenhum locador encontrado. Cadastre o primeiro com “Novo locador”." />
       ) : (
         <DataList
           desktop={
@@ -100,7 +100,7 @@ export default async function ClientesPage({
           ))}
         />
       )}
-      <p className="mt-3 text-xs text-muted-foreground">{pagina.total} cliente(s)</p>
+      <p className="mt-3 text-xs text-muted-foreground">{pagina.total} locador(es)</p>
     </div>
   );
 }

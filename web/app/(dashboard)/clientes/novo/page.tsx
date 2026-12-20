@@ -15,11 +15,11 @@ export default async function NovoClientePage() {
     <div>
       <p className="mb-3">
         <Link href="/clientes" className="text-sm font-medium text-primary hover:text-primary/80">
-          ← Clientes
+          ← Locadores
         </Link>
       </p>
       <PageHeader
-        titulo="Novo cliente"
+        titulo="Novo locador"
         descricao="Cadastro manual pelo Administrador, com alocação imediata de plano (incluindo limites do Pro)."
       />
       <FormularioNovoCliente planos={planos} />

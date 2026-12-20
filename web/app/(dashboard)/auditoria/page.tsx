@@ -9,9 +9,9 @@ import { requireSession, temPerfil } from "@/lib/auth/session";
 
 const ROTULO_TABELA: Record<string, string> = {
   imovel: "Imóvel",
-  inquilino: "Inquilino",
+  inquilino: "Locatário",
   contrato: "Contrato",
-  cliente: "Cliente",
+  cliente: "Locador",
   usuario: "Usuário",
   cobranca: "Cobrança",
   pagamento: "Pagamento",
@@ -79,7 +79,7 @@ export default async function AuditoriaPage({
     <div>
       <PageHeader
         titulo="Auditoria"
-        descricao="Cadastro e alteração de imóveis, inquilinos, contratos, cobranças, pagamentos, usuários e clientes."
+        descricao="Cadastro e alteração de imóveis, locatários, contratos, cobranças, pagamentos, usuários e locadores."
       />
       <FiltrosAuditoria
         tabela={tabela}

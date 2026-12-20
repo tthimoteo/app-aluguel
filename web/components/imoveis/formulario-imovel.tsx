@@ -126,7 +126,7 @@ export function FormularioImovel({
 
       <div className="grid gap-4 sm:grid-cols-2">
         {!edicao ? (
-          <Campo rotulo="Cliente" htmlFor="clienteId" classe="sm:col-span-2">
+          <Campo rotulo="Locador" htmlFor="clienteId" classe="sm:col-span-2">
             <select
               id="clienteId"
               name="clienteId"

@@ -23,7 +23,7 @@ export default async function InquilinosPage({
           ← Imóveis
         </Link>
       </p>
-      <PageHeader titulo="Inquilinos" descricao="Locatários vinculados aos imóveis do cliente." />
+      <PageHeader titulo="Locatários" descricao="Locatários vinculados aos imóveis do locador." />
       <SearchForm placeholder="Nome, documento ou e-mail" defaultValue={termo} hidden={clienteId ? { clienteId } : undefined} />
       {pagina.itens.length === 0 ? (
         <EmptyState />
@@ -70,7 +70,7 @@ export default async function InquilinosPage({
           ))}
         />
       )}
-      <p className="mt-3 text-xs text-muted-foreground">{pagina.total} inquilino(s)</p>
+      <p className="mt-3 text-xs text-muted-foreground">{pagina.total} locatário(s)</p>
     </div>
   );
 }

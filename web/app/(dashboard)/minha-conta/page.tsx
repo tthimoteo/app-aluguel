@@ -15,7 +15,7 @@ export default async function MinhaContaPage() {
       <div>
         <PageHeader
           titulo="Minha Conta"
-          descricao="Não há cliente vinculado à sessão atual."
+          descricao="Não há locador vinculado à sessão atual."
         />
       </div>
     );
@@ -33,7 +33,7 @@ export default async function MinhaContaPage() {
     <div>
       <PageHeader
         titulo="Minha Conta"
-        descricao="Edite os dados cadastrais do cliente, consulte o plano vigente e altere a assinatura quando necessário."
+        descricao="Edite os dados cadastrais do locador, consulte o plano vigente e altere a assinatura quando necessário."
       />
       <FormularioMinhaConta
         me={me}

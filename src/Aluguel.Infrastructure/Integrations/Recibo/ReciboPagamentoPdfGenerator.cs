@@ -67,7 +67,7 @@ public sealed class ReciboPagamentoPdfGenerator : IReciboPagamentoPdfGenerator
                         Linha("Valor pago", valor);
                         Linha("Locador", locador);
                         Linha("Imóvel", imovel);
-                        Linha("Inquilino", inquilino);
+                        Linha("Locatário", inquilino);
                         if (modelo.TemNfseEmitida && modelo.NumeroNfse is { } n)
                             Linha("NFS-e nº", n.ToString(CultureInfo.InvariantCulture));
                     });

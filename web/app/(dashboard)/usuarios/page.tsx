@@ -27,10 +27,10 @@ export default async function UsuariosPage({
       <div>
         <PageHeader
           titulo="Usuários"
-          descricao="Selecione um cliente para gerenciar os usuários cadastrados."
+          descricao="Selecione um locador para gerenciar os usuários cadastrados."
         />
-        <SearchForm placeholder="Buscar cliente" defaultValue={termo} />
-        <SeletorCliente clientes={clientes} hrefBase="/usuarios" vazio="Nenhum cliente disponível." />
+        <SearchForm placeholder="Buscar locador" defaultValue={termo} />
+        <SeletorCliente clientes={clientes} hrefBase="/usuarios" vazio="Nenhum locador disponível." />
       </div>
     );
   }

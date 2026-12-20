@@ -105,7 +105,7 @@ async function montarHistoricoInquilinos(
     }, null);
     return {
       inquilinoId: iid,
-      nome: inq?.nome ?? "Inquilino (cadastro removido)",
+      nome: inq?.nome ?? "Locatário (cadastro removido)",
       documento: inq?.documento ?? null,
       status: inq?.status ?? null,
       removido: !inq,

@@ -16,7 +16,7 @@ Aplicação web **responsiva**, **multi-tenant**, hospedada em **subdomínio da 
 
 | Plano | Imóveis | Usuários | NFS-e | Preço | Pagamento |
 |---|---|---|---|---|---|
-| **Trial** | 1 cliente / imóvel | 1 | Não | Grátis (7 dias) | — |
+| **Trial** | 1 locador / imóvel | 1 | Não | Grátis (7 dias) | — |
 | **Básico** | até 3 | 1 | Sim | R$ 49,99 | PIX |
 | **Intermediário** | até 5 | até 3 | Sim | R$ 149,99 | PIX |
 | **Avançado** | até 10 | até 5 | Sim | R$ 249,99 | PIX |
@@ -28,13 +28,13 @@ A cobrança do plano será destinada à CC da **TTHIMOTEO Consultoria e Serviço
 
 ### Fluxo de cobrança da plataforma SaaS
 
-O sistema deverá possuir controle automatizado de assinaturas dos planos contratados pelos clientes, permitindo **contratação, renovação, suspensão e reativação** de forma automática através da integração **PIX com o Banco Inter** (QR Code dinâmico + webhook de liquidação).
+O sistema deverá possuir controle automatizado de assinaturas dos planos contratados pelos locadores, permitindo **contratação, renovação, suspensão e reativação** de forma automática através da integração **PIX com o Banco Inter** (QR Code dinâmico + webhook de liquidação).
 
 #### Período de Trial
 
-Ao realizar o cadastro inicial, o cliente receberá automaticamente um período de avaliação (Trial) de **7 dias**. Durante o Trial são permitidas:
+Ao realizar o cadastro inicial, o locador receberá automaticamente um período de avaliação (Trial) de **7 dias**. Durante o Trial são permitidas:
 - Cadastro de imóveis;
-- Cadastro de inquilinos;
+- Cadastro de locatários;
 - Cadastro de usuários;
 - Consulta do dashboard inicial.
 
@@ -42,7 +42,7 @@ Durante o Trial **não** será permitida a emissão de NFS-e. Ao término, caso 
 
 #### Contratação de Plano
 
-O cliente contrata um plano em **"Minha Conta"**. Ao selecionar um plano, o sistema deverá:
+O locador contrata um plano em **"Minha Conta"**. Ao selecionar um plano, o sistema deverá:
 - Registrar a solicitação de contratação;
 - Criar registro de assinatura com status **"Pendente de Pagamento"**;
 - Criar cobrança PIX imediata na API do Banco Inter e exibir o **QR Code dinâmico** (copia e cola) ao usuário.
@@ -55,11 +55,11 @@ Renovação automática conforme periodicidade contratada. A cada renovação o 
 
 #### Falha no Pagamento
 
-Quando o pagamento de uma renovação não for identificado até o vencimento, a assinatura passa a **"Pendente de Pagamento"**. O sistema deverá: notificar o cliente por e-mail; exibir alerta visual; registrar a ocorrência na auditoria.
+Quando o pagamento de uma renovação não for identificado até o vencimento, a assinatura passa a **"Pendente de Pagamento"**. O sistema deverá: notificar o locador por e-mail; exibir alerta visual; registrar a ocorrência na auditoria.
 
 #### Período de Tolerância
 
-Após o vencimento, conceder **7 dias corridos** de tolerância. Durante esse período o cliente continua com acesso normal às funcionalidades do plano.
+Após o vencimento, conceder **7 dias corridos** de tolerância. Durante esse período o locador continua com acesso normal às funcionalidades do plano.
 
 #### Suspensão por Inadimplência
 
@@ -85,7 +85,7 @@ Sempre que o Banco Inter informar a compensação de um pagamento PIX pendente, 
 
 #### Cancelamento da Assinatura
 
-Solicitado em "Minha Conta". Ao cancelar: nenhuma nova cobrança é gerada; o plano permanece ativo até o fim do ciclo já pago; após o ciclo, a assinatura passa a **"Cancelada"** e o **login é bloqueado**. **Nenhum dado do cliente é excluído** automaticamente.
+Solicitado em "Minha Conta". Ao cancelar: nenhuma nova cobrança é gerada; o plano permanece ativo até o fim do ciclo já pago; após o ciclo, a assinatura passa a **"Cancelada"** e o **login é bloqueado**. **Nenhum dado do locador é excluído** automaticamente.
 
 #### Status da Assinatura
 
@@ -95,7 +95,7 @@ Solicitado em "Minha Conta". Ao cancelar: nenhuma nova cobrança é gerada; o pl
 
 Registrar (no mínimo): Início do Trial, Contratação, Renovação, Pagamento recebido, Falha de pagamento, Suspensão por inadimplência, Reativação, Upgrade, Downgrade, Cancelamento.
 
-Cada registro armazena: Cliente; Usuário responsável; Data e hora; IP; Plano anterior; Novo plano; Valor da operação; Descrição da ação.
+Cada registro armazena: Locador; Usuário responsável; Data e hora; IP; Plano anterior; Novo plano; Valor da operação; Descrição da ação.
 
 ### Entidades de assinatura
 
@@ -122,13 +122,13 @@ Trial 7 dias → PIX Banco Inter (QR dinâmico) → Webhook → Ativa
 
 ## 4. Usuário administrador do sistema
 
-O usuário administrador do app poderá fazer **todas** as tarefas, bem como criar, editar e remover dados de clientes, usuários, imóveis e inquilinos. **A remoção só poderá ocorrer caso não haja outros registros dependentes** do cadastro.
+O usuário administrador do app poderá fazer **todas** as tarefas, bem como criar, editar e remover dados de locadores, usuários, imóveis e locatários. **A remoção só poderá ocorrer caso não haja outros registros dependentes** do cadastro.
 
-## 5. Cadastro de clientes
+## 5. Cadastro de locadores
 
-Um cliente pode ser **Pessoa Física (CPF)** ou **Jurídica (CNPJ)**. O cadastro deve conter as informações necessárias para emissão de NFS-e (**emitente da NFS-e = locador**), incluindo a necessidade de **anexar certificado digital A1 com senha**, e para cobrança dos planos. A cobrança do serviço do APP é direcionada ao cliente cadastrado.
+Um locador pode ser **Pessoa Física (CPF)** ou **Jurídica (CNPJ)**. O cadastro deve conter as informações necessárias para emissão de NFS-e (**emitente da NFS-e = locador**), incluindo a necessidade de **anexar certificado digital A1 com senha**, e para cobrança dos planos. A cobrança do serviço do APP é direcionada ao locador cadastrado.
 
-O administrador poderá editar, inativar, remover ou criar um cliente. A remoção só ocorre se não houver registros dependentes.
+O administrador poderá editar, inativar, remover ou criar um locador. A remoção só ocorre se não houver registros dependentes.
 
 **Pessoa Física**: ID, TenantId, Tipo, Plano, Status, Nome, CPF, Data de nascimento, Telefone, E-mail, Endereço completo.
 
@@ -136,7 +136,7 @@ O administrador poderá editar, inativar, remover ou criar um cliente. A remoç�
 
 ### Certificado Digital
 
-Obrigatório para clientes que emitirem NFS-e. Permitir upload de arquivo A1 (PFX/P12) e senha do certificado. Requisitos: armazenamento **criptografado**, acesso **apenas pelo backend**, **nunca** expor a senha ao frontend.
+Obrigatório para locadores que emitirem NFS-e. Permitir upload de arquivo A1 (PFX/P12) e senha do certificado. Requisitos: armazenamento **criptografado**, acesso **apenas pelo backend**, **nunca** expor a senha ao frontend.
 
 ```text
 CertificadoDigital
@@ -149,50 +149,50 @@ CertificadoDigital
 └── CreatedAt
 ```
 
-## 6. Cadastro do usuário do cliente
+## 6. Cadastro do usuário do locador
 
-Após o cadastro do cliente, é necessário cadastrar o usuário que fará uso do app. Se o cliente for **PF**, o cadastro do **primeiro usuário coincide** com o do cliente e deve ter perfil **"Gestor"**.
+Após o cadastro do locador, é necessário cadastrar o usuário que fará uso do app. Se o locador for **PF**, o cadastro do **primeiro usuário coincide** com o do locador e deve ter perfil **"Gestor"**.
 
-Um usuário associado a um cliente **não pode, de forma alguma, visualizar dados de outro cliente** ao qual não esteja associado, mesmo com perfil "Gestor".
+Um usuário associado a um locador **não pode, de forma alguma, visualizar dados de outro locador** ao qual não esteja associado, mesmo com perfil "Gestor".
 
-A chave de comparação da pessoa é o **CPF**: o mesmo usuário pode ser cadastrado em **mais de um cliente**, atuando em cada um conforme o **perfil daquela vinculação**. O mesmo CPF **não** pode ser cadastrado mais de uma vez no mesmo cliente.
+A chave de comparação da pessoa é o **CPF**: o mesmo usuário pode ser cadastrado em **mais de um locador**, atuando em cada um conforme o **perfil daquela vinculação**. O mesmo CPF **não** pode ser cadastrado mais de uma vez no mesmo locador.
 
 O usuário "Gestor" poderá cadastrar outros usuários conforme a permissão do plano — com perfil "Gestor" ou "Analista".
 
-**Campos**: Id, ClienteId (vinculação), Perfil (por cliente), Nome, Senha, CPF, E-mail, Telefone, Status (Ativo; Inativo; Bloqueado).
+**Campos**: Id, ClienteId (vinculação), Perfil (por locador), Nome, Senha, CPF, E-mail, Telefone, Status (Ativo; Inativo; Bloqueado).
 
 **Perfil "Gestor"** permite:
-- Editar as próprias informações como cliente, inclusive mudar de plano;
-- Criar, editar e remover usuários associados ao cliente;
-- Incluir, editar e remover informações de imóveis e inquilinos;
+- Editar as próprias informações como locador, inclusive mudar de plano;
+- Criar, editar e remover usuários associados ao locador;
+- Incluir, editar e remover informações de imóveis e locatários;
 - Emitir NFS-e para os imóveis;
 - Consultar histórico de emissão de NFS-e e valores de cobrança dos aluguéis.
 
 **Perfil "Analista"** permite:
-- Consultar informações de imóveis, inquilinos e contratos (incluindo históricos e anexo do contrato);
+- Consultar informações de imóveis, locatários e contratos (incluindo históricos e anexo do contrato);
 - Emitir NFS-e para os imóveis;
 - Consultar histórico de emissão de NFS-e e valores de cobrança dos aluguéis;
 - Cancelar NFS-e.
-- Não inclui criar, editar ou remover imóveis, inquilinos, contratos ou usuários.
+- Não inclui criar, editar ou remover imóveis, locatários, contratos ou usuários.
 
 ## 7. Cadastro de imóvel
 
-O usuário gestor pode cadastrar, editar, inativar e remover um imóvel e respectivo inquilino conforme o plano. O cadastro do imóvel contém:
+O usuário gestor pode cadastrar, editar, inativar e remover um imóvel e respectivo locatário conforme o plano. O cadastro do imóvel contém:
 - Id (automático); ClienteId; Nome;
 - Endereço completo;
 - Tipo de imóvel: residencial, comercial, galpão, sala etc.;
 - Nr. IPTU; Nr. Matrícula;
 - Status: ativo; inativo.
 
-## 8. Cadastro do inquilino
+## 8. Cadastro do locatário
 
 - Id (automático); ImovelId; InquilinoId;
 - Tipo: pessoa física ou jurídica;
 - Nome ou razão social; CPF ou CNPJ; Endereço completo; Telefone; E-mail;
 - Status: ativo; inativo;
-- **+ toda informação necessária para emissão de NFS-e**, sendo o inquilino o **destinatário da NFS-e**.
+- **+ toda informação necessária para emissão de NFS-e**, sendo o locatário o **destinatário da NFS-e**.
 
-Um inquilino pode ser inativado de um imóvel e outro cadastrado no lugar. O **imóvel só pode ter um inquilino por vez**. A inativação é feita manualmente pelo gestor.
+Um locatário pode ser inativado de um imóvel e outro cadastrado no lugar. O **imóvel só pode ter um locatário por vez**. A inativação é feita manualmente pelo gestor.
 
 ## 9. Cadastro de contrato
 
@@ -206,17 +206,17 @@ Um inquilino pode ser inativado de um imóvel e outro cadastrado no lugar. O **i
 
 ## 10. Tela inicial (Home)
 
-**Filtros**: Competência (MM/AAAA); Imóvel; Inquilino; NFS-e pendente; Pagamento pendente.
+**Filtros**: Competência (MM/AAAA); Imóvel; Locatário; NFS-e pendente; Pagamento pendente.
 
 **Indicadores**: faturamento; inadimplência; quantidade de imóveis; quantidade de notas emitidas.
 
 Botão de **inclusão de imóvel** (visível conforme quantidade cadastrada e plano). Lista de imóveis com:
 - Situação de emissão de NFS-e e pagamento (dentro do prazo, NFS-e pendente, inadimplência);
 - Próxima data de vencimento do aluguel ou última data de vencimento sem emissão de NFS-e;
-- Nome do inquilino;
+- Nome do locatário;
 - Botão **"Emitir NFS-e"**;
 - Botão **"Registrar pagamento"**;
-- Botão **"..."** com menu conforme o perfil (editar imóvel; editar inquilino; consultar histórico; registrar pagamento de IPTU; registrar outras despesas).
+- Botão **"..."** com menu conforme o perfil (editar imóvel; editar locatário; consultar histórico; registrar pagamento de IPTU; registrar outras despesas).
 
 ## 11. Emitir NFS-e
 
@@ -248,11 +248,11 @@ Todas as modificações são gravadas em log do próprio registro de histórico 
 
 ## 13. Menu do usuário (em todas as telas)
 
-- **Clientes** (somente administrador do sistema): gestão de clientes e respectivos planos, usuários, imóveis e inquilinos; ações de emissão/cancelamento de NFS-e e registro de pagamento (reutilizando as telas originais por submenu).
-- **Minha conta** (somente gestor): consultar dados de cliente e usuário; histórico de cobrança do app; plano contratado; possibilidade de upgrade.
+- **Locadores** (somente administrador do sistema): gestão de locadores e respectivos planos, usuários, imóveis e locatários; ações de emissão/cancelamento de NFS-e e registro de pagamento (reutilizando as telas originais por submenu).
+- **Minha conta** (somente gestor): consultar dados de locador e usuário; histórico de cobrança do app; plano contratado; possibilidade de upgrade.
 - **Relatório**: extrair lista de histórico de faturamentos, pagamentos, despesas de IPTU e demais despesas.
 - **Dados para Contabilidade** — exportar:
-  - **Contas a Receber** (base: NFS-e emitidas) — campos: competência, valor, cliente, número NFS-e.
+  - **Contas a Receber** (base: NFS-e emitidas) — campos: competência, valor, locador, número NFS-e.
   - **Contas a Pagar** (base: IPTU e despesas) — campos: competência, fornecedor, valor, categoria.
   - Formatos: **XLSX**, **CSV**.
 - **Auditoria**: toda alteração gera log. Registrar: usuário, data, hora, ação, IP, valores antes, valores depois. Eventos auditáveis: login, emissão, cancelamento, pagamento, despesas, alteração cadastral.
@@ -282,13 +282,13 @@ AuditLog
 ## 15. Modelo ERD
 
 ```text
-Cliente
+Locador (Cliente)
 ├─ Imóvel (N)
 ├─ Usuário (N)
 └─ Certificado (1)
 
 Imóvel      └─ Contrato (N)
-Inquilino   └─ Contrato (N)
+Locatário (Inquilino)   └─ Contrato (N)
 Contrato    ├─ NFS-e (N)
 NFS-e (1:1) Pagamentos
 AuditLog
@@ -302,7 +302,7 @@ AuditLog
 
 | Código | Caso de uso |
 |---|---|
-| UC001 | Cadastrar Cliente |
+| UC001 | Cadastrar Locador |
 | UC002 | Criar Usuário |
 | UC003 | Criar Imóvel |
 | UC004 | Criar Contrato |
@@ -313,10 +313,10 @@ AuditLog
 
 ## 18. Critérios de aceite (BDD)
 
-- **CASO 1** — Dado que já existe usuário com CPF em um cliente, quando tentar cadastrar o mesmo CPF **nesse cliente**, o sistema deve apresentar erro informando que o CPF já está cadastrado nesse cliente. O mesmo CPF **pode** ser vinculado a outro cliente; nesse caso o usuário atua conforme o perfil de cada vinculação.
+- **CASO 1** — Dado que já existe usuário com CPF em um locador, quando tentar cadastrar o mesmo CPF **nesse locador**, o sistema deve apresentar erro informando que o CPF já está cadastrado nesse locador. O mesmo CPF **pode** ser vinculado a outro locador; nesse caso o usuário atua conforme o perfil de cada vinculação.
 - **CASO 2** — Dado plano que permite 10 imóveis com 10 imóveis cadastrados, quando optar por downgrade, o sistema deve alertar que é preciso inativar imóveis para se enquadrar no novo plano.
-- **CASO 3** — Dado contrato ativo para um inquilino em um imóvel, quando tentar cadastrar novo inquilino para o mesmo imóvel, o sistema deve impedir e alertar que é preciso inativar o contrato atual antes.
-- **CASO 4** — Dado cliente com plano Trial (ou outro sem NFS-e), quando tentar emitir NFS-e, o sistema deve impedir e informar que o plano não suporta emissão fiscal.
+- **CASO 3** — Dado contrato ativo para um locatário em um imóvel, quando tentar cadastrar novo locatário para o mesmo imóvel, o sistema deve impedir e alertar que é preciso inativar o contrato atual antes.
+- **CASO 4** — Dado locador com plano Trial (ou outro sem NFS-e), quando tentar emitir NFS-e, o sistema deve impedir e informar que o plano não suporta emissão fiscal.
 - **CASO 5** — Dado assinatura Suspensa, quando o usuário acessar a Home, o sistema deve impedir o acesso e redirecionar para a tela de pagamento.
 - **CASO 6** — Dado pagamento já registrado para uma competência, quando tentar registrar novo pagamento, o sistema deve impedir a operação.
 - **CASO 7** — Dado que a NFS-e foi cancelada, quando emitir nova NFS-e para a mesma competência, o sistema deve permitir a emissão.
@@ -343,10 +343,10 @@ AuditLog
 Prioridade:
 1. Home
 2. Menu
-3. Cadastro de clientes
+3. Cadastro de locadores
 4. Cadastro de usuários
 5. Cadastro de imóveis
-6. Cadastro de inquilinos
+6. Cadastro de locatários
 7. Controle de planos
 8. Emissão de NFS-e
 9. Histórico

@@ -371,7 +371,7 @@ function AbaFinanceiro({ painel }: { painel: RelatorioPainel }) {
       </SecaoRelatorio>
 
       {painel.proprietarios.length > 1 ? (
-        <SecaoRelatorio titulo="10 · Ranking de proprietários" descricao="Receita por cliente (locador) no período.">
+        <SecaoRelatorio titulo="10 · Ranking de proprietários" descricao="Receita por locador no período.">
           <TabelaSimples
             colunas={[
               { chave: "nome", rotulo: "Proprietário" },
@@ -407,7 +407,7 @@ function AbaImoveis({ painel }: { painel: RelatorioPainel }) {
         />
         <TabelaSimples
           colunas={[
-            { chave: "inq", rotulo: "Inquilino" },
+            { chave: "inq", rotulo: "Locatário" },
             { chave: "imov", rotulo: "Imóvel" },
             { chave: "valor", rotulo: "Valor", alinhar: "right" },
             { chave: "dias", rotulo: "Dias atraso", alinhar: "right" },
@@ -525,12 +525,12 @@ function AbaContratos({ painel }: { painel: RelatorioPainel }) {
       </SecaoRelatorio>
 
       <SecaoRelatorio
-        titulo="Score de risco do inquilino"
+        titulo="Score de risco do locatário"
         descricao="Histórico de atrasos (quantidade e média de dias)."
       >
         <TabelaSimples
           colunas={[
-            { chave: "nome", rotulo: "Inquilino" },
+            { chave: "nome", rotulo: "Locatário" },
             { chave: "qtd", rotulo: "Atrasos", alinhar: "right" },
             { chave: "media", rotulo: "Média dias", alinhar: "right" },
             { chave: "risco", rotulo: "Risco" },

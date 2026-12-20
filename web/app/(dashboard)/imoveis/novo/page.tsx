@@ -24,10 +24,10 @@ export default async function NovoImovelPage({
     <div>
       <PageHeader
         titulo="Incluir imóvel"
-        descricao="Cadastro do imóvel (UC003). O cliente do contexto já vem selecionado e pode ser alterado."
+        descricao="Cadastro do imóvel (UC003). O locador do contexto já vem selecionado e pode ser alterado."
       />
       {clientes.length === 0 ? (
-        <EmptyState mensagem="Nenhum cliente disponível para incluir imóvel." />
+        <EmptyState mensagem="Nenhum locador disponível para incluir imóvel." />
       ) : (
         <FormularioImovel clientes={clientes} clienteInicial={clienteInicial} />
       )}

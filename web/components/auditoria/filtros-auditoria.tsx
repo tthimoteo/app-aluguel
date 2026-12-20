@@ -6,9 +6,9 @@ export type OpcaoFiltro = { id: string; nome: string };
 
 const TABELAS: OpcaoFiltro[] = [
   { id: "imovel", nome: "Imóvel" },
-  { id: "inquilino", nome: "Inquilino" },
+  { id: "inquilino", nome: "Locatário" },
   { id: "contrato", nome: "Contrato" },
-  { id: "cliente", nome: "Cliente" },
+  { id: "cliente", nome: "Locador" },
   { id: "usuario", nome: "Usuário" },
   { id: "cobranca", nome: "Cobrança" },
   { id: "pagamento", nome: "Pagamento" },
@@ -66,7 +66,7 @@ export function FiltrosAuditoria({
       </div>
       {mostrarCliente ? (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="clienteId">Cliente</Label>
+          <Label htmlFor="clienteId">Locador</Label>
           <select id="clienteId" name="clienteId" defaultValue={clienteId ?? ""} className={selectClass}>
             <option value="">Todos</option>
             {(clientes ?? []).map((c) => (

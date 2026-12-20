@@ -9,7 +9,7 @@ describe("itensVisiveis", () => {
     expect(labels).toContain("Relatórios");
     expect(labels).toContain("Cobrança");
     expect(labels).toContain("Auditoria");
-    expect(labels).not.toContain("Inquilinos");
+    expect(labels).not.toContain("Locatários");
     expect(labels).not.toContain("Contratos");
   });
 
@@ -26,7 +26,7 @@ describe("itensVisiveis", () => {
     ).toBe(true);
   });
 
-  it("esconde Clientes para Gestor e Analista (menu §13)", () => {
+  it("esconde Locadores para Gestor e Analista (menu §13)", () => {
     expect(itensVisiveis(["Gestor"], { permiteCobranca: true }).some((i) => i.href === "/clientes")).toBe(
       false,
     );
@@ -35,7 +35,7 @@ describe("itensVisiveis", () => {
     );
   });
 
-  it("mostra Clientes, Relatórios e Auditoria para Administrador", () => {
+  it("mostra Locadores, Relatórios e Auditoria para Administrador", () => {
     const hrefs = itensVisiveis(["Administrador"], { ehAdministrador: true }).map((i) => i.href);
     expect(hrefs).toContain("/clientes");
     expect(hrefs).toContain("/relatorios");
@@ -63,12 +63,12 @@ describe("tituloDaRota", () => {
     expect(tituloDaRota("/imoveis")).toBe("Imóveis");
     expect(tituloDaRota("/imoveis/novo")).toBe("Incluir imóvel");
     expect(tituloDaRota("/imoveis/a1b2c3d4-e5f6-7890-abcd-ef1234567890")).toBe("Imóvel");
-    expect(tituloDaRota("/clientes/abc")).toBe("Clientes");
-    expect(tituloDaRota("/clientes/a1b2c3d4-e5f6-7890-abcd-ef1234567890")).toBe("Editar cliente");
+    expect(tituloDaRota("/clientes/abc")).toBe("Locadores");
+    expect(tituloDaRota("/clientes/a1b2c3d4-e5f6-7890-abcd-ef1234567890")).toBe("Editar locador");
     expect(tituloDaRota("/cobrancas")).toBe("Cobrança");
     expect(tituloDaRota("/cobrancas/a1b2c3d4-e5f6-7890-abcd-ef1234567890")).toBe("Detalhe da cobrança");
     expect(tituloDaRota("/minha-conta/pagamentos")).toBe("Pagamentos");
-    expect(tituloDaRota("/inquilinos")).toBe("Inquilinos");
+    expect(tituloDaRota("/inquilinos")).toBe("Locatários");
     expect(tituloDaRota("/contratos")).toBe("Contratos");
   });
 });

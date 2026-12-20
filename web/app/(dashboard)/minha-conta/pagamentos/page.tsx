@@ -14,7 +14,7 @@ export default async function PagamentosAssinaturaPage() {
       <div>
         <PageHeader
           titulo="Pagamentos do plano"
-          descricao="Nenhuma assinatura encontrada para o cliente da sessão."
+          descricao="Nenhuma assinatura encontrada para o locador da sessão."
         />
       </div>
     );

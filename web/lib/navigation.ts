@@ -12,7 +12,7 @@ export type NavItem = {
 /** Menu §13 — visibilidade por perfil (Gestor/Analista/Administrador). */
 export const NAV_ITEMS: NavItem[] = [
   { href: "/inicio", label: "Início", icone: "home", visivelPara: "todos" },
-  { href: "/clientes", label: "Clientes", icone: "landmark", visivelPara: ["Administrador"] },
+  { href: "/clientes", label: "Locadores", icone: "landmark", visivelPara: ["Administrador"] },
   { href: "/imoveis", label: "Imóveis", icone: "building", visivelPara: "todos" },
   {
     href: "/cobrancas",
@@ -48,7 +48,7 @@ export function itensVisiveis(roles: readonly string[], opcoes: OpcoesMenu = {})
 
 const TITULOS_FORA_DO_MENU: Record<string, string> = {
   "/imoveis/novo": "Incluir imóvel",
-  "/inquilinos": "Inquilinos",
+  "/inquilinos": "Locatários",
   "/contratos": "Contratos",
 };
 
@@ -61,7 +61,7 @@ export function tituloDaRota(pathname: string): string {
     return "Imóvel";
   }
   if (new RegExp(`^/clientes/${UUID}(\\?.*)?$`).test(pathname)) {
-    return "Editar cliente";
+    return "Editar locador";
   }
   if (new RegExp(`^/cobrancas/${UUID}(\\?.*)?$`).test(pathname)) {
     return "Detalhe da cobrança";

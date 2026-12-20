@@ -475,7 +475,7 @@ export function FormularioCobrancaImovel({
               className="h-8 rounded-[4px] px-3 text-xs"
               disabled={listaInquilinos.length === 0}
               title={
-                listaInquilinos.length === 0 ? "Inclua o inquilino antes do contrato." : undefined
+                listaInquilinos.length === 0 ? "Inclua o locatário antes do contrato." : undefined
               }
               onClick={() => {
                 setErro(null);
@@ -783,7 +783,7 @@ export function FormularioCobrancaImovel({
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 px-6 py-2">
-              <Campo rotulo="Inquilino" htmlFor="inquilinoId">
+              <Campo rotulo="Locatário" htmlFor="inquilinoId">
                 <select
                   id="inquilinoId"
                   name="inquilinoId"

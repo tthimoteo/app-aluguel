@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
   const texto = await res.text();
   if (!res.ok) {
-    return NextResponse.json(texto ? JSON.parse(texto) : { erro: "Não foi possível trocar de cliente." }, {
+    return NextResponse.json(texto ? JSON.parse(texto) : { erro: "Não foi possível trocar de locador." }, {
       status: res.status,
     });
   }
