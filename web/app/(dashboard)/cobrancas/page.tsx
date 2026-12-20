@@ -151,7 +151,7 @@ export default async function CobrancasPage({
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="text-white">Competência</TableHead>
                     <TableHead className="text-white">Imóvel</TableHead>
-                    <TableHead className="text-white">Inquilino</TableHead>
+                    <TableHead className="text-white">Locatário</TableHead>
                     <TableHead className="text-white">Pagamento</TableHead>
                     <TableHead className="text-white">Valor total</TableHead>
                     <TableHead className="text-white">Recebimento</TableHead>
@@ -164,7 +164,7 @@ export default async function CobrancasPage({
                       <TableRow key={c.id} className="align-top">
                         <TableCell colSpan={6} className="p-0">
                           <div className="bg-muted/60 px-3 py-2 text-sm font-semibold text-foreground">
-                            {c.imovelNome} — {c.inquilinoNome ?? "Sem inquilino"}
+                            {c.imovelNome} — {c.inquilinoNome ?? "Sem locatário"}
                           </div>
                           <div className="grid grid-cols-6 items-center gap-2 px-3 py-2 text-sm">
                             <div>
@@ -207,7 +207,7 @@ export default async function CobrancasPage({
           mobile={pagina.itens.map((c) => (
             <MobileCard key={c.id}>
               <p className="mb-2 rounded-md bg-muted/60 px-2 py-1 font-semibold">
-                {c.imovelNome} — {c.inquilinoNome ?? "Sem inquilino"}
+                {c.imovelNome} — {c.inquilinoNome ?? "Sem locatário"}
               </p>
               <CardField label="Competência">
                 <Link href={`/cobrancas/${c.id}`} className="font-medium text-primary hover:underline">
@@ -215,7 +215,7 @@ export default async function CobrancasPage({
                 </Link>
               </CardField>
               <CardField label="Imóvel">{c.imovelNome}</CardField>
-              <CardField label="Inquilino">{c.inquilinoNome ?? "—"}</CardField>
+              <CardField label="Locatário">{c.inquilinoNome ?? "—"}</CardField>
               <CardField label="Pagamento">
                 <StatusBadge status={c.temPagamento ? "Pago" : "Pendente"} />
               </CardField>

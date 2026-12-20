@@ -4,25 +4,25 @@ Detalha as telas e regras funcionais (§10–§14) e como mapeiam para endpoints
 
 ## 1. Tela inicial — Home (§10)
 
-**Filtros:** Competência (MM/AAAA), Imóvel, Inquilino, NFS-e pendente, Pagamento pendente.
+**Filtros:** Competência (MM/AAAA), Imóvel, Locatário, NFS-e pendente, Pagamento pendente.
 
 **Indicadores (cards + Recharts):** faturamento, inadimplência, quantidade de imóveis, quantidade de notas emitidas.
 
-**Botão "Incluir imóvel"** — visível para Gestor conforme quantidade já cadastrada **e** plano contratado (`plano.max_imoveis`). Abre o formulário em `/imoveis/novo` com o **cliente do contexto pré-selecionado** em um dropdown editável (é possível trocar para outro cliente no qual o usuário seja Gestor) e os demais campos do cadastro (§7): nome, tipo, Nr. IPTU, Nr. Matrícula e endereço completo.
+**Botão "Incluir imóvel"** — visível para Gestor conforme quantidade já cadastrada **e** plano contratado (`plano.max_imoveis`). Abre o formulário em `/imoveis/novo` com o **locador do contexto pré-selecionado** em um dropdown editável (é possível trocar para outro locador no qual o usuário seja Gestor) e os demais campos do cadastro (§7): nome, tipo, Nr. IPTU, Nr. Matrícula e endereço completo.
 
 **CEP** — no formulário o campo vem **antes** do logradouro. Ao completar 8 dígitos, `GET /api/cep/{cep}` consulta a ViaCEP e preenche logradouro, bairro, cidade e UF (o usuário ainda pode editar).
 
-**Lista e cadastro do imóvel** — cada linha (e o card na home) abre `/imoveis/{id}` com os dados do imóvel. Gestor e Administrador **editam** nome, tipo, IPTU, matrícula, status e endereço no próprio cadastro (`PUT /api/imoveis/{id}`); Analista só consulta. CEP, logradouro, número, bairro, cidade e UF são **obrigatórios** no incluir e no editar (complemento é opcional). **Inquilino** e **Cobrança** (parâmetros do imóvel + contrato) ficam nesse cadastro, não na listagem nem no menu: um inquilino e um contrato ativo por vez (CASO 3). Ao incluir o inquilino na ficha do imóvel, o vínculo `imovelId` é gravado (`POST /api/inquilinos` com `imovelId`) e a ficha exibe o locatário mesmo antes do contrato. Ações no cadastro: incluir/editar/remover inquilino; incluir/editar/renovar/encerrar contrato (renovar encerra o ativo e cria o novo). Na seção **Cobrança** (um único formulário/salvamento): bloco de **valores** (aluguel, condomínio, IPTU, taxa administrativa), **periodicidade** Mensal/Semanal (semanal com **semana útil** — vencimento sexta — ou **semana completa** — vencimento sábado; geração automática na segunda; sem campo dia de vencimento), **dia de vencimento** só no mensal, competência/propósito, **cobrança automática** e flag **emite NFS-e**. Ao marcar pagamento, gera recibo PDF; se houver NFS-e emitida, os dois PDFs ficam disponíveis para download. Incluir/renovar contrato só pede identificação (inquilino, número, início); os valores vêm do formulário.
+**Lista e cadastro do imóvel** — cada linha (e o card na home) abre `/imoveis/{id}` com os dados do imóvel. Gestor e Administrador **editam** nome, tipo, IPTU, matrícula, status e endereço no próprio cadastro (`PUT /api/imoveis/{id}`); Analista só consulta. CEP, logradouro, número, bairro, cidade e UF são **obrigatórios** no incluir e no editar (complemento é opcional). **Locatário** e **Cobrança** (parâmetros do imóvel + contrato) ficam nesse cadastro, não na listagem nem no menu: um locatário e um contrato ativo por vez (CASO 3). Ao incluir o locatário na ficha do imóvel, o vínculo `imovelId` é gravado (`POST /api/inquilinos` com `imovelId`) e a ficha exibe o locatário mesmo antes do contrato. Ações no cadastro: incluir/editar/remover locatário; incluir/editar/renovar/encerrar contrato (renovar encerra o ativo e cria o novo). Na seção **Cobrança** (um único formulário/salvamento): bloco de **valores** (aluguel, condomínio, IPTU, taxa administrativa), **periodicidade** Mensal/Semanal (semanal com **semana útil** — vencimento sexta — ou **semana completa** — vencimento sábado; geração automática na segunda; sem campo dia de vencimento), **dia de vencimento** só no mensal, competência/propósito, **cobrança automática** e flag **emite NFS-e**. Ao marcar pagamento, gera recibo PDF; se houver NFS-e emitida, os dois PDFs ficam disponíveis para download. Incluir/renovar contrato só pede identificação (locatário, número, início); os valores vêm do formulário.
 
-**Administrador:** a lista da home é de **clientes** (nome/razão social, CPF ou CNPJ, plano, status), não de imóveis. Os cards de indicadores exibem quantidade de **clientes** e imóveis (sem card de planos). **Gestor e Analista** compartilham a mesma visão da home: lista de imóveis e cards de **imóveis** e **contratos ativos** (sem cards de inquilinos nem planos). Na ficha do imóvel, o Analista **consulta** inquilino, contrato e históricos (incluindo download de anexo); não edita nem remove.
+**Administrador:** a lista da home é de **locadores** (nome/razão social, CPF ou CNPJ, plano, status), não de imóveis. Os cards de indicadores exibem quantidade de **locadores** e imóveis (sem card de planos). **Gestor e Analista** compartilham a mesma visão da home: lista de imóveis e cards de **imóveis** e **contratos ativos** (sem cards de locatários nem planos). Na ficha do imóvel, o Analista **consulta** locatário, contrato e históricos (incluindo download de anexo); não edita nem remove.
 
 **Lista de imóveis** (Gestor/Analista), por linha:
 - Situação de NFS-e e pagamento: `Dentro do prazo` · `NFS-e pendente` · `Inadimplente`;
 - Próxima data de vencimento do aluguel **ou** última data de vencimento sem emissão de NFS-e;
-- Nome do inquilino;
+- Nome do locatário;
 - Botão **Emitir NFS-e** (só se plano permite e assinatura ativa);
 - Botão **Registrar pagamento**;
-- Botão **"..."** (menu por perfil): editar imóvel, editar inquilino, consultar histórico, registrar pagamento IPTU, registrar outras despesas.
+- Botão **"..."** (menu por perfil): editar imóvel, editar locatário, consultar histórico, registrar pagamento IPTU, registrar outras despesas.
 
 **Endpoint:** `GET /home?competencia=&imovelId=&inquilinoId=&nfsePendente=&pagamentoPendente=` → indicadores + lista paginada.
 
@@ -71,30 +71,30 @@ Tela mostra, **mês a mês**, o histórico de faturamento (XML e PDF para baixar
 
 | Item | Visibilidade | Função |
 |---|---|---|
-| **Usuários** | Administrador e Gestor (escolhem o cliente) | Abre a lista dos clientes aos quais o usuário tem acesso (Gestor: vinculações com perfil Gestor). Ao selecionar um cliente, lista e gerencia os usuários daquele cadastro. Em **Incluir usuário**, as abas **Novo usuário** e **Já cadastrado** permitem criar identidade ou vincular por CPF alguém que já existe em outro cliente (perfil próprio por vínculo; sem nova senha). Não pode repetir o CPF no mesmo cliente. O **Administrador** pode **redefinir a senha** de um usuário (`POST /api/usuarios/{id}/senha`); a senha é da identidade e vale para todos os clientes vinculados. |
-| **Imóveis** | Todos | Se o usuário tem **mais de um** cliente, abre a lista para selecionar; com **um** cliente, vai direto à lista de imóveis. Clique no imóvel abre o cadastro (`/imoveis/{id}`) com inquilino e contrato. Inquilinos e contratos não aparecem na listagem nem no menu. |
-| **Minha Conta** | Gestor | Editar dados cadastrais do cliente (endereço/contato); visualizar plano vigente; ao clicar em outro plano, modal com serviços + **Pagar com PIX** (Banco Inter → QR dinâmico); se o plano vigente permite NFS-e, informar **CNAE**, **código de serviço**, **regime tributário** e **upload do certificado A1** (PFX/P12 + senha, senha só no backend). |
-| **Cobrança** | Administrador; Gestor/Analista (somente se o plano permitir NFS-e) | Histórico de cobranças por competência mensal (`MM/AAAA`) ou semanal (`Sww/AAAA`); filtros por cliente (quando o usuário tem mais de um), situação de pagamento, imóvel com digitação e período de cobrança em um único campo de/até. O botão **Extrair listagem** gera um PDF com as cobranças da tela, respeitando os filtros aplicados. O botão **Gerar todas cobranças pendentes** gera somente a competência da data corrente: o mês atual na cobrança mensal e a semana ISO atual na semanal, para os imóveis dos clientes acessíveis, com os valores cadastrados e a NFS-e prevista no contrato. A lista destaca imóvel e inquilino e oferece **Recebimento** nas cobranças pendentes. Detalhe com download de NFS-e (XML/PDF) e do recibo quando o pagamento foi registrado. Gestor e Analista (e Admin) podem **gerar** cobrança, **marcar pagamento** e **remover** cobrança ainda não paga. Ao registrar o pagamento, o sistema gera o recibo e disponibiliza os PDFs do recibo e da NFS-e (se emitida). O job diário gera cobranças automáticas conforme a periodicidade do contrato; a locação residencial usa regra única de IBS/CBS (desconto de R$ 651 na base e redução de 70% sobre CBS 10,4% e IBS 0,1%, discriminadas no XML/PDF); o total cobrado é o líquido + IBS + CBS (`vTotOper` permanece igual a `vServ` por exigência da SEFIN E0433). A taxa administrativa integra o valor do serviço. O valor faturado é o total da NFS-e, líquido mais CBS e IBS. Os tributos residenciais incidem apenas sobre o aluguel. |
+| **Usuários** | Administrador e Gestor (escolhem o locador) | Abre a lista dos locadores aos quais o usuário tem acesso (Gestor: vinculações com perfil Gestor). Ao selecionar um locador, lista e gerencia os usuários daquele cadastro. Em **Incluir usuário**, as abas **Novo usuário** e **Já cadastrado** permitem criar identidade ou vincular por CPF alguém que já existe em outro locador (perfil próprio por vínculo; sem nova senha). Não pode repetir o CPF no mesmo locador. O **Administrador** pode **redefinir a senha** de um usuário (`POST /api/usuarios/{id}/senha`); a senha é da identidade e vale para todos os locadores vinculados. |
+| **Imóveis** | Todos | Se o usuário tem **mais de um** locador, abre a lista para selecionar; com **um** locador, vai direto à lista de imóveis. Clique no imóvel abre o cadastro (`/imoveis/{id}`) com locatário e contrato. Locatários e contratos não aparecem na listagem nem no menu. |
+| **Minha Conta** | Gestor | Editar dados cadastrais do locador (endereço/contato); visualizar plano vigente; ao clicar em outro plano, modal com serviços + **Pagar com PIX** (Banco Inter → QR dinâmico); se o plano vigente permite NFS-e, informar **CNAE**, **código de serviço**, **regime tributário** e **upload do certificado A1** (PFX/P12 + senha, senha só no backend). |
+| **Cobrança** | Administrador; Gestor/Analista (somente se o plano permitir NFS-e) | Histórico de cobranças por competência mensal (`MM/AAAA`) ou semanal (`Sww/AAAA`); filtros por locador (quando o usuário tem mais de um), situação de pagamento, imóvel com digitação e período de cobrança em um único campo de/até. O botão **Extrair listagem** gera um PDF com as cobranças da tela, respeitando os filtros aplicados. O botão **Gerar todas cobranças pendentes** gera somente a competência da data corrente: o mês atual na cobrança mensal e a semana ISO atual na semanal, para os imóveis dos locadores acessíveis, com os valores cadastrados e a NFS-e prevista no contrato. A lista destaca imóvel e locatário e oferece **Recebimento** nas cobranças pendentes. Detalhe com download de NFS-e (XML/PDF) e do recibo quando o pagamento foi registrado. Gestor e Analista (e Admin) podem **gerar** cobrança, **marcar pagamento** e **remover** cobrança ainda não paga. Ao registrar o pagamento, o sistema gera o recibo e disponibiliza os PDFs do recibo e da NFS-e (se emitida). O job diário gera cobranças automáticas conforme a periodicidade do contrato; a locação residencial usa regra única de IBS/CBS (desconto de R$ 651 na base e redução de 70% sobre CBS 10,4% e IBS 0,1%, discriminadas no XML/PDF); o total cobrado é o líquido + IBS + CBS (`vTotOper` permanece igual a `vServ` por exigência da SEFIN E0433). A taxa administrativa integra o valor do serviço. O valor faturado é o total da NFS-e, líquido mais CBS e IBS. Os tributos residenciais incidem apenas sobre o aluguel. |
 | **Relatório** | Administrador/Gestor/Analista | Extrair histórico de faturamentos, pagamentos, IPTU e demais despesas. |
 | **Dados para Contabilidade** | Gestor | Exportar Contas a Receber e Contas a Pagar em XLSX/CSV. |
-| **Auditoria** | Todos (Administrador, Gestor, Analista) | Consultar logs de cadastro/alteração (imóvel, inquilino, contrato, cobrança, pagamento, usuário, cliente). Admin pode filtrar por cliente; demais perfis veem o cliente do contexto. |
+| **Auditoria** | Todos (Administrador, Gestor, Analista) | Consultar logs de cadastro/alteração (imóvel, locatário, contrato, cobrança, pagamento, usuário, locador). Admin pode filtrar por locador; demais perfis veem o locador do contexto. |
 | **Tema** | Todos | Claro/escuro. |
 | **Sair** | Todos | Logout (revoga refresh token). |
 
-Quem tiver vinculação em mais de um cliente escolhe o cliente nas telas de **Imóveis** e **Usuários** (lista para selecionar). O menu do usuário mostra identidade e **Sair**, sem troca de contexto — isso evitava conflito com o seletor da tela. O JWT da sessão permanece o da vinculação do login (`POST /api/auth/contexto` segue na API).
+Quem tiver vinculação em mais de um locador escolhe o locador nas telas de **Imóveis** e **Usuários** (lista para selecionar). O menu do usuário mostra identidade e **Sair**, sem troca de contexto — isso evitava conflito com o seletor da tela. O JWT da sessão permanece o da vinculação do login (`POST /api/auth/contexto` segue na API).
 
 ### Dados para Contabilidade (§13)
 
 | Exportação | Base | Campos | Formatos |
 |---|---|---|---|
-| **Contas a Receber** | NFS-e emitidas | competência, valor, cliente, número NFS-e | XLSX, CSV |
+| **Contas a Receber** | NFS-e emitidas | competência, valor, locador, número NFS-e | XLSX, CSV |
 | **Contas a Pagar** | IPTU e despesas | competência, fornecedor, valor, categoria | XLSX, CSV |
 
 Geração via **ClosedXML** (XLSX/CSV) e **QuestPDF** (PDF); arquivos no bucket `reports`.
 
 ## 6. Auditoria (§13)
 
-Toda alteração gera log (`audit_log`): usuário, data, hora, ação, IP, valores antes, valores depois, resumo e cliente. Eventos consultáveis na UI: **cadastro/alteração** de imóvel, inquilino, contrato, dados de cobrança, pagamento da cobrança, usuário e cliente; também **remoção** de cobrança. Outros eventos previstos (login, emissão, cancelamento, despesas) usam as mesmas ações/tabelas quando instrumentados.
+Toda alteração gera log (`audit_log`): usuário, data, hora, ação, IP, valores antes, valores depois, resumo e locador. Eventos consultáveis na UI: **cadastro/alteração** de imóvel, locatário, contrato, dados de cobrança, pagamento da cobrança, usuário e locador; também **remoção** de cobrança. Outros eventos previstos (login, emissão, cancelamento, despesas) usam as mesmas ações/tabelas quando instrumentados.
 
 ## 7. Requisitos não funcionais (§14)
 
@@ -112,9 +112,9 @@ Toda alteração gera log (`audit_log`): usuário, data, hora, ação, IP, valor
 ## 8. Regras de negócio consolidadas
 
 - Remoção de cadastro só se **não houver dependentes** (§4).
-- Cliente PF: primeiro usuário = cliente, perfil **Gestor** (§6).
-- CPF do usuário é a chave da pessoa: único no tenant; único por cliente na vinculação (CASO 1); o mesmo CPF pode atuar em vários clientes com perfil por vinculação (CASO 1b).
-- Imóvel tem **1 inquilino por vez** (1 contrato ativo) — §8/§9, CASO 3.
+- Locador PF: primeiro usuário = locador, perfil **Gestor** (§6).
+- CPF do usuário é a chave da pessoa: único no tenant; único por locador na vinculação (CASO 1); o mesmo CPF pode atuar em vários locadores com perfil por vinculação (CASO 1b).
+- Imóvel tem **1 locatário por vez** (1 contrato ativo) — §8/§9, CASO 3.
 - Emissão de NFS-e só com plano compatível e assinatura ativa — CASO 4/5.
 - 1 faturamento não-cancelado por competência — CASO 6/7/8.
 

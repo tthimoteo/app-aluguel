@@ -198,7 +198,7 @@ export function FormularioMinhaConta({
       const atualizado = await bff.atualizarCliente(cliente.id, dados);
       setCliente(atualizado);
       sincronizarCampos(atualizado);
-      toast.success(ehAdmin ? "Cliente atualizado." : "Dados da conta atualizados.");
+      toast.success(ehAdmin ? "Locador atualizado." : "Dados da conta atualizados.");
       router.refresh();
     } catch (e) {
       const msg = e instanceof BffError ? e.message : "Não foi possível salvar.";
@@ -275,7 +275,7 @@ export function FormularioMinhaConta({
       });
       setCliente(atualizado);
       setPlanoModal(null);
-      toast.success(`Plano ${plano.nome} aplicado ao cliente.`);
+      toast.success(`Plano ${plano.nome} aplicado ao locador.`);
       router.refresh();
     } catch (e) {
       toast.error(e instanceof BffError ? e.message : "Não foi possível alterar o plano.");
@@ -372,12 +372,12 @@ export function FormularioMinhaConta({
                   </span>
                 }
               />
-              <Linha rotulo="Status do cliente" valor={<StatusBadge status={cliente.status} />} />
+              <Linha rotulo="Status do locador" valor={<StatusBadge status={cliente.status} />} />
             </dl>
           </section>
         ) : (
           <section className="rounded-lg bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border">
-            <h3 className="mb-1 text-sm font-semibold">Situação do cliente</h3>
+            <h3 className="mb-1 text-sm font-semibold">Situação do locador</h3>
             <p className="mb-4 text-xs text-muted-foreground">
               Status operacional (Ativo, Inativo ou Bloqueado). O plano vigente é gerenciado na seção de assinatura
               abaixo.
@@ -408,7 +408,7 @@ export function FormularioMinhaConta({
         )}
 
         <section className="rounded-lg bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border">
-          <h3 className="mb-1 text-sm font-semibold">Dados cadastrais do cliente</h3>
+          <h3 className="mb-1 text-sm font-semibold">Dados cadastrais do locador</h3>
           <p className="mb-4 text-xs text-muted-foreground">
             Locador / emitente. CPF/CNPJ e tipo de pessoa não podem ser alterados.
           </p>
@@ -516,7 +516,7 @@ export function FormularioMinhaConta({
               <p className="text-xs text-muted-foreground">
                 Plano vigente{planoVigente ? `: ${planoVigente.nome}` : ""}.{" "}
                 {ehAdmin
-                  ? "Clique em outro plano para aplicá-lo diretamente a este cliente."
+                  ? "Clique em outro plano para aplicá-lo diretamente a este locador."
                   : "Upgrade: cobrança imediata e novo ciclo de 30 dias. Downgrade: agendado no próximo vencimento (sem estorno)."}
               </p>
             </div>
@@ -777,7 +777,7 @@ export function FormularioMinhaConta({
                 <DialogTitle>Plano {planoModal.nome}</DialogTitle>
                 <DialogDescription>
                   {ehAdmin
-                    ? "Detalhes dos serviços. Como Administrador, você pode aplicar este plano ao cliente sem passar pelo pagamento."
+                    ? "Detalhes dos serviços. Como Administrador, você pode aplicar este plano ao locador sem passar pelo pagamento."
                     : mudancaModal === "downgrade"
                       ? "Downgrade agendado para a próxima renovação. Sem estorno e sem crédito do ciclo atual. Exige limites compatíveis."
                       : mudancaModal === "upgrade"

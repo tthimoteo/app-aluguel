@@ -97,7 +97,7 @@ export function GestaoUsuarios({
     };
     try {
       await bff.criarUsuario(dados);
-      toast.success(vinculandoExistente ? "Usuário vinculado a este cliente." : "Usuário incluído.");
+      toast.success(vinculandoExistente ? "Usuário vinculado a este locador." : "Usuário incluído.");
       fechar();
       recarregar();
     } catch (e) {
@@ -161,7 +161,7 @@ export function GestaoUsuarios({
     <div>
       <p className="mb-3">
         <Link href="/usuarios" className="text-sm font-medium text-primary hover:text-primary/80">
-          ← Clientes
+          ← Locadores
         </Link>
       </p>
       <PageHeader
@@ -169,7 +169,7 @@ export function GestaoUsuarios({
         descricao={
           clienteNome
             ? `Usuários de ${clienteNome} (Gestor e Analista). Limite conforme o plano.`
-            : "Usuários do cliente (Gestor e Analista). Limite conforme o plano."
+            : "Usuários do locador (Gestor e Analista). Limite conforme o plano."
         }
         acao={
           <Button
@@ -187,7 +187,7 @@ export function GestaoUsuarios({
       <SearchForm placeholder="Nome ou e-mail" defaultValue={termo} hidden={{ clienteId }} />
 
       {usuarios.length === 0 ? (
-        <EmptyState mensagem="Nenhum usuário cadastrado neste cliente." />
+        <EmptyState mensagem="Nenhum usuário cadastrado neste locador." />
       ) : (
         <DataList
           desktop={
@@ -341,7 +341,7 @@ export function GestaoUsuarios({
           <DialogContent>
             <DialogHeader>
               <DialogTitle className="pl-4">{painel.usuario.nome}</DialogTitle>
-              <DialogDescription className="pl-4">Detalhes do usuário do cliente.</DialogDescription>
+              <DialogDescription className="pl-4">Detalhes do usuário do locador.</DialogDescription>
             </DialogHeader>
             <dl className="grid gap-3 px-6 py-4 sm:grid-cols-2">
               <CampoDetalhe rotulo="Nome" valor={painel.usuario.nome} />
@@ -393,7 +393,7 @@ export function GestaoUsuarios({
               <DialogTitle className="pl-4">Alterar senha</DialogTitle>
               <DialogDescription className="pl-4">
                 Defina uma nova senha para {painel.usuario.nome} ({painel.usuario.email}). A senha vale para
-                todos os clientes vinculados a esta pessoa.
+                todos os locadores vinculados a esta pessoa.
               </DialogDescription>
             </DialogHeader>
             <form
@@ -481,8 +481,8 @@ export function GestaoUsuarios({
             <DialogHeader>
               <DialogTitle className="pl-4">Remover usuário</DialogTitle>
               <DialogDescription className="pl-4">
-                {painel.usuario.nome} será desativado neste cliente (não poderá mais atuar aqui). A identidade
-                permanece se ele estiver em outros clientes.
+                {painel.usuario.nome} será desativado neste locador (não poderá mais atuar aqui). A identidade
+                permanece se ele estiver em outros locadores.
               </DialogDescription>
             </DialogHeader>
             <div className="px-6 py-2">
@@ -723,13 +723,13 @@ function CamposUsuario({
       {vinculo === "existente" ? (
         <p className="rounded-[4px] bg-[#d1ecf1] px-3 py-2 text-sm text-[#0c5460]">
           {vinculando
-            ? "Usuário encontrado. Escolha o perfil neste cliente — e-mail e senha atuais são mantidos."
-            : "Este CPF já possui cadastro. Vamos vinculá-lo a este cliente com o perfil escolhido — a senha e o e-mail atuais são mantidos."}
+            ? "Usuário encontrado. Escolha o perfil neste locador — e-mail e senha atuais são mantidos."
+            : "Este CPF já possui cadastro. Vamos vinculá-lo a este locador com o perfil escolhido — a senha e o e-mail atuais são mantidos."}
         </p>
       ) : null}
       {vinculo === "duplicado" ? (
         <p className="rounded-[4px] bg-[#f8d7da] px-3 py-2 text-sm text-[#721c24]" role="alert">
-          Já existe um usuário com este CPF neste cliente.
+          Já existe um usuário com este CPF neste locador.
         </p>
       ) : null}
       {vinculo === "nao-encontrado" ? (

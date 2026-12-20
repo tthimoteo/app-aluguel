@@ -80,7 +80,7 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
     setErro(null);
 
     if (!planoId) {
-      setErro("Selecione um plano para o cliente.");
+      setErro("Selecione um plano para o locador.");
       return;
     }
     if (planoPro) {
@@ -144,22 +144,22 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
       if (mostraNfse && arquivoCert && senhaCert.trim()) {
         try {
           await bff.enviarCertificado(criado.id, arquivoCert, senhaCert);
-          toast.success("Cliente cadastrado e certificado A1 enviado.");
+          toast.success("Locador cadastrado e certificado A1 enviado.");
         } catch (e) {
-          toast.success("Cliente cadastrado.");
+          toast.success("Locador cadastrado.");
           toast.error(
             e instanceof BffError
               ? `Certificado não enviado: ${e.message}`
-              : "Cliente criado, mas o certificado A1 não foi enviado.",
+              : "Locador criado, mas o certificado A1 não foi enviado.",
           );
         }
       } else {
-        toast.success("Cliente cadastrado.");
+        toast.success("Locador cadastrado.");
       }
       router.push(`/clientes/${criado.id}`);
       router.refresh();
     } catch (e) {
-      const msg = e instanceof BffError ? e.message : "Não foi possível cadastrar o cliente.";
+      const msg = e instanceof BffError ? e.message : "Não foi possível cadastrar o locador.";
       setErro(msg);
       toast.error(msg);
     } finally {
@@ -424,7 +424,7 @@ export function FormularioNovoCliente({ planos }: { planos: Plano[] }) {
           Cancelar
         </Link>
         <Button type="submit" disabled={pending} className="h-9 rounded-[4px] px-5">
-          {pending ? "Salvando…" : "Cadastrar cliente"}
+          {pending ? "Salvando…" : "Cadastrar locador"}
         </Button>
       </div>
     </form>

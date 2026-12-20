@@ -4,6 +4,11 @@ Documentação de arquitetura da plataforma **APP Aluguel**, um SaaS **multi-ten
 
 Base: análise integral de [`../APP-Aluguel-Especificacao.md`](../APP-Aluguel-Especificacao.md).
 
+## Nomenclatura de interface
+
+Na interface do produto, **Cliente** aparece como **Locador** e **Inquilino** como **Locatário**. Rotas, APIs, tabelas e classes de domínio mantêm os nomes técnicos (`cliente`, `inquilino`).
+
+
 ## Índice
 
 | # | Documento | Conteúdo |

@@ -42,7 +42,7 @@ public sealed class FalhasCobrancaPdfGenerator : IFalhasCobrancaPdfGenerator
                     table.Header(header =>
                     {
                         header.Cell().Background("#34495e").Padding(4).Text("Imóvel").FontColor(Colors.White).Bold();
-                        header.Cell().Background("#34495e").Padding(4).Text("Inquilino").FontColor(Colors.White).Bold();
+                        header.Cell().Background("#34495e").Padding(4).Text("Locatário").FontColor(Colors.White).Bold();
                         header.Cell().Background("#34495e").Padding(4).Text("Competência").FontColor(Colors.White).Bold();
                         header.Cell().Background("#34495e").Padding(4).Text("Motivo").FontColor(Colors.White).Bold();
                     });

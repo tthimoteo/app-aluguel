@@ -41,7 +41,7 @@ export default async function ImoveisPage({
       <div>
         <PageHeader
           titulo="Imóveis"
-          descricao="Selecione um cliente para ver os imóveis cadastrados."
+          descricao="Selecione um locador para ver os imóveis cadastrados."
           acao={
             podeIncluir ? (
               <Link href="/imoveis/novo" className={cn(buttonVariants(), "h-9 rounded-[4px] px-4")}>
@@ -50,8 +50,8 @@ export default async function ImoveisPage({
             ) : null
           }
         />
-        <SearchForm placeholder="Buscar cliente" defaultValue={termo} />
-        <SeletorCliente clientes={clientes} hrefBase="/imoveis" vazio="Nenhum cliente disponível." />
+        <SearchForm placeholder="Buscar locador" defaultValue={termo} />
+        <SeletorCliente clientes={clientes} hrefBase="/imoveis" vazio="Nenhum locador disponível." />
       </div>
     );
   }
@@ -62,7 +62,7 @@ export default async function ImoveisPage({
   if (!clienteNome) {
     return (
       <div>
-        <PageHeader titulo="Imóveis" descricao="Cliente não encontrado ou sem acesso." />
+        <PageHeader titulo="Imóveis" descricao="Locador não encontrado ou sem acesso." />
         <SeletorCliente clientes={clientes} hrefBase="/imoveis" />
       </div>
     );
@@ -102,7 +102,7 @@ async function ListaImoveisDoCliente({
           {mostrarVoltar ? (
             <p className="mb-3">
               <Link href="/imoveis" className="text-sm font-medium text-primary hover:text-primary/80">
-                ← Clientes
+                ← Locadores
               </Link>
             </p>
           ) : null}
@@ -118,13 +118,13 @@ async function ListaImoveisDoCliente({
       {mostrarVoltar ? (
         <p className="mb-3">
           <Link href="/imoveis" className="text-sm font-medium text-primary hover:text-primary/80">
-            ← Clientes
+            ← Locadores
           </Link>
         </p>
       ) : null}
       <PageHeader
         titulo="Imóveis"
-        descricao={`Cadastro de imóveis de ${clienteNome} (UC003). Clique no imóvel para ver os dados, o inquilino e o contrato.`}
+        descricao={`Cadastro de imóveis de ${clienteNome} (UC003). Clique no imóvel para ver os dados, o locatário e o contrato.`}
         acao={
           podeIncluir ? (
             <Link

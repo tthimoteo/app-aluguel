@@ -54,7 +54,7 @@ public sealed class ListagemCobrancasPdfGenerator : IListagemCobrancasPdfGenerat
                         table.Header(header =>
                         {
                             header.Cell().Background("#34495e").Padding(4).Text("Imóvel").FontColor(Colors.White).Bold();
-                            header.Cell().Background("#34495e").Padding(4).Text("Inquilino").FontColor(Colors.White).Bold();
+                            header.Cell().Background("#34495e").Padding(4).Text("Locatário").FontColor(Colors.White).Bold();
                             header.Cell().Background("#34495e").Padding(4).Text("Competência").FontColor(Colors.White).Bold();
                             header.Cell().Background("#34495e").Padding(4).Text("Pagamento").FontColor(Colors.White).Bold();
                             header.Cell().Background("#34495e").Padding(4).AlignRight().Text("Valor total").FontColor(Colors.White).Bold();

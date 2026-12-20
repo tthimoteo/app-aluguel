@@ -34,7 +34,7 @@ export default async function EditarClientePage({
     <div>
       <p className="mb-3">
         <Link href="/clientes" className="text-sm font-medium text-primary hover:text-primary/80">
-          ← Clientes
+          ← Locadores
         </Link>
       </p>
       <PageHeader

@@ -40,13 +40,13 @@ export default async function HomePage() {
         titulo="Painel"
         descricao={
           ehAdmin
-            ? "Visão administrativa dos clientes da plataforma."
+            ? "Visão administrativa dos locadores da plataforma."
             : "Indicadores operacionais do cadastro atual."
         }
         acao={
           ehAdmin ? (
             <Link href="/clientes" className={cn(buttonVariants(), "h-9 rounded-[4px] px-4")}>
-              Incluir cliente
+              Incluir locador
             </Link>
           ) : podeIncluirImovel ? (
             <Link href="/imoveis/novo" className={cn(buttonVariants(), "h-9 rounded-[4px] px-4")}>
@@ -59,7 +59,7 @@ export default async function HomePage() {
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {ehAdmin ? (
           <IndicadorCard
-            titulo="Clientes"
+            titulo="Locadores"
             valor={clientes?.total ?? 0}
             detalhe="Cadastro da plataforma"
           />

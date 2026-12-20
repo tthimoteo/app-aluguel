@@ -53,9 +53,9 @@ export default async function DetalheCobrancaPage({
           <h3 className="mb-3 text-sm font-semibold">Dados da cobrança</h3>
           <dl className="space-y-2 text-sm">
             <Linha rotulo="Competência" valor={cobranca.competencia} />
-            {ehAdmin ? <Linha rotulo="Cliente" valor={cobranca.clienteNome} /> : null}
+            {ehAdmin ? <Linha rotulo="Locador" valor={cobranca.clienteNome} /> : null}
             <Linha rotulo="Imóvel" valor={cobranca.imovelNome} />
-            <Linha rotulo="Inquilino" valor={cobranca.inquilinoNome ?? "—"} />
+            <Linha rotulo="Locatário" valor={cobranca.inquilinoNome ?? "—"} />
             <Linha rotulo="Valor do serviço" valor={formatarMoeda(cobranca.valorServico)} />
             <Linha rotulo="Desconto" valor={formatarMoeda(cobranca.desconto)} />
             <Linha rotulo="Multa" valor={formatarMoeda(cobranca.multa)} />
@@ -124,7 +124,7 @@ export default async function DetalheCobrancaPage({
           <section className="rounded-lg bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border lg:col-span-2">
             <h3 className="mb-3 text-sm font-semibold">Recibo de pagamento</h3>
             <p className="mb-3 text-sm text-muted-foreground">
-              Gerado ao marcar o pagamento. Entregue ao inquilino
+              Gerado ao marcar o pagamento. Entregue ao locatário
               {cobranca.temPdfNfse ? "; a NFS-e fica no bloco acima." : "."}
             </p>
             <a

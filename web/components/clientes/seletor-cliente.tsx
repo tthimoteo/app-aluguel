@@ -5,7 +5,7 @@ import type { ClienteOpcao } from "@/lib/clientes-acesso";
 export function SeletorCliente({
   clientes,
   hrefBase,
-  vazio = "Nenhum cliente encontrado.",
+  vazio = "Nenhum locador encontrado.",
 }: {
   clientes: ClienteOpcao[];
   hrefBase: string;

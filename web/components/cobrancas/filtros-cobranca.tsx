@@ -67,7 +67,7 @@ export function FiltrosCobranca({
     >
       {mostrarCliente ? (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="clienteId">Cliente</Label>
+          <Label htmlFor="clienteId">Locador</Label>
           <select id="clienteId" name="clienteId" defaultValue={clienteId ?? ""} className={selectClass}>
             <option value="">Todos</option>
             {(clientes ?? []).map((c) => (

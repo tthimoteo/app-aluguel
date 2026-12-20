@@ -108,12 +108,12 @@ export function CadastroImovel({
     try {
       const criado = await bff.criarInquilino(dados);
       setInquilinoLocal(criado);
-      toast.success("Inquilino incluído.");
+      toast.success("Locatário incluído.");
       fechar();
       router.replace(`/imoveis/${imovel.id}`);
       recarregar();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível incluir o inquilino.");
+      setErro(e instanceof Error ? e.message : "Não foi possível incluir o locatário.");
     } finally {
       setPending(false);
     }
@@ -133,11 +133,11 @@ export function CadastroImovel({
     setPending(true);
     try {
       await bff.atualizarInquilino(inquilino.id, dados);
-      toast.success("Inquilino atualizado.");
+      toast.success("Locatário atualizado.");
       fechar();
       recarregar();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível atualizar o inquilino.");
+      setErro(e instanceof Error ? e.message : "Não foi possível atualizar o locatário.");
     } finally {
       setPending(false);
     }
@@ -150,12 +150,12 @@ export function CadastroImovel({
     try {
       await bff.removerInquilino(inquilino.id);
       setInquilinoLocal(null);
-      toast.success("Inquilino removido.");
+      toast.success("Locatário removido.");
       fechar();
       router.replace(`/imoveis/${imovel.id}`);
       recarregar();
     } catch (e) {
-      setErro(e instanceof BffError || e instanceof Error ? e.message : "Não foi possível remover o inquilino.");
+      setErro(e instanceof BffError || e instanceof Error ? e.message : "Não foi possível remover o locatário.");
     } finally {
       setPending(false);
     }
@@ -202,10 +202,10 @@ export function CadastroImovel({
       <section className="rounded-lg bg-card p-6 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold">Inquilino</h3>
+            <h3 className="text-sm font-semibold">Locatário</h3>
             <p className="mt-1 text-xs text-muted-foreground">
               {podeGerenciar
-                ? "Um inquilino por vez neste imóvel."
+                ? "Um locatário por vez neste imóvel."
                 : "Consulta do locatário atual e do histórico. Sem permissão para editar ou remover."}
             </p>
             <button
@@ -216,7 +216,7 @@ export function CadastroImovel({
                 setPainel({ tipo: "historico-inquilinos" });
               }}
             >
-              Ver histórico de inquilinos
+              Ver histórico de locatários
             </button>
           </div>
           {podeGerenciar ? (
@@ -241,7 +241,7 @@ export function CadastroImovel({
                     variant="outline"
                     className="h-8 rounded-[4px] px-3 text-xs"
                     disabled={!!contratoAtivo}
-                    title={contratoAtivo ? "Encerre o contrato antes de remover o inquilino." : undefined}
+                    title={contratoAtivo ? "Encerre o contrato antes de remover o locatário." : undefined}
                     onClick={() => {
                       setErro(null);
                       setPainel({ tipo: "inquilino-remover" });
@@ -262,7 +262,7 @@ export function CadastroImovel({
                     setPainel({ tipo: "inquilino-criar" });
                   }}
                 >
-                  Incluir inquilino
+                  Incluir locatário
                 </Button>
               )}
             </div>
@@ -281,8 +281,8 @@ export function CadastroImovel({
         ) : (
           <p className="text-sm text-muted-foreground">
             {podeGerenciar
-              ? "Nenhum inquilino vinculado. Inclua o locatário para emitir NFS-e e gerar o contrato."
-              : "Nenhum inquilino vinculado a este imóvel. Consulte o histórico se houver registros anteriores."}
+              ? "Nenhum locatário vinculado. Inclua o locatário para emitir NFS-e e gerar o contrato."
+              : "Nenhum locatário vinculado a este imóvel. Consulte o histórico se houver registros anteriores."}
           </p>
         )}
       </section>
@@ -313,7 +313,7 @@ export function CadastroImovel({
               }}
             >
               <DialogHeader className="border-0 px-0 pt-0">
-                <DialogTitle className="pl-4">{painel.tipo === "inquilino-criar" ? "Incluir inquilino" : "Editar inquilino"}</DialogTitle>
+                <DialogTitle className="pl-4">{painel.tipo === "inquilino-criar" ? "Incluir locatário" : "Editar locatário"}</DialogTitle>
                 <DialogDescription className="pl-4">Destinatário da NFS-e deste imóvel.</DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 px-6 py-2 sm:grid-cols-2">
@@ -388,7 +388,7 @@ export function CadastroImovel({
         {painel?.tipo === "inquilino-remover" ? (
           <DialogContent>
             <DialogHeader>
-              <DialogTitle className="pl-4">Remover inquilino</DialogTitle>
+              <DialogTitle className="pl-4">Remover locatário</DialogTitle>
               <DialogDescription className="pl-4">{inquilino?.nome} será desativado neste cadastro.</DialogDescription>
             </DialogHeader>
             <AlertaErro mensagem={erro} />
@@ -407,14 +407,14 @@ export function CadastroImovel({
           <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
             <div className="m-[10px] flex flex-col">
             <DialogHeader className="border-0 p-0 pr-10">
-              <DialogTitle>Histórico de inquilinos</DialogTitle>
+              <DialogTitle>Histórico de locatários</DialogTitle>
               <DialogDescription>
                 Locatários que já estiveram vinculados a este imóvel (via contrato ou cadastro). Clique no nome para ver o detalhe.
               </DialogDescription>
             </DialogHeader>
             <div className="py-2">
               {historicoInquilinos.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhum histórico de inquilino neste imóvel.</p>
+                <p className="text-sm text-muted-foreground">Nenhum histórico de locatário neste imóvel.</p>
               ) : (
                 <div className="overflow-x-auto rounded-[4px] ring-1 ring-border">
                   <table className="w-full min-w-[480px] text-left text-sm">
@@ -473,10 +473,10 @@ export function CadastroImovel({
           <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
             <div className="m-[10px] flex flex-col">
               <DialogHeader className="border-0 p-0 pr-10">
-                <DialogTitle>Detalhe do inquilino</DialogTitle>
+                <DialogTitle>Detalhe do locatário</DialogTitle>
                 <DialogDescription>
                   {painel.item.removido
-                    ? "O cadastro deste inquilino foi removido; restam os dados do histórico."
+                    ? "O cadastro deste locatário foi removido; restam os dados do histórico."
                     : "Informações cadastrais do locatário neste imóvel."}
                 </DialogDescription>
               </DialogHeader>
@@ -564,7 +564,7 @@ export function CadastroImovel({
                     <thead className="bg-[#34495e] text-white">
                       <tr>
                         <th className="px-3 py-2 font-medium">Número</th>
-                        <th className="px-3 py-2 font-medium">Inquilino</th>
+                        <th className="px-3 py-2 font-medium">Locatário</th>
                         <th className="px-3 py-2 font-medium">Início</th>
                         <th className="px-3 py-2 font-medium">Aluguel</th>
                         <th className="px-3 py-2 font-medium">Status</th>
@@ -640,7 +640,7 @@ export function CadastroImovel({
                 <CampoDetalhe rotulo="Número" valor={painel.contrato.numeroContrato} />
                 <CampoDetalhe rotulo="Status" valor={<StatusBadge status={painel.contrato.status} />} />
                 <CampoDetalhe
-                  rotulo="Inquilino"
+                  rotulo="Locatário"
                   valor={
                     historicoInquilinos.find((i) => i.inquilinoId === painel.contrato.inquilinoId)?.nome
                     ?? inquilinosCliente.find((i) => i.id === painel.contrato.inquilinoId)?.nome
