@@ -21,7 +21,8 @@ public sealed class FakeImovelRepository : IImovelRepository
     public Task<IReadOnlyList<Imovel>> ListarAsync(Guid? clienteId, string? termo, TipoImovel? tipo,
         StatusAtivoInativo? status, int skip, int take, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Imovel>>(
-            Itens.Where(i => clienteId == null || i.ClienteId == clienteId).Skip(skip).Take(take).ToList());
+            Itens.Where(i => (clienteId == null || i.ClienteId == clienteId) && (status == null || i.Status == status))
+                .Skip(skip).Take(take).ToList());
 
     public Task<int> ContarAsync(Guid? clienteId, string? termo, TipoImovel? tipo,
         StatusAtivoInativo? status, CancellationToken ct = default) =>
@@ -37,6 +38,15 @@ public sealed class FakeImovelRepository : IImovelRepository
         Task.FromResult(ImoveisComContratoAtivo.Contains(imovelId));
 
     public void Adicionar(Imovel imovel) => Itens.Add(imovel);
+
+    public HashSet<Guid> LocadoresInativos { get; } = [];
+
+    public Task<IReadOnlyList<Imovel>> ListarAtivosDoLocadorAsync(Guid clienteId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Imovel>>(
+            Itens.Where(i => i.ClienteId == clienteId && i.Status == StatusAtivoInativo.Ativo).ToList());
+
+    public Task<bool> LocadorAtivoAsync(Guid clienteId, CancellationToken ct = default) =>
+        Task.FromResult(!LocadoresInativos.Contains(clienteId));
 
     public Task<int> SalvarAlteracoesAsync(CancellationToken ct = default)
     {
@@ -94,7 +104,10 @@ public sealed class FakeContratoRepository : IContratoRepository
     public Task<IReadOnlyList<Contrato>> ListarAsync(Guid? clienteId, Guid? imovelId, Guid? inquilinoId,
         StatusContrato? status, int skip, int take, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Contrato>>(
-            Itens.Where(c => clienteId == null || c.ClienteId == clienteId).Skip(skip).Take(take).ToList());
+            Itens.Where(c => (clienteId == null || c.ClienteId == clienteId)
+                    && (imovelId == null || c.ImovelId == imovelId)
+                    && (status == null || c.Status == status))
+                .Skip(skip).Take(take).ToList());
 
     public Task<int> ContarAsync(Guid? clienteId, Guid? imovelId, Guid? inquilinoId,
         StatusContrato? status, CancellationToken ct = default) =>

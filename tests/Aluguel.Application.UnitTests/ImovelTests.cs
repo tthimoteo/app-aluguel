@@ -317,4 +317,39 @@ public class ImovelTests
         var result = await new CriarImovelCommandValidator(new FakeImovelRepository()).TestValidateAsync(cmd);
         result.ShouldHaveValidationErrorFor(x => x.Finalidade);
     }
+
+    [Fact]
+    public async Task Incluir_imovel_em_locador_inativo_falha()
+    {
+        var repo = new FakeImovelRepository();
+        repo.LocadoresInativos.Add(ClienteA);
+        var handler = new CriarImovelCommandHandler(repo, new FakeCurrentTenant(Tenant), new FakeAuditoriaService(),
+            new CatalogoOpcoesImovel(new FakeOpcaoImovelRepository()));
+
+        await handler.Invoking(h => h.Handle(Comando(), default))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*locador está inativo*");
+        repo.Itens.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Reativar_imovel_de_locador_inativo_falha_mas_editar_inativo_e_permitido()
+    {
+        var repo = new FakeImovelRepository();
+        repo.LocadoresInativos.Add(ClienteA);
+        var imovel = new Imovel(Tenant, ClienteA, "Apto", TipoImovel.Residencial);
+        imovel.Inativar();
+        repo.Itens.Add(imovel);
+        var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
+        var handler = new AtualizarImovelCommandHandler(repo, gestor, new FakeAuditoriaService(),
+            new CatalogoOpcoesImovel(new FakeOpcaoImovelRepository()));
+
+        await handler.Invoking(h => h.Handle(
+                new AtualizarImovelCommand(imovel.Id, "Apto", TipoImovel.Residencial, null, null, StatusAtivoInativo.Ativo, null), default))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*locador está inativo*");
+        imovel.Status.Should().Be(StatusAtivoInativo.Inativo);
+
+        var dto = await handler.Handle(
+            new AtualizarImovelCommand(imovel.Id, "Apto renomeado", TipoImovel.Residencial, null, null, StatusAtivoInativo.Inativo, null), default);
+        dto!.Nome.Should().Be("Apto renomeado");
+    }
 }

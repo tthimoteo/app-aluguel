@@ -30,6 +30,9 @@ public sealed class CriarImovelCommandHandler(
         var tenantId = tenant.TenantId
             ?? throw new InvalidOperationException("Tenant não resolvido no token da requisição.");
 
+        if (!await repositorio.LocadorAtivoAsync(request.ClienteId, cancellationToken))
+            throw new InvalidOperationException("O locador está inativo. Reative o locador para incluir imóveis.");
+
         // Revalidação defensiva do limite do plano (a validação de entrada roda no pipeline do MediatR).
         if (!await repositorio.PodeAdicionarImovelAsync(request.ClienteId, cancellationToken))
             throw new InvalidOperationException("Limite de imóveis do plano atingido.");

@@ -404,6 +404,15 @@ export function FormularioMinhaConta({
                 <Linha rotulo="Tipo" valor={cliente.tipoPessoa === "PJ" ? "Pessoa jurídica" : "Pessoa física"} />
               </dl>
             </div>
+            {statusCliente === "Inativo" && cliente.status !== "Inativo" ? (
+              <p
+                role="alert"
+                className="mt-4 rounded-[4px] border border-[#F39C12]/50 bg-[#F39C12]/10 px-3 py-2 text-sm text-[#8a5a00] dark:text-[#F8C471]"
+              >
+                Ao salvar, todos os imóveis ativos deste locador serão inativados. Enquanto o locador estiver inativo,
+                não será possível incluir nem reativar imóveis dele.
+              </p>
+            ) : null}
           </section>
         )}
 

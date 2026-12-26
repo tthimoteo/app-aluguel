@@ -157,6 +157,50 @@ public class ClienteHandlersTests
     }
 
     [Fact]
+    public async Task Inativar_locador_inativa_os_imoveis_ativos_dele()
+    {
+        var repo = new FakeClienteRepository();
+        var cliente = Cliente.CriarPessoaFisica(Tenant, null, "Locador", "39053344705", null, null, null, null);
+        repo.Adicionar(cliente);
+        var imoveis = new FakeImovelRepository();
+        var ativo1 = new Imovel(Tenant, cliente.Id, "Casa 1", TipoImovel.Residencial);
+        var ativo2 = new Imovel(Tenant, cliente.Id, "Loja 2", TipoImovel.Comercial);
+        var deOutro = new Imovel(Tenant, Guid.NewGuid(), "Outro", TipoImovel.Residencial);
+        imoveis.Itens.AddRange([ativo1, ativo2, deOutro]);
+        var auditoria = new FakeAuditoriaService();
+        var admin = new FakeCurrentUser(Guid.NewGuid(), clienteId: null, ehAdministrador: true);
+        var handler = new AtualizarClienteCommandHandler(
+            repo, new FakePlanoRepository(), imoveis, new FakeUsuarioService(), admin, auditoria);
+
+        var dto = await handler.Handle(CmdAtualizar(cliente.Id, nome: "Locador", status: StatusCliente.Inativo), default);
+
+        dto!.Status.Should().Be(nameof(StatusCliente.Inativo));
+        ativo1.Status.Should().Be(Aluguel.Domain.Common.StatusAtivoInativo.Inativo);
+        ativo2.Status.Should().Be(Aluguel.Domain.Common.StatusAtivoInativo.Inativo);
+        deOutro.Status.Should().Be(Aluguel.Domain.Common.StatusAtivoInativo.Ativo);
+        auditoria.Registros.Should().Contain(r => r.Resumo != null && r.Resumo.Contains("inativado pela inativação do locador"));
+    }
+
+    [Theory]
+    [InlineData(StatusCliente.Bloqueado)]
+    [InlineData(StatusCliente.Ativo)]
+    public async Task Outros_status_do_locador_nao_mexem_nos_imoveis(StatusCliente status)
+    {
+        var repo = new FakeClienteRepository();
+        var cliente = Cliente.CriarPessoaFisica(Tenant, null, "Locador", "39053344705", null, null, null, null);
+        repo.Adicionar(cliente);
+        var imoveis = new FakeImovelRepository();
+        var ativo = new Imovel(Tenant, cliente.Id, "Casa 1", TipoImovel.Residencial);
+        imoveis.Itens.Add(ativo);
+        var admin = new FakeCurrentUser(Guid.NewGuid(), clienteId: null, ehAdministrador: true);
+
+        await HandlerAtualizar(repo, admin, imoveis: imoveis)
+            .Handle(CmdAtualizar(cliente.Id, nome: "Locador", status: status), default);
+
+        ativo.Status.Should().Be(Aluguel.Domain.Common.StatusAtivoInativo.Ativo);
+    }
+
+    [Fact]
     public async Task Atualizar_admin_altera_status_operacional()
     {
         var repo = new FakeClienteRepository();
