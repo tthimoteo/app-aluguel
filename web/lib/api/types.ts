@@ -308,6 +308,8 @@ export type Imovel = {
   numeroIptu: string | null;
   numeroMatricula: string | null;
   status: string;
+  finalidade: string | null;
+  areaSetor: string | null;
   competenciaInicial: string | null;
   propositoLocacao: PropositoLocacao | string | null;
   diaVencimentoCobranca: number | null;
@@ -318,6 +320,27 @@ export type Imovel = {
   endereco: Endereco;
   createdAt?: string;
   updatedAt?: string;
+};
+
+/** Valores de Finalidade e Área (setor) do imóvel comercial cadastrados para o locador. */
+export type OpcoesImovel = {
+  finalidades: string[];
+  areasSetor: string[];
+};
+
+export type TipoOpcaoImovel = "Finalidade" | "AreaSetor";
+
+/** Opção de Finalidade ou Área (setor) do locador; todas são editáveis e removíveis. */
+export type OpcaoImovelItem = {
+  id: string;
+  tipo: TipoOpcaoImovel;
+  nome: string;
+  quantidadeImoveis: number;
+};
+
+export type OpcoesImovelGestao = {
+  finalidades: OpcaoImovelItem[];
+  areasSetor: OpcaoImovelItem[];
 };
 
 export type Inquilino = {

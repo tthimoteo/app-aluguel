@@ -130,3 +130,67 @@ public sealed class FakePlanoRepository : IPlanoRepository
     public Task<IReadOnlyList<Plano>> ListarAtivosAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Plano>>(Itens.Where(p => p.Ativo).ToList());
 }
+
+public sealed class FakeOpcaoImovelRepository(List<Imovel>? imoveis = null) : IOpcaoImovelRepository
+{
+    public List<OpcaoImovel> Itens { get; } = [];
+    public List<Imovel> Imoveis { get; } = imoveis ?? [];
+    public int SalvouVezes { get; private set; }
+
+    public Task<IReadOnlyList<OpcaoImovel>> ListarAsync(Guid clienteId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<OpcaoImovel>>(Itens.Where(o => o.ClienteId == clienteId).ToList());
+
+    public Task<OpcaoImovel?> ObterPorIdAsync(Guid id, CancellationToken ct = default) =>
+        Task.FromResult(Itens.FirstOrDefault(o => o.Id == id));
+
+    public Task<IReadOnlyDictionary<(TipoOpcaoImovel Tipo, string Nome), int>> ContarUsoAsync(
+        Guid clienteId, CancellationToken ct = default)
+    {
+        var doLocador = Imoveis.Where(i => i.ClienteId == clienteId).ToList();
+        var uso = doLocador.Where(i => i.Finalidade != null)
+            .GroupBy(i => (TipoOpcaoImovel.Finalidade, i.Finalidade!))
+            .Concat(doLocador.Where(i => i.AreaSetor != null).GroupBy(i => (TipoOpcaoImovel.AreaSetor, i.AreaSetor!)))
+            .ToDictionary(g => g.Key, g => g.Count());
+        return Task.FromResult<IReadOnlyDictionary<(TipoOpcaoImovel Tipo, string Nome), int>>(uso);
+    }
+
+    public void Adicionar(OpcaoImovel opcao) => Itens.Add(opcao);
+
+    public Task<int> RenomearAsync(OpcaoImovel opcao, string novoNome, CancellationToken ct = default)
+    {
+        var antigo = opcao.Nome;
+        opcao.Renomear(novoNome);
+        return Task.FromResult(Substituir(opcao, antigo, opcao.Nome));
+    }
+
+    public Task<int> RemoverAsync(OpcaoImovel opcao, CancellationToken ct = default)
+    {
+        Itens.Remove(opcao);
+        return Task.FromResult(Substituir(opcao, opcao.Nome, null));
+    }
+
+    public Task<int> SalvarAlteracoesAsync(CancellationToken ct = default)
+    {
+        SalvouVezes++;
+        return Task.FromResult(1);
+    }
+
+    private int Substituir(OpcaoImovel opcao, string de, string? para)
+    {
+        var afetados = 0;
+        foreach (var i in Imoveis.Where(i => i.ClienteId == opcao.ClienteId))
+        {
+            if (opcao.Tipo == TipoOpcaoImovel.Finalidade && i.Finalidade == de)
+            {
+                i.DefinirClassificacaoComercial(para, i.AreaSetor);
+                afetados++;
+            }
+            else if (opcao.Tipo == TipoOpcaoImovel.AreaSetor && i.AreaSetor == de)
+            {
+                i.DefinirClassificacaoComercial(i.Finalidade, para);
+                afetados++;
+            }
+        }
+        return afetados;
+    }
+}

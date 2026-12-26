@@ -190,6 +190,12 @@ export function CadastroImovel({
             </div>
             <dl className="grid gap-4 sm:grid-cols-2">
               <CampoDetalhe rotulo="Tipo" valor={rotuloTipo(imovel.tipo)} />
+              {imovel.tipo !== "Residencial" ? (
+                <>
+                  <CampoDetalhe rotulo="Finalidade" valor={imovel.finalidade ?? "—"} />
+                  <CampoDetalhe rotulo="Área (setor)" valor={imovel.areaSetor ?? "—"} />
+                </>
+              ) : null}
               <CampoDetalhe rotulo="Nr. IPTU" valor={imovel.numeroIptu ?? "—"} />
               <CampoDetalhe rotulo="Nr. Matrícula" valor={imovel.numeroMatricula ?? "—"} />
               <CampoDetalhe rotulo="CEP" valor={imovel.endereco.cep ?? "—"} />

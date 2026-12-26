@@ -215,6 +215,8 @@ CREATE TABLE app.imovel (
     bairro varchar(80), cidade varchar(80), uf char(2), cep varchar(8),
     numero_iptu varchar(30) NULL,
     numero_matricula varchar(30) NULL,
+    finalidade varchar(60) NULL,                   -- só imóvel comercial (§7); catálogo em opcao_imovel
+    area_setor varchar(60) NULL,                   -- só imóvel comercial (§7); catálogo em opcao_imovel
     -- Cadastro de cobrança (ficha do imóvel, entre dados básicos e inquilino)
     competencia_inicial char(7) NULL,              -- MM/AAAA
     proposito_locacao varchar(40) NULL
@@ -229,6 +231,19 @@ CREATE TABLE app.imovel (
     deleted_at timestamptz NULL
 );
 CREATE INDEX ix_imovel_cliente ON app.imovel(cliente_id);
+
+-- Tipos de Finalidade / Área (setor) do locador. Os valores iniciais são copiados ao criar o locador
+-- (AppDbContext) e, para locadores existentes, pela migration OpcoesImovelIniciaisPorLocador; todos são editáveis.
+CREATE TABLE app.opcao_imovel (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL REFERENCES app.tenant(id),
+    cliente_id uuid NOT NULL REFERENCES app.cliente(id) ON DELETE CASCADE,
+    tipo varchar(20) NOT NULL CHECK (tipo IN ('Finalidade','AreaSetor')),
+    nome varchar(60) NOT NULL,
+    nome_chave varchar(60) NOT NULL,               -- nome em maiúsculas, sem espaços duplicados
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX ix_opcao_imovel_cliente_id_tipo_nome_chave ON app.opcao_imovel(cliente_id, tipo, nome_chave);
 
 CREATE TABLE app.inquilino (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

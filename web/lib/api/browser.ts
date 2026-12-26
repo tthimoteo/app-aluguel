@@ -12,6 +12,9 @@ import type {
   Imovel,
   Inquilino,
   OpcaoTributariaCbs,
+  OpcaoImovelItem,
+  OpcoesImovel,
+  TipoOpcaoImovel,
   PagamentoPlanoPix,
   RemoverCobrancaResultado,
   Usuario,
@@ -95,6 +98,8 @@ export type NovoImovelInput = {
   tipo: "Residencial" | "Comercial" | "Galpao" | "Sala" | "Outro";
   numeroIptu?: string | null;
   numeroMatricula?: string | null;
+  finalidade?: string | null;
+  areaSetor?: string | null;
   endereco?: {
     logradouro?: string | null;
     numero?: string | null;
@@ -111,6 +116,8 @@ export type AtualizacaoImovelInput = {
   tipo: NovoImovelInput["tipo"];
   numeroIptu?: string | null;
   numeroMatricula?: string | null;
+  finalidade?: string | null;
+  areaSetor?: string | null;
   status: "Ativo" | "Inativo";
   endereco?: NovoImovelInput["endereco"];
 };
@@ -204,6 +211,17 @@ export const bff = {
       `/api/usuarios/${id}/senha${clienteId ? `?clienteId=${encodeURIComponent(clienteId)}` : ""}`,
       { method: "POST", body: JSON.stringify({ novaSenha }) },
     ),
+  opcoesImovel: (clienteId: string) =>
+    bffFetch<OpcoesImovel>(`/api/imoveis/opcoes?clienteId=${encodeURIComponent(clienteId)}`),
+  criarOpcaoImovel: (clienteId: string, tipo: TipoOpcaoImovel, nome: string) =>
+    bffFetch<OpcaoImovelItem>("/api/imoveis/opcoes", {
+      method: "POST",
+      body: JSON.stringify({ clienteId, tipo, nome }),
+    }),
+  atualizarOpcaoImovel: (id: string, nome: string) =>
+    bffFetch<OpcaoImovelItem>(`/api/imoveis/opcoes/${id}`, { method: "PUT", body: JSON.stringify({ nome }) }),
+  removerOpcaoImovel: (id: string) =>
+    bffFetch<{ imoveisAfetados: number }>(`/api/imoveis/opcoes/${id}`, { method: "DELETE" }),
   criarImovel: (dados: NovoImovelInput) =>
     bffFetch<Imovel>("/api/imoveis", { method: "POST", body: JSON.stringify(dados) }),
   atualizarImovel: (id: string, dados: AtualizacaoImovelInput) =>

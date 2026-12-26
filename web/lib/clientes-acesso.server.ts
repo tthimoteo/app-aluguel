@@ -1,5 +1,5 @@
 import { api } from "@/lib/api/server";
-import { filtrarClientesAcessiveis, type ClienteOpcao } from "@/lib/clientes-acesso";
+import { filtrarClientesAcessiveis, podeGerenciarCadastros, type ClienteOpcao } from "@/lib/clientes-acesso";
 import { requireSession, temPerfil } from "@/lib/auth/session";
 
 export async function listarClientesAcessiveis(opts?: {
@@ -28,4 +28,14 @@ export async function listarClientesAcessiveis(opts?: {
     }));
 
   return filtrarClientesAcessiveis(opcoes, opts?.termo);
+}
+
+/** Usuário da sessão pode incluir/editar cadastros do locador informado (perfil Gestor nele ou Administrador). */
+export async function podeGerenciarCadastrosDoLocador(clienteId: string | null | undefined): Promise<boolean> {
+  const usuario = await requireSession();
+  if (temPerfil(usuario, "Administrador")) return true;
+  if (!temPerfil(usuario, "Gestor") || !clienteId) return false;
+  if (clienteId === usuario.clienteId) return true;
+  const me = await api.me();
+  return podeGerenciarCadastros(usuario, me.clientes ?? [], clienteId);
 }

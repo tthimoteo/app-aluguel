@@ -3,7 +3,8 @@ import { CadastroImovel } from "@/components/imoveis/cadastro-imovel";
 import type { HistoricoInquilinoItem } from "@/components/imoveis/historico-types";
 import { ApiError, api } from "@/lib/api/server";
 import type { Contrato, Inquilino } from "@/lib/api/types";
-import { requireSession, temPerfil } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
+import { podeGerenciarCadastrosDoLocador } from "@/lib/clientes-acesso.server";
 
 export default async function ImovelPage({
   params,
@@ -12,7 +13,7 @@ export default async function ImovelPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ inquilinoId?: string }>;
 }) {
-  const usuario = await requireSession();
+  await requireSession();
   const { id } = await params;
   const { inquilinoId } = await searchParams;
 
@@ -64,7 +65,7 @@ export default async function ImovelPage({
       inquilinosCliente={inquilinosCliente.itens}
       historicoContratos={historicoContratos}
       historicoInquilinos={historicoInquilinos}
-      podeGerenciar={temPerfil(usuario, "Administrador", "Gestor")}
+      podeGerenciar={await podeGerenciarCadastrosDoLocador(imovel.clienteId)}
     />
   );
 }

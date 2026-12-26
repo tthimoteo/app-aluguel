@@ -14,12 +14,15 @@ public sealed record CriarImovelCommand(
     TipoImovel Tipo,
     string? NumeroIptu,
     string? NumeroMatricula,
-    EnderecoInput? Endereco) : IRequest<ImovelDto>;
+    EnderecoInput? Endereco,
+    string? Finalidade = null,
+    string? AreaSetor = null) : IRequest<ImovelDto>;
 
 public sealed class CriarImovelCommandHandler(
     IImovelRepository repositorio,
     ICurrentTenant tenant,
-    IAuditoriaService auditoria)
+    IAuditoriaService auditoria,
+    CatalogoOpcoesImovel catalogo)
     : IRequestHandler<CriarImovelCommand, ImovelDto>
 {
     public async Task<ImovelDto> Handle(CriarImovelCommand request, CancellationToken cancellationToken)
@@ -39,6 +42,13 @@ public sealed class CriarImovelCommandHandler(
             request.Endereco?.ParaValueObject(),
             string.IsNullOrWhiteSpace(request.NumeroIptu) ? null : request.NumeroIptu.Trim(),
             string.IsNullOrWhiteSpace(request.NumeroMatricula) ? null : request.NumeroMatricula.Trim());
+
+        if (imovel.EhComercial)
+        {
+            imovel.DefinirClassificacaoComercial(
+                await catalogo.ResolverAsync(tenantId, request.ClienteId, TipoOpcaoImovel.Finalidade, request.Finalidade, cancellationToken),
+                await catalogo.ResolverAsync(tenantId, request.ClienteId, TipoOpcaoImovel.AreaSetor, request.AreaSetor, cancellationToken));
+        }
 
         repositorio.Adicionar(imovel);
         await repositorio.SalvarAlteracoesAsync(cancellationToken);

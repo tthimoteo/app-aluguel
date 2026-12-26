@@ -18,6 +18,9 @@ export default async function NovoImovelPage({
   const clientes = await listarClientesAcessiveis({
     somenteGestor: !temPerfil(usuario, "Administrador"),
   });
+  if (clienteId && !clientes.some((c) => c.id === clienteId)) {
+    redirect(`/imoveis?clienteId=${encodeURIComponent(clienteId)}`);
+  }
   const clienteInicial = clientePreselecionado(clientes, clienteId, usuario.clienteId);
 
   return (

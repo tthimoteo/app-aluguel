@@ -1,3 +1,4 @@
+using Aluguel.Application.Imoveis;
 using Aluguel.Application.Auditoria.ListarAuditoria;
 using Aluguel.Application.Imoveis.CriarImovel;
 using Aluguel.Application.UnitTests.Fakes;
@@ -18,7 +19,7 @@ public class AuditoriaHandlersTests
     {
         var repo = new FakeImovelRepository();
         var auditoria = new FakeAuditoriaService();
-        var handler = new CriarImovelCommandHandler(repo, new FakeCurrentTenant(Tenant), auditoria);
+        var handler = new CriarImovelCommandHandler(repo, new FakeCurrentTenant(Tenant), auditoria, new CatalogoOpcoesImovel(new FakeOpcaoImovelRepository()));
 
         var dto = await handler.Handle(
             new CriarImovelCommand(ClienteA, "Casa Verde", TipoImovel.Residencial, null, null, null),

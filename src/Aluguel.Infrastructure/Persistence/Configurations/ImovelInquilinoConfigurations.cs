@@ -32,6 +32,9 @@ public class ImovelConfiguration : IEntityTypeConfiguration<Imovel>
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(10).IsRequired();
         b.Property(x => x.NumeroIptu).HasMaxLength(30);
         b.Property(x => x.NumeroMatricula).HasMaxLength(30);
+        b.Property(x => x.Finalidade).HasMaxLength(OpcaoImovel.TamanhoMaximoNome);
+        b.Property(x => x.AreaSetor).HasMaxLength(OpcaoImovel.TamanhoMaximoNome);
+        b.Ignore(x => x.EhComercial);
         b.Property(x => x.CompetenciaInicial).HasColumnType("char(7)");
         b.Property(x => x.PropositoLocacao).HasConversion<string>().HasMaxLength(40);
         b.Property(x => x.DespesasCondominiais).HasColumnType("numeric(14,2)");
@@ -42,6 +45,21 @@ public class ImovelConfiguration : IEntityTypeConfiguration<Imovel>
 
         b.HasOne<Cliente>().WithMany().HasForeignKey(x => x.ClienteId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => x.ClienteId);
+    }
+}
+
+public class OpcaoImovelConfiguration : IEntityTypeConfiguration<OpcaoImovel>
+{
+    public void Configure(EntityTypeBuilder<OpcaoImovel> b)
+    {
+        b.ToTable("opcao_imovel");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(20).IsRequired();
+        b.Property(x => x.Nome).HasMaxLength(OpcaoImovel.TamanhoMaximoNome).IsRequired();
+        b.Property(x => x.NomeChave).HasMaxLength(OpcaoImovel.TamanhoMaximoNome).IsRequired();
+
+        b.HasOne<Cliente>().WithMany().HasForeignKey(x => x.ClienteId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.ClienteId, x.Tipo, x.NomeChave }).IsUnique();
     }
 }
 

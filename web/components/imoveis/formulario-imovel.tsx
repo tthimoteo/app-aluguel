@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -14,11 +14,12 @@ import {
   type EnderecoFormulario,
 } from "@/components/imoveis/campos-endereco";
 import { StatusBadge } from "@/components/data/status-badge";
+import { SeletorOpcaoExtensivel } from "@/components/imoveis/seletor-opcao-extensivel";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { bff, BffError, type NovoImovelInput } from "@/lib/api/browser";
-import type { Imovel } from "@/lib/api/types";
+import type { Imovel, OpcoesImovel } from "@/lib/api/types";
 import type { ClienteOpcao } from "@/lib/clientes-acesso";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,8 @@ const TIPOS: { valor: NovoImovelInput["tipo"]; rotulo: string }[] = [
   { valor: "Sala", rotulo: "Sala" },
   { valor: "Outro", rotulo: "Outro" },
 ];
+
+const SEM_OPCOES: OpcoesImovel = { finalidades: [], areasSetor: [] };
 
 export function FormularioImovel({
   clientes = [],
@@ -49,6 +52,28 @@ export function FormularioImovel({
   const [endereco, setEndereco] = useState<EnderecoFormulario>(() =>
     imovel ? enderecoDeApi(imovel.endereco) : enderecoVazio(),
   );
+  const [tipo, setTipo] = useState<string>(imovel?.tipo ?? "Residencial");
+  const [finalidade, setFinalidade] = useState(imovel?.finalidade ?? "");
+  const [areaSetor, setAreaSetor] = useState(imovel?.areaSetor ?? "");
+  const [opcoes, setOpcoes] = useState<OpcoesImovel>(SEM_OPCOES);
+  const comercial = tipo !== "Residencial";
+  const clienteOpcoes = imovel?.clienteId ?? clienteId;
+
+  useEffect(() => {
+    if (!comercial || !clienteOpcoes) return;
+    let cancelado = false;
+    bff
+      .opcoesImovel(clienteOpcoes)
+      .then((o) => {
+        if (!cancelado) setOpcoes(o);
+      })
+      .catch(() => {
+        if (!cancelado) setOpcoes(SEM_OPCOES);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [comercial, clienteOpcoes]);
 
   async function onSubmit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -59,32 +84,36 @@ export function FormularioImovel({
     }
 
     const form = new FormData(ev.currentTarget);
-    const tipoBruto = String(form.get("tipo") ?? "");
-    const tipo = TIPOS.some((t) => t.valor === tipoBruto)
-      ? (tipoBruto as NovoImovelInput["tipo"])
-      : "Residencial";
+    const tipoApi = TIPOS.some((t) => t.valor === tipo) ? (tipo as NovoImovelInput["tipo"]) : "Residencial";
     const enderecoApi = enderecoParaApi(endereco);
+    const finalidadeApi = comercial ? finalidade.trim() || null : null;
+    const areaSetorApi = comercial ? areaSetor.trim() || null : null;
 
     setPending(true);
     try {
       if (edicao && imovel) {
         await bff.atualizarImovel(imovel.id, {
           nome: String(form.get("nome") ?? "").trim(),
-          tipo,
+          tipo: tipoApi,
           numeroIptu: textoOuNulo(form.get("numeroIptu")),
           numeroMatricula: textoOuNulo(form.get("numeroMatricula")),
+          finalidade: finalidadeApi,
+          areaSetor: areaSetorApi,
           status: form.get("status") === "Inativo" ? "Inativo" : "Ativo",
           endereco: enderecoApi,
         });
+        setOpcoes((o) => incluirOpcoes(o, finalidadeApi, areaSetorApi));
         toast.success("Imóvel atualizado.");
         router.refresh();
       } else {
         const dados: NovoImovelInput = {
           clienteId: String(form.get("clienteId") ?? clienteId),
           nome: String(form.get("nome") ?? "").trim(),
-          tipo,
+          tipo: tipoApi,
           numeroIptu: textoOuNulo(form.get("numeroIptu")),
           numeroMatricula: textoOuNulo(form.get("numeroMatricula")),
+          finalidade: finalidadeApi,
+          areaSetor: areaSetorApi,
           endereco: enderecoApi,
         };
         await bff.criarImovel(dados);
@@ -161,7 +190,8 @@ export function FormularioImovel({
             id="tipo"
             name="tipo"
             required
-            defaultValue={imovel?.tipo ?? "Residencial"}
+            value={tipo}
+            onChange={(e) => setTipo(e.target.value)}
             className={selectClass}
           >
             {TIPOS.map((t) => (
@@ -189,6 +219,37 @@ export function FormularioImovel({
             className="h-10 rounded-[4px]"
           />
         </Campo>
+        {comercial ? (
+          <>
+            <SeletorOpcaoExtensivel
+              id={edicao ? "finalidade-edicao" : "finalidade"}
+              rotulo="Finalidade"
+              rotuloNovo="Cadastrar nova finalidade"
+              opcoes={opcoes.finalidades}
+              valor={finalidade}
+              onChange={setFinalidade}
+            />
+            <SeletorOpcaoExtensivel
+              id={edicao ? "area-setor-edicao" : "area-setor"}
+              rotulo="Área (setor)"
+              rotuloNovo="Cadastrar nova área (setor)"
+              opcoes={opcoes.areasSetor}
+              valor={areaSetor}
+              onChange={setAreaSetor}
+            />
+            {clienteOpcoes ? (
+              <p className="-mt-2 text-xs text-muted-foreground sm:col-span-2">
+                <Link
+                  href={`/imoveis/opcoes?clienteId=${encodeURIComponent(clienteOpcoes)}`}
+                  className="font-medium text-primary hover:text-primary/80"
+                >
+                  Gerenciar finalidades e áreas
+                </Link>{" "}
+                (incluir, editar ou remover tipos deste locador).
+              </p>
+            ) : null}
+          </>
+        ) : null}
         {edicao ? (
           <Campo rotulo="Status" htmlFor="status">
             <select
@@ -258,6 +319,15 @@ function Campo({
       {children}
     </div>
   );
+}
+
+function incluirOpcoes(o: OpcoesImovel, finalidade: string | null, areaSetor: string | null): OpcoesImovel {
+  const semDuplicar = (lista: string[], v: string | null) =>
+    v && !lista.some((x) => x.toLowerCase() === v.toLowerCase()) ? [...lista, v] : lista;
+  return {
+    finalidades: semDuplicar(o.finalidades, finalidade),
+    areasSetor: semDuplicar(o.areasSetor, areaSetor),
+  };
 }
 
 function textoOuNulo(valor: FormDataEntryValue | null): string | null {

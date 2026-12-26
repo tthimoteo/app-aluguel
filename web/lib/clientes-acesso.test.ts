@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientePreselecionado, filtrarClientesAcessiveis } from "./clientes-acesso";
+import { clientePreselecionado, filtrarClientesAcessiveis, podeGerenciarCadastros } from "./clientes-acesso";
 
 describe("filtrarClientesAcessiveis", () => {
   const clientes = [
@@ -31,5 +31,34 @@ describe("clientePreselecionado", () => {
 
   it("retorna vazio sem clientes", () => {
     expect(clientePreselecionado([], "a")).toBe("");
+  });
+});
+
+describe("podeGerenciarCadastros", () => {
+  const vinculos = [
+    { clienteId: "A", perfil: "Gestor", status: "Ativo" },
+    { clienteId: "B", perfil: "Analista", status: "Ativo" },
+    { clienteId: "C", perfil: "Gestor", status: "Inativo" },
+  ];
+  const gestorEmA = { roles: ["Gestor"], clienteId: "A" };
+
+  it("permite o Administrador em qualquer locador", () => {
+    expect(podeGerenciarCadastros({ roles: ["Administrador"], clienteId: null }, [], "X")).toBe(true);
+  });
+
+  it("permite o Gestor no locador do login e em outro onde também é Gestor", () => {
+    expect(podeGerenciarCadastros(gestorEmA, vinculos, "A")).toBe(true);
+    expect(podeGerenciarCadastros(gestorEmA, [...vinculos, { clienteId: "D", perfil: "Gestor", status: "Ativo" }], "D")).toBe(true);
+  });
+
+  it("bloqueia o locador em que o usuário é Analista, mesmo logado como Gestor", () => {
+    expect(podeGerenciarCadastros(gestorEmA, vinculos, "B")).toBe(false);
+  });
+
+  it("bloqueia vínculo inativo, locador sem vínculo e sessão de Analista", () => {
+    expect(podeGerenciarCadastros(gestorEmA, vinculos, "C")).toBe(false);
+    expect(podeGerenciarCadastros(gestorEmA, vinculos, "Z")).toBe(false);
+    expect(podeGerenciarCadastros({ roles: ["Analista"], clienteId: "B" }, vinculos, "A")).toBe(false);
+    expect(podeGerenciarCadastros({ roles: ["Analista"], clienteId: "B" }, vinculos, "B")).toBe(false);
   });
 });

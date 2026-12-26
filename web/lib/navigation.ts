@@ -48,6 +48,7 @@ export function itensVisiveis(roles: readonly string[], opcoes: OpcoesMenu = {})
 
 const TITULOS_FORA_DO_MENU: Record<string, string> = {
   "/imoveis/novo": "Incluir imóvel",
+  "/imoveis/opcoes": "Finalidades e áreas",
   "/inquilinos": "Locatários",
   "/contratos": "Contratos",
 };

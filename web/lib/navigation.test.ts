@@ -69,6 +69,7 @@ describe("tituloDaRota", () => {
     expect(tituloDaRota("/cobrancas/a1b2c3d4-e5f6-7890-abcd-ef1234567890")).toBe("Detalhe da cobrança");
     expect(tituloDaRota("/minha-conta/pagamentos")).toBe("Pagamentos");
     expect(tituloDaRota("/inquilinos")).toBe("Locatários");
+    expect(tituloDaRota("/imoveis/opcoes")).toBe("Finalidades e áreas");
     expect(tituloDaRota("/contratos")).toBe("Contratos");
   });
 });

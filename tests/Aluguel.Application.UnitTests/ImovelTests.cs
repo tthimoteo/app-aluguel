@@ -1,4 +1,5 @@
 using Aluguel.Application.Abstractions;
+using Aluguel.Application.Imoveis;
 using Aluguel.Application.Imoveis.AtualizarImovel;
 using Aluguel.Application.Imoveis.CriarImovel;
 using Aluguel.Application.Imoveis.DefinirCobrancaImovel;
@@ -49,7 +50,7 @@ public class ImovelTests
     public async Task Criar_define_tenant_e_cliente()
     {
         var repo = new FakeImovelRepository();
-        var handler = new CriarImovelCommandHandler(repo, new FakeCurrentTenant(Tenant), new FakeAuditoriaService());
+        var handler = new CriarImovelCommandHandler(repo, new FakeCurrentTenant(Tenant), new FakeAuditoriaService(), new CatalogoOpcoesImovel(new FakeOpcaoImovelRepository()));
 
         var dto = await handler.Handle(Comando(nome: "  Casa  "), default);
 
@@ -63,7 +64,7 @@ public class ImovelTests
     public async Task Criar_com_limite_atingido_lanca()
     {
         var repo = new FakeImovelRepository { PodeAdicionar = false };
-        var handler = new CriarImovelCommandHandler(repo, new FakeCurrentTenant(Tenant), new FakeAuditoriaService());
+        var handler = new CriarImovelCommandHandler(repo, new FakeCurrentTenant(Tenant), new FakeAuditoriaService(), new CatalogoOpcoesImovel(new FakeOpcaoImovelRepository()));
         await handler.Invoking(h => h.Handle(Comando(), default))
             .Should().ThrowAsync<InvalidOperationException>();
     }
@@ -137,7 +138,7 @@ public class ImovelTests
         repo.Itens.Add(imovel);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new AtualizarImovelCommandHandler(repo, gestor, new FakeAuditoriaService());
+        var handler = new AtualizarImovelCommandHandler(repo, gestor, new FakeAuditoriaService(), new CatalogoOpcoesImovel(new FakeOpcaoImovelRepository()));
 
         await handler.Invoking(h => h.Handle(
                 new AtualizarImovelCommand(imovel.Id, "Apto", TipoImovel.Residencial, null, null, StatusAtivoInativo.Ativo, null), default))
@@ -225,5 +226,95 @@ public class ImovelTests
         dto.Should().NotBeNull();
         dto!.OpcaoTributariaCbs.Should().Be(nameof(OpcaoTributariaCbsResidencial.TarifaSocial));
         imovel.OpcaoTributariaCbs.Should().Be(OpcaoTributariaCbsResidencial.TarifaSocial);
+    }
+
+    [Fact]
+    public async Task Criar_comercial_com_finalidade_e_area_padrao_nao_duplica_catalogo()
+    {
+        var repo = new FakeImovelRepository();
+        var opcoes = new FakeOpcaoImovelRepository();
+        opcoes.Itens.AddRange(OpcoesImovelPadrao.CriarPara(Tenant, ClienteA));
+        var handler = new CriarImovelCommandHandler(
+            repo, new FakeCurrentTenant(Tenant), new FakeAuditoriaService(), new CatalogoOpcoesImovel(opcoes));
+
+        var dto = await handler.Handle(
+            new CriarImovelCommand(ClienteA, "Loja 1", TipoImovel.Comercial, null, null, null,
+                Finalidade: "  loja  +   estoque ", AreaSetor: "térreo"),
+            default);
+
+        dto.Finalidade.Should().Be("Loja + Estoque");
+        dto.AreaSetor.Should().Be("Térreo");
+        opcoes.Itens.Should().HaveCount(7);
+    }
+
+    [Fact]
+    public async Task Criar_comercial_com_valores_novos_registra_no_catalogo_do_locador()
+    {
+        var repo = new FakeImovelRepository();
+        var opcoes = new FakeOpcaoImovelRepository();
+        opcoes.Itens.AddRange(OpcoesImovelPadrao.CriarPara(Tenant, ClienteA));
+        var catalogo = new CatalogoOpcoesImovel(opcoes);
+        var handler = new CriarImovelCommandHandler(
+            repo, new FakeCurrentTenant(Tenant), new FakeAuditoriaService(), catalogo);
+
+        await handler.Handle(new CriarImovelCommand(ClienteA, "Box 1", TipoImovel.Galpao, null, null, null,
+            Finalidade: "Showroom", AreaSetor: "Mezanino"), default);
+        var segundo = await handler.Handle(new CriarImovelCommand(ClienteA, "Box 2", TipoImovel.Galpao, null, null, null,
+            Finalidade: "SHOWROOM", AreaSetor: null), default);
+
+        segundo.Finalidade.Should().Be("Showroom");
+        segundo.AreaSetor.Should().BeNull();
+        opcoes.Itens.Should().HaveCount(9);
+        opcoes.Itens.Should().OnlyContain(o => o.ClienteId == ClienteA && o.TenantId == Tenant);
+
+        var doLocador = await catalogo.ListarAsync(ClienteA);
+        doLocador.Finalidades.Should().Equal("Estoque", "Galpão", "Loja", "Loja + Estoque", "Showroom");
+        doLocador.AreasSetor.Should().Equal("1º andar", "Galeria", "Mezanino", "Térreo");
+
+        var outroLocador = await catalogo.ListarAsync(ClienteB);
+        outroLocador.Finalidades.Should().NotContain("Showroom");
+    }
+
+    [Fact]
+    public async Task Residencial_ignora_finalidade_e_area()
+    {
+        var repo = new FakeImovelRepository();
+        var opcoes = new FakeOpcaoImovelRepository();
+        var handler = new CriarImovelCommandHandler(
+            repo, new FakeCurrentTenant(Tenant), new FakeAuditoriaService(), new CatalogoOpcoesImovel(opcoes));
+
+        var dto = await handler.Handle(new CriarImovelCommand(ClienteA, "Apto", TipoImovel.Residencial, null, null, null,
+            Finalidade: "Showroom", AreaSetor: "Mezanino"), default);
+
+        dto.Finalidade.Should().BeNull();
+        dto.AreaSetor.Should().BeNull();
+        opcoes.Itens.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Atualizar_para_residencial_limpa_finalidade_e_area()
+    {
+        var repo = new FakeImovelRepository();
+        var imovel = new Imovel(Tenant, ClienteA, "Loja", TipoImovel.Comercial);
+        imovel.DefinirClassificacaoComercial("Loja", "Galeria");
+        repo.Itens.Add(imovel);
+        var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
+        var handler = new AtualizarImovelCommandHandler(
+            repo, gestor, new FakeAuditoriaService(), new CatalogoOpcoesImovel(new FakeOpcaoImovelRepository()));
+
+        var dto = await handler.Handle(new AtualizarImovelCommand(
+            imovel.Id, "Loja", TipoImovel.Residencial, null, null, StatusAtivoInativo.Ativo, null,
+            Finalidade: "Loja", AreaSetor: "Galeria"), default);
+
+        dto!.Finalidade.Should().BeNull();
+        dto.AreaSetor.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Validator_finalidade_acima_do_limite_falha()
+    {
+        var cmd = Comando(tipo: TipoImovel.Comercial) with { Finalidade = new string('x', 61) };
+        var result = await new CriarImovelCommandValidator(new FakeImovelRepository()).TestValidateAsync(cmd);
+        result.ShouldHaveValidationErrorFor(x => x.Finalidade);
     }
 }

@@ -12,6 +12,8 @@ public sealed record ImovelDto(
     string? NumeroIptu,
     string? NumeroMatricula,
     string Status,
+    string? Finalidade,
+    string? AreaSetor,
     string? CompetenciaInicial,
     string? PropositoLocacao,
     int? DiaVencimentoCobranca,

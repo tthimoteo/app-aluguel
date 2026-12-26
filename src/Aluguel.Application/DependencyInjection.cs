@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddScoped<ICobrancaGeracaoService, CobrancaGeracaoService>();
         services.AddScoped<SincronizarTotalCobrancaNfse>();
+        services.AddScoped<Imoveis.CatalogoOpcoesImovel>();
         return services;
     }
 }

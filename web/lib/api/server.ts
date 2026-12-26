@@ -10,6 +10,7 @@ import type {
   CobrancaResumo,
   Contrato,
   Imovel,
+  OpcoesImovelGestao,
   Inquilino,
   AssinaturaAtual,
   ListarPagamentosAssinaturaResultado,
@@ -111,6 +112,8 @@ export const api = {
     ),
   inquilino: (id: string) => apiFetch<Inquilino>(`/api/inquilinos/${id}`),
   imovel: (id: string) => apiFetch<Imovel>(`/api/imoveis/${id}`),
+  gestaoOpcoesImovel: (clienteId: string) =>
+    apiFetch<OpcoesImovelGestao>(`/api/imoveis/opcoes/gestao${qs({ clienteId })}`),
   contratos: (opts?: { take?: number; clienteId?: string; imovelId?: string; status?: string }) =>
     apiFetch<Pagina<Contrato>>(
       `/api/contratos${qs({
