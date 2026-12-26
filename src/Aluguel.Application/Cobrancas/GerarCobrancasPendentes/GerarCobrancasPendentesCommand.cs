@@ -80,7 +80,7 @@ public sealed class GerarCobrancasPendentesCommandHandler(
         var geracao = scope.ServiceProvider.GetRequiredService<ICobrancaGeracaoService>();
 
         var imovel = await imoveis.ObterPorIdAsync(imovelRef.Id, ct);
-        if (imovel is null) return;
+        if (imovel is null || imovel.Status != StatusAtivoInativo.Ativo) return;
 
         var contratosAtivos = await contratos.ListarAsync(
             imovel.ClienteId, imovel.Id, null, StatusContrato.Ativo, 0, 1, ct);
