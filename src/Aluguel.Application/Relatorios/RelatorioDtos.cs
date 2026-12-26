@@ -84,4 +84,5 @@ public sealed record RelatorioPainelDto(
     FiscalNfseDto Fiscal,
     IReadOnlyList<ProprietarioReceitaDto> Proprietarios,
     DreSimplificadoDto Dre,
-    IReadOnlyList<ScoreInquilinoDto> ScoresInquilinos);
+    IReadOnlyList<ScoreInquilinoDto> ScoresInquilinos,
+    TributosIbsCbsDto Tributos);

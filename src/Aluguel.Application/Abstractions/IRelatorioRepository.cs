@@ -14,4 +14,16 @@ public interface IRelatorioRepository
         int? diasAtrasoMinimos,
         DateOnly hoje,
         CancellationToken ct = default);
+
+    /// <summary>Cobranças (NFS-e não canceladas) filtradas para a aba Cobranças dos relatórios.</summary>
+    Task<RelatorioCobrancasDto> ListarCobrancasAsync(
+        RelatorioCobrancasFiltroDto filtro,
+        DateOnly hoje,
+        CancellationToken ct = default);
+}
+
+/// <summary>Gera a planilha XLSX da aba Cobranças, com a soma dos valores ao final.</summary>
+public interface IRelatorioCobrancasXlsxGenerator
+{
+    byte[] Gerar(RelatorioCobrancasDto relatorio, DateTimeOffset geradoEm);
 }

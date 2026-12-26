@@ -2,7 +2,9 @@ using Aluguel.Application.Abstractions;
 using Aluguel.Application.Relatorios;
 using Aluguel.Domain.Cobrancas;
 using Aluguel.Domain.Contratos;
+using Aluguel.Domain.Financeiro;
 using Aluguel.Domain.Fiscal;
+using Aluguel.Domain.Imoveis;
 using Microsoft.EntityFrameworkCore;
 
 namespace Aluguel.Infrastructure.Persistence.Repositories;
@@ -62,18 +64,8 @@ public sealed class RelatorioRepository(AppDbContext db) : IRelatorioRepository
         var contratos = await contratosQ.ToListAsync(ct);
         var contratoPorId = contratos.ToDictionary(c => c.Id);
         var imovelPorId = imoveis.ToDictionary(i => i.Id);
-        DateOnly VencimentoDa(NotaFiscalServico n)
-        {
-            if (boletoPorNfse.TryGetValue(n.Id, out var boletoExistente))
-                return boletoExistente.DataVencimento;
-            var contrato = n.ContratoId is { } contratoId && contratoPorId.TryGetValue(contratoId, out var c)
-                ? c
-                : null;
-            var dia = imovelPorId.GetValueOrDefault(n.ImovelId)?.DiaVencimentoCobranca
-                ?? contrato?.DiaVencimento
-                ?? 10;
-            return CompetenciaCobranca.CalcularVencimento(n.Competencia, dia, contrato?.TipoSemanaCobranca);
-        }
+        DateOnly VencimentoDa(NotaFiscalServico n) =>
+            CalcularVencimento(n, boletoPorNfse, imovelPorId, contratoPorId);
         var ativos = contratos.Where(c => c.Status == StatusContrato.Ativo).ToList();
         var imoveisComContratoAtivo = ativos.Select(c => c.ImovelId).ToHashSet();
 
@@ -364,9 +356,128 @@ public sealed class RelatorioRepository(AppDbContext db) : IRelatorioRepository
         }
         scores = scores.OrderByDescending(s => s.MediaDiasAtraso).ToList();
 
+        // —— IBS/CBS gerados × recebidos ——
+        var tributos = TributosRelatorio.Apurar(
+            nfsesPeriodo,
+            pagPorNfse.ToDictionary(kv => kv.Key, kv => kv.Value.ValorPago),
+            RotuloCompetencia,
+            ChaveOrdenacaoCompetencia);
+
         return new RelatorioPainelDto(
             filtro, dashboard, rendimento, cobrancas, inad, ranking, fluxo, rent,
-            vacancia, vencendo, fiscal, props, dre, scores);
+            vacancia, vencendo, fiscal, props, dre, scores, tributos);
+    }
+
+    public async Task<RelatorioCobrancasDto> ListarCobrancasAsync(
+        RelatorioCobrancasFiltroDto filtro,
+        DateOnly hoje,
+        CancellationToken ct = default)
+    {
+        var imoveisQ = db.Imoveis.AsNoTracking().AsQueryable();
+        if (filtro.ClienteId is { } cid) imoveisQ = imoveisQ.Where(i => i.ClienteId == cid);
+        var imoveis = await imoveisQ.ToListAsync(ct);
+        var imovelPorId = imoveis.ToDictionary(i => i.Id);
+
+        static IReadOnlyList<string> Distintos(IEnumerable<string?> valores) => valores
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Select(v => v!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.Create(new System.Globalization.CultureInfo("pt-BR"), ignoreCase: true))
+            .ToList();
+        var finalidades = Distintos(imoveis.Select(i => i.Finalidade));
+        var areas = Distintos(imoveis.Select(i => i.AreaSetor));
+
+        bool Igual(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        var imoveisFiltrados = imoveis
+            .Where(i => filtro.Tipo is null || i.Tipo == filtro.Tipo)
+            .Where(i => filtro.Finalidade is null || Igual(i.Finalidade, filtro.Finalidade))
+            .Where(i => filtro.AreaSetor is null || Igual(i.AreaSetor, filtro.AreaSetor))
+            .Select(i => i.Id)
+            .ToHashSet();
+
+        var nfsesQ = db.NotasFiscais.AsNoTracking().Where(n => n.Status != StatusNfse.Cancelada);
+        if (filtro.ClienteId is { } cid2) nfsesQ = nfsesQ.Where(n => n.ClienteId == cid2);
+        var nfses = (await nfsesQ.ToListAsync(ct))
+            .Where(n => imoveisFiltrados.Contains(n.ImovelId))
+            .Where(n =>
+            {
+                if (filtro.DataInicio is null && filtro.DataFim is null) return true;
+                if (!CompetenciaCobranca.Valida(n.Competencia)) return false;
+                var inicio = CompetenciaCobranca.Inicio(n.Competencia);
+                return (filtro.DataInicio is not { } de || inicio >= de)
+                       && (filtro.DataFim is not { } ate || inicio <= ate);
+            })
+            .ToList();
+
+        var ids = nfses.Select(n => n.Id).ToList();
+        var boletoPorNfse = (await db.Boletos.AsNoTracking()
+                .Where(b => b.NfseId != null && ids.Contains(b.NfseId.Value)).ToListAsync(ct))
+            .GroupBy(b => b.NfseId!.Value).ToDictionary(g => g.Key, g => g.First());
+        var pagPorNfse = (await db.Pagamentos.AsNoTracking()
+                .Where(p => p.NfseId != null && ids.Contains(p.NfseId.Value)).ToListAsync(ct))
+            .GroupBy(p => p.NfseId!.Value).ToDictionary(g => g.Key, g => g.First());
+        var contratoIds = nfses.Where(n => n.ContratoId is not null).Select(n => n.ContratoId!.Value).Distinct().ToList();
+        var contratoPorId = await db.Contratos.AsNoTracking()
+            .Where(c => contratoIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, ct);
+        var inquilinoIds = nfses.Where(n => n.InquilinoId is not null).Select(n => n.InquilinoId!.Value).Distinct().ToList();
+        var inquilinos = await db.Inquilinos.AsNoTracking()
+            .Where(i => inquilinoIds.Contains(i.Id))
+            .Select(i => new { i.Id, i.Nome })
+            .ToDictionaryAsync(i => i.Id, i => i.Nome, ct);
+        var clienteIds = nfses.Select(n => n.ClienteId).Distinct().ToList();
+        var clientes = await db.Clientes.AsNoTracking()
+            .Where(c => clienteIds.Contains(c.Id))
+            .Select(c => new { c.Id, Nome = c.Nome ?? c.RazaoSocial ?? "—" })
+            .ToDictionaryAsync(c => c.Id, c => c.Nome, ct);
+
+        var itens = nfses
+            .Select(n =>
+            {
+                var vencimento = CalcularVencimento(n, boletoPorNfse, imovelPorId, contratoPorId);
+                var pag = pagPorNfse.GetValueOrDefault(n.Id);
+                var status = StatusCobrancaRelatorioRegra.Classificar(pag is not null, vencimento, hoje);
+                var imovel = imovelPorId.GetValueOrDefault(n.ImovelId);
+                return new LinhaRelatorioCobrancaDto(
+                    n.Id,
+                    n.Competencia,
+                    vencimento,
+                    n.ClienteId,
+                    clientes.GetValueOrDefault(n.ClienteId, "—"),
+                    n.ImovelId,
+                    imovel?.Nome ?? "—",
+                    imovel?.Tipo.ToString() ?? "—",
+                    imovel?.Finalidade,
+                    imovel?.AreaSetor,
+                    n.InquilinoId is { } iid ? inquilinos.GetValueOrDefault(iid) : null,
+                    n.ValorFaturado,
+                    n.ValorCbs ?? 0m,
+                    n.ValorIbs ?? 0m,
+                    pag?.ValorPago,
+                    pag?.DataPagamento,
+                    status.ToString());
+            })
+            .Where(l => filtro.Status is null || l.Status == filtro.Status.ToString())
+            .OrderByDescending(l => l.Vencimento)
+            .ThenBy(l => l.ImovelNome)
+            .ToList();
+
+        return new RelatorioCobrancasDto(filtro, itens, RelatorioCobrancasDto.Somar(itens), finalidades, areas);
+    }
+
+    /// <summary>Vencimento do boleto, se houver; senão o dia de vencimento do imóvel/contrato na competência.</summary>
+    private static DateOnly CalcularVencimento(
+        NotaFiscalServico n,
+        IReadOnlyDictionary<Guid, Boleto> boletoPorNfse,
+        IReadOnlyDictionary<Guid, Imovel> imovelPorId,
+        IReadOnlyDictionary<Guid, Contrato> contratoPorId)
+    {
+        if (boletoPorNfse.TryGetValue(n.Id, out var boleto))
+            return boleto.DataVencimento;
+        var contrato = n.ContratoId is { } contratoId && contratoPorId.TryGetValue(contratoId, out var c) ? c : null;
+        var dia = imovelPorId.GetValueOrDefault(n.ImovelId)?.DiaVencimentoCobranca
+            ?? contrato?.DiaVencimento
+            ?? 10;
+        return CompetenciaCobranca.CalcularVencimento(n.Competencia, dia, contrato?.TipoSemanaCobranca);
     }
 
     private static (DateOnly Inicio, DateOnly Fim) ResolverPeriodo(

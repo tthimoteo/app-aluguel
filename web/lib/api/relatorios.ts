@@ -101,6 +101,65 @@ export type ScoreInquilino = {
   risco: string;
 };
 
+/** IBS/CBS destacados nas NFS-e emitidas (gerados) e proporcionais ao valor pago (recebidos). */
+export type TributosCompetencia = {
+  competencia: string;
+  rotulo: string;
+  baseCalculo: number;
+  cbsGerado: number;
+  ibsGerado: number;
+  cbsRecebido: number;
+  ibsRecebido: number;
+};
+
+export type TributosIbsCbs = {
+  baseCalculo: number;
+  cbsGerado: number;
+  ibsGerado: number;
+  totalGerado: number;
+  cbsRecebido: number;
+  ibsRecebido: number;
+  totalRecebido: number;
+  totalAReceber: number;
+  porCompetencia: TributosCompetencia[];
+};
+
+export type StatusCobrancaRelatorio = "Pago" | "Pendente" | "Atrasado";
+
+export type LinhaRelatorioCobranca = {
+  nfseId: string;
+  competencia: string;
+  vencimento: string;
+  clienteId: string;
+  locadorNome: string;
+  imovelId: string;
+  imovelNome: string;
+  tipoImovel: string;
+  finalidade: string | null;
+  areaSetor: string | null;
+  locatarioNome: string | null;
+  valorFaturado: number;
+  cbs: number;
+  ibs: number;
+  valorPago: number | null;
+  dataPagamento: string | null;
+  status: StatusCobrancaRelatorio;
+};
+
+export type RelatorioCobrancas = {
+  itens: LinhaRelatorioCobranca[];
+  totais: {
+    quantidade: number;
+    valorFaturado: number;
+    cbs: number;
+    ibs: number;
+    valorPago: number;
+    valorEmAberto: number;
+  };
+  finalidadesDisponiveis: string[];
+  areasDisponiveis: string[];
+};
+
 export type RelatorioPainel = {
   filtroAplicado: RelatorioFiltro;
   dashboard: {
@@ -169,4 +228,5 @@ export type RelatorioPainel = {
     totalMovimentado: number;
   };
   scoresInquilinos: ScoreInquilino[];
+  tributos: TributosIbsCbs;
 };

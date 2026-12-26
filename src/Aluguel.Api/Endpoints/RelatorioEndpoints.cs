@@ -1,10 +1,24 @@
+using Aluguel.Application.Relatorios;
+using Aluguel.Application.Relatorios.ListarCobrancasRelatorio;
 using Aluguel.Application.Relatorios.ObterPainelRelatorios;
+using Aluguel.Domain.Imoveis;
 using MediatR;
 
 namespace Aluguel.Api.Endpoints;
 
 public static class RelatorioEndpoints
 {
+    private static ListarCobrancasRelatorioQuery Filtro(
+        DateOnly? dataInicio, DateOnly? dataFim, Guid? clienteId, string? tipo,
+        string? finalidade, string? areaSetor, string? status) => new(
+        dataInicio,
+        dataFim,
+        clienteId,
+        Enum.TryParse<TipoImovel>(tipo, ignoreCase: true, out var t) ? t : null,
+        finalidade,
+        areaSetor,
+        Enum.TryParse<StatusCobrancaRelatorio>(status, ignoreCase: true, out var s) ? s : null);
+
     public static IEndpointRouteBuilder MapRelatorioEndpoints(this IEndpointRouteBuilder app)
     {
         var grupo = app.MapGroup("/api/relatorios")
@@ -34,6 +48,29 @@ public static class RelatorioEndpoints
             }
         })
         .WithName("ObterPainelRelatorios");
+
+        grupo.MapGet("/cobrancas", async (
+            DateOnly? dataInicio, DateOnly? dataFim, Guid? clienteId, string? tipo,
+            string? finalidade, string? areaSetor, string? status,
+            ISender sender, CancellationToken ct) =>
+        {
+            var q = Filtro(dataInicio, dataFim, clienteId, tipo, finalidade, areaSetor, status);
+            return Results.Ok(await sender.Send(q, ct));
+        })
+        .WithName("ListarCobrancasRelatorio");
+
+        grupo.MapGet("/cobrancas.xlsx", async (
+            DateOnly? dataInicio, DateOnly? dataFim, Guid? clienteId, string? tipo,
+            string? finalidade, string? areaSetor, string? status,
+            ISender sender, CancellationToken ct) =>
+        {
+            var q = Filtro(dataInicio, dataFim, clienteId, tipo, finalidade, areaSetor, status);
+            var xlsx = await sender.Send(new ExportarCobrancasRelatorioXlsxQuery(q), ct);
+            return Results.File(xlsx,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                $"relatorio-cobrancas-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx");
+        })
+        .WithName("ExportarCobrancasRelatorioXlsx");
 
         return app;
     }

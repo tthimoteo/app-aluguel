@@ -17,6 +17,7 @@
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="System.Security.Cryptography.Xml" />
     <PackageReference Include="QuestPDF" />
+    <PackageReference Include="ClosedXML" />
     <PackageReference Include="QRCoder" />
     <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="MailKit" />
