@@ -7,10 +7,12 @@ export function DataList({
   desktop: React.ReactNode;
   mobile: React.ReactNode;
 }) {
+  // Tabela só a partir de xl: em tablet (e com o menu lateral aberto) as colunas não cabem e a tabela
+  // rolaria na horizontal; abaixo disso a lista vira cartões (duas colunas a partir de lg).
   return (
     <>
-      <div className="hidden md:block">{desktop}</div>
-      <div className="grid gap-3 md:hidden">{mobile}</div>
+      <div className="hidden xl:block">{desktop}</div>
+      <div className="grid gap-3 lg:grid-cols-2 xl:hidden">{mobile}</div>
     </>
   );
 }

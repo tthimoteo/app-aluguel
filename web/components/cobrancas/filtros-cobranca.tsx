@@ -63,7 +63,7 @@ export function FiltrosCobranca({
   return (
     <form
       onSubmit={onSubmit}
-      className={`mb-4 grid gap-3 rounded-lg bg-card p-4 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border sm:grid-cols-2 ${mostrarCliente ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
+      className={`mb-4 grid gap-3 rounded-lg bg-card p-4 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border sm:grid-cols-2 ${mostrarCliente ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}
     >
       {mostrarCliente ? (
         <div className="flex flex-col gap-1.5">
@@ -103,7 +103,7 @@ export function FiltrosCobranca({
           ))}
         </datalist>
       </div>
-      <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
+      <div className="flex flex-col gap-1.5 sm:col-span-2">
         <Label htmlFor="dataInicio">Período de cobrança</Label>
         <div className="flex h-10 items-center gap-1.5 rounded-[4px] border border-input bg-background px-2">
           <span className="shrink-0 text-xs text-muted-foreground">De</span>
@@ -126,7 +126,7 @@ export function FiltrosCobranca({
           />
         </div>
       </div>
-      <div className={`flex flex-wrap items-end gap-2 sm:col-span-2 ${mostrarCliente ? "lg:col-span-4" : "lg:col-span-3"}`}>
+      <div className={`flex flex-wrap items-end gap-2 sm:col-span-2 ${mostrarCliente ? "xl:col-span-5" : "xl:col-span-4"}`}>
         <Button type="submit" className="h-10 rounded-[4px] px-4">
           Filtrar
         </Button>
