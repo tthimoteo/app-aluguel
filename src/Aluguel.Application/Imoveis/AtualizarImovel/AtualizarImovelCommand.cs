@@ -33,6 +33,10 @@ public sealed class AtualizarImovelCommandHandler(
         if (imovel is null || !EscopoCliente.PodeAcessar(currentUser, imovel.ClienteId))
             return null;
 
+        if (request.Status == StatusAtivoInativo.Ativo
+            && !await repositorio.LocadorAtivoAsync(imovel.ClienteId, cancellationToken))
+            throw new InvalidOperationException("O locador está inativo. Reative o locador para ativar o imóvel.");
+
         var antes = AuditoriaSnapshots.DeImovel(imovel.ParaDto());
 
         imovel.Atualizar(

@@ -1,6 +1,7 @@
 using Aluguel.Application.Abstractions;
 using Aluguel.Application.Auditoria;
 using Aluguel.Application.Common.Acesso;
+using Aluguel.Application.Imoveis;
 using Aluguel.Domain.Assinaturas;
 using Aluguel.Domain.Auditoria;
 using Aluguel.Domain.Clientes;
@@ -84,14 +85,35 @@ public sealed class AtualizarClienteCommandHandler(
                 cliente, request.PlanoMaxImoveis, request.PlanoPermiteNfse, cancellationToken);
         }
 
+        var imoveisInativados = new List<(Guid Id, object Antes, object Depois, string Nome)>();
         if (request.Status is { } status)
         {
             if (!currentUser.EhAdministrador)
                 throw new InvalidOperationException("Somente o Administrador pode alterar o status do cliente.");
+            var estavaInativo = cliente.Status == StatusCliente.Inativo;
             cliente.DefinirStatus(status);
+
+            // Locador inativo não pode manter imóveis ativos.
+            if (status == StatusCliente.Inativo && !estavaInativo)
+            {
+                foreach (var imovel in await imoveis.ListarAtivosDoLocadorAsync(cliente.Id, cancellationToken))
+                {
+                    var antesImovel = AuditoriaSnapshots.DeImovel(imovel.ParaDto());
+                    imovel.Inativar();
+                    imoveisInativados.Add((imovel.Id, antesImovel, AuditoriaSnapshots.DeImovel(imovel.ParaDto()), imovel.Nome));
+                }
+            }
         }
 
         await repositorio.SalvarAlteracoesAsync(cancellationToken);
+        foreach (var (id, antesImovel, depoisImovel, nome) in imoveisInativados)
+        {
+            await auditoria.RegistrarAsync(
+                AcaoAuditoria.Alteracao, TabelaAuditoria.Imovel, id, cliente.Id,
+                antesImovel, depoisImovel,
+                resumo: $"Imóvel «{nome}» inativado pela inativação do locador",
+                cancellationToken: cancellationToken);
+        }
         var dto = cliente.ParaDto();
         await auditoria.RegistrarAsync(
             AcaoAuditoria.Alteracao, TabelaAuditoria.Cliente, dto.Id, dto.Id,

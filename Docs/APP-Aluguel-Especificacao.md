@@ -128,7 +128,7 @@ O usuário administrador do app poderá fazer **todas** as tarefas, bem como cri
 
 Um locador pode ser **Pessoa Física (CPF)** ou **Jurídica (CNPJ)**. O cadastro deve conter as informações necessárias para emissão de NFS-e (**emitente da NFS-e = locador**), incluindo a necessidade de **anexar certificado digital A1 com senha**, e para cobrança dos planos. A cobrança do serviço do APP é direcionada ao locador cadastrado.
 
-O administrador poderá editar, inativar, remover ou criar um locador. A remoção só ocorre se não houver registros dependentes.
+O administrador poderá editar, inativar, remover ou criar um locador. A remoção só ocorre se não houver registros dependentes. **Ao inativar um locador, todos os imóveis ativos dele são inativados**; enquanto o locador estiver inativo, não é possível incluir nem reativar imóveis dele. Reativar o locador não reativa os imóveis automaticamente (o Gestor reativa cada imóvel, respeitando o limite do plano).
 
 **Pessoa Física**: ID, TenantId, Tipo, Plano, Status, Nome, CPF, Data de nascimento, Telefone, E-mail, Endereço completo.
 

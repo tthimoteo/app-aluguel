@@ -28,6 +28,14 @@ public class ImovelRepository(AppDbContext db) : IImovelRepository
         StatusAtivoInativo? status, CancellationToken ct = default) =>
         Filtrar(clienteId, termo, tipo, status).CountAsync(ct);
 
+    public async Task<IReadOnlyList<Imovel>> ListarAtivosDoLocadorAsync(Guid clienteId, CancellationToken ct = default) =>
+        await db.Imoveis
+            .Where(i => i.ClienteId == clienteId && i.Status == StatusAtivoInativo.Ativo)
+            .ToListAsync(ct);
+
+    public Task<bool> LocadorAtivoAsync(Guid clienteId, CancellationToken ct = default) =>
+        db.Clientes.AnyAsync(c => c.Id == clienteId && c.Status == Domain.Clientes.StatusCliente.Ativo, ct);
+
     public async Task<bool> PodeAdicionarImovelAsync(Guid clienteId, CancellationToken ct = default)
     {
         var cliente = await db.Clientes

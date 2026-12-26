@@ -38,6 +38,15 @@ public sealed class FakeImovelRepository : IImovelRepository
 
     public void Adicionar(Imovel imovel) => Itens.Add(imovel);
 
+    public HashSet<Guid> LocadoresInativos { get; } = [];
+
+    public Task<IReadOnlyList<Imovel>> ListarAtivosDoLocadorAsync(Guid clienteId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Imovel>>(
+            Itens.Where(i => i.ClienteId == clienteId && i.Status == StatusAtivoInativo.Ativo).ToList());
+
+    public Task<bool> LocadorAtivoAsync(Guid clienteId, CancellationToken ct = default) =>
+        Task.FromResult(!LocadoresInativos.Contains(clienteId));
+
     public Task<int> SalvarAlteracoesAsync(CancellationToken ct = default)
     {
         SalvouVezes++;
