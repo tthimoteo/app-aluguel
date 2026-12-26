@@ -1,4 +1,5 @@
 import { IndicadorCard } from "@/components/data/data-list";
+import { FiltroStatus } from "@/components/data/filtro-status";
 import { PageHeader } from "@/components/data/page-header";
 import { ListaClientesHome } from "@/components/home/lista-clientes-home";
 import { ListaImoveisHome } from "@/components/home/lista-imoveis-home";
@@ -8,9 +9,20 @@ import { requireSession, temPerfil } from "@/lib/auth/session";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import {
+  OPCOES_STATUS_IMOVEL,
+  OPCOES_STATUS_LOCADOR,
+  rotuloStatus,
+  statusParaApi,
+} from "@/lib/filtro-status";
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
   const usuario = await requireSession();
+  const { status } = await searchParams;
   const ehAdmin = temPerfil(usuario, "Administrador");
   const podeIncluirImovel = temPerfil(usuario, "Gestor");
   const me = await api.me();
@@ -22,11 +34,16 @@ export default async function HomePage() {
         me.clientes?.[0]?.permiteCobranca,
     );
 
+  // Admin: o filtro vale para a lista de locadores; demais perfis: para a lista de imóveis.
+  const opcoesStatus = ehAdmin ? OPCOES_STATUS_LOCADOR : OPCOES_STATUS_IMOVEL;
+  const statusApi = statusParaApi(status, opcoesStatus);
+  const rotulo = rotuloStatus(status, opcoesStatus);
+
   const [imoveis, contratos, planos, clientes, resumoCobranca] = await Promise.all([
-    api.imoveis({ take: ehAdmin ? 1 : 8 }),
+    api.imoveis({ take: ehAdmin ? 1 : 8, status: ehAdmin ? "Ativo" : statusApi }),
     ehAdmin ? Promise.resolve(null) : api.contratos({ take: 1, status: "Ativo" }),
     ehAdmin ? api.planos() : Promise.resolve([]),
-    ehAdmin ? api.clientes({ take: 20 }) : Promise.resolve<Pagina<Cliente> | null>(null),
+    ehAdmin ? api.clientes({ take: 20, status: statusApi }) : Promise.resolve<Pagina<Cliente> | null>(null),
     permiteCobranca
       ? api.cobrancaResumo({ clienteId: ehAdmin ? undefined : me.clienteId ?? undefined }).catch(
           (): CobrancaResumo => ({ emAberto: 0, atrasadas: 0 }),
@@ -61,13 +78,13 @@ export default async function HomePage() {
           <IndicadorCard
             titulo="Locadores"
             valor={clientes?.total ?? 0}
-            detalhe="Cadastro da plataforma"
+            detalhe={`${rotulo} na plataforma`}
           />
         ) : null}
         <IndicadorCard
           titulo="Imóveis"
           valor={imoveis.total}
-          detalhe="Cadastro ativo no tenant"
+          detalhe={ehAdmin ? "Ativos na plataforma" : `${rotulo} no cadastro`}
         />
         {ehAdmin ? null : (
           <IndicadorCard
@@ -106,9 +123,19 @@ export default async function HomePage() {
       </div>
 
       {ehAdmin && clientes ? (
-        <ListaClientesHome clientes={clientes} planos={planos} />
+        <ListaClientesHome
+          clientes={clientes}
+          planos={planos}
+          filtro={<FiltroStatus opcoes={opcoesStatus} id="filtro-status-locadores" />}
+          vazio={statusApi ? `Nenhum locador no filtro "${rotulo}".` : undefined}
+        />
       ) : (
-        <ListaImoveisHome imoveis={imoveis} />
+        <ListaImoveisHome
+          imoveis={imoveis}
+          filtro={<FiltroStatus opcoes={opcoesStatus} id="filtro-status-imoveis" />}
+          verTodosHref={statusApi === "Ativo" ? "/imoveis" : `/imoveis?status=${status}`}
+          vazio={statusApi ? `Nenhum imóvel no filtro "${rotulo}".` : undefined}
+        />
       )}
     </div>
   );

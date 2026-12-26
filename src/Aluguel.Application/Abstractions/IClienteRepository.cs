@@ -8,9 +8,10 @@ public interface IClienteRepository
     Task<Cliente?> ObterPorIdAsync(Guid id, CancellationToken ct = default);
 
     Task<IReadOnlyList<Cliente>> ListarAsync(string? termo, TipoPessoa? tipoPessoa,
-        int skip, int take, CancellationToken ct = default);
+        int skip, int take, CancellationToken ct = default, StatusCliente? status = null);
 
-    Task<int> ContarAsync(string? termo, TipoPessoa? tipoPessoa, CancellationToken ct = default);
+    Task<int> ContarAsync(string? termo, TipoPessoa? tipoPessoa, CancellationToken ct = default,
+        StatusCliente? status = null);
 
     Task<bool> CpfEmUsoAsync(string cpf, Guid? ignorarId, CancellationToken ct = default);
 

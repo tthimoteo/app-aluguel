@@ -60,11 +60,12 @@ public static class ClienteEndpoints
             .WithTags("Clientes")
             .RequireAuthorization();
 
-        grupo.MapGet("/", async (string? termo, string? tipo, int? skip, int? take, ISender sender, CancellationToken ct) =>
+        grupo.MapGet("/", async (string? termo, string? tipo, string? status, int? skip, int? take, ISender sender, CancellationToken ct) =>
         {
             TipoPessoa? tipoPessoa = Enum.TryParse<TipoPessoa>(tipo, ignoreCase: true, out var t) ? t : null;
+            StatusCliente? statusCliente = Enum.TryParse<StatusCliente>(status, ignoreCase: true, out var s) ? s : null;
             var pagina = await sender.Send(
-                new ListarClientesQuery(termo, tipoPessoa, skip ?? 0, take ?? 20), ct);
+                new ListarClientesQuery(termo, tipoPessoa, skip ?? 0, take ?? 20, statusCliente), ct);
             return Results.Ok(pagina);
         })
         .WithName("ListarClientes");

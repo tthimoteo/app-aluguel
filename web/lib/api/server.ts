@@ -100,11 +100,13 @@ export const api = {
       throw e;
     }
   },
-  clientes: (opts?: { termo?: string; take?: number }) =>
-    apiFetch<Pagina<Cliente>>(`/api/clientes${qs({ termo: opts?.termo, take: opts?.take ?? 20 })}`),
-  imoveis: (opts?: { termo?: string; take?: number; clienteId?: string }) =>
+  clientes: (opts?: { termo?: string; take?: number; status?: string }) =>
+    apiFetch<Pagina<Cliente>>(
+      `/api/clientes${qs({ termo: opts?.termo, take: opts?.take ?? 20, status: opts?.status })}`,
+    ),
+  imoveis: (opts?: { termo?: string; take?: number; clienteId?: string; status?: string }) =>
     apiFetch<Pagina<Imovel>>(
-      `/api/imoveis${qs({ termo: opts?.termo, take: opts?.take ?? 20, clienteId: opts?.clienteId })}`,
+      `/api/imoveis${qs({ termo: opts?.termo, take: opts?.take ?? 20, clienteId: opts?.clienteId, status: opts?.status })}`,
     ),
   inquilinos: (opts?: { termo?: string; take?: number; clienteId?: string; imovelId?: string }) =>
     apiFetch<Pagina<Inquilino>>(

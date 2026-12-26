@@ -116,6 +116,25 @@ public class ClienteHandlersTests
     }
 
     [Fact]
+    public async Task Listar_locadores_filtra_por_status()
+    {
+        var repo = new FakeClienteRepository();
+        var ativo = Cliente.CriarPessoaFisica(Tenant, null, "Ativo", "39053344705", null, null, null, null);
+        var inativo = Cliente.CriarPessoaFisica(Tenant, null, "Inativo", "11144477735", null, null, null, null);
+        inativo.DefinirStatus(StatusCliente.Inativo);
+        repo.Adicionar(ativo);
+        repo.Adicionar(inativo);
+        var handler = new Aluguel.Application.Clientes.ListarClientes.ListarClientesQueryHandler(repo);
+
+        var soAtivos = await handler.Handle(new Aluguel.Application.Clientes.ListarClientes.ListarClientesQuery(Status: StatusCliente.Ativo), default);
+        var todos = await handler.Handle(new Aluguel.Application.Clientes.ListarClientes.ListarClientesQuery(), default);
+
+        soAtivos.Total.Should().Be(1);
+        soAtivos.Itens.Should().ContainSingle(c => c.Nome == "Ativo");
+        todos.Total.Should().Be(2);
+    }
+
+    [Fact]
     public async Task Atualizar_inexistente_retorna_null()
     {
         var admin = new FakeCurrentUser(Guid.NewGuid(), clienteId: null, ehAdministrador: true);

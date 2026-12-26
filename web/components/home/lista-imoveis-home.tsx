@@ -4,19 +4,33 @@ import { StatusBadge } from "@/components/data/status-badge";
 import type { Imovel } from "@/lib/api/types";
 import { formatarEndereco } from "@/lib/format";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
-export function ListaImoveisHome({ imoveis }: { imoveis: { itens: Imovel[]; total: number } }) {
+export function ListaImoveisHome({
+  imoveis,
+  filtro,
+  verTodosHref = "/imoveis",
+  vazio = "Nenhum imóvel cadastrado. Inclua o primeiro imóvel para começar.",
+}: {
+  imoveis: { itens: Imovel[]; total: number };
+  filtro?: ReactNode;
+  verTodosHref?: string;
+  vazio?: string;
+}) {
   return (
     <section>
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-semibold">Imóveis</h3>
-        <Link href="/imoveis" className="text-sm font-medium text-primary hover:text-primary/80">
-          Ver todos
-        </Link>
+        <div className="flex items-center gap-4">
+          {filtro}
+          <Link href={verTodosHref} className="text-sm font-medium text-primary hover:text-primary/80">
+            Ver todos
+          </Link>
+        </div>
       </div>
 
       {imoveis.itens.length === 0 ? (
-        <EmptyState mensagem="Nenhum imóvel cadastrado. Inclua o primeiro imóvel para começar." />
+        <EmptyState mensagem={vazio} />
       ) : (
         <ul className="grid gap-3">
           {imoveis.itens.map((imovel) => (
