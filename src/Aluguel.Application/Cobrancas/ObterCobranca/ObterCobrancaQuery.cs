@@ -1,5 +1,6 @@
 using Aluguel.Application.Abstractions;
 using Aluguel.Application.Common.Acesso;
+using Aluguel.Domain.Fiscal;
 using MediatR;
 
 namespace Aluguel.Application.Cobrancas.ObterCobranca;
@@ -16,7 +17,9 @@ public sealed class ObterCobrancaQueryHandler(
     public async Task<CobrancaDetalheDto?> Handle(ObterCobrancaQuery request, CancellationToken cancellationToken)
     {
         var detalhe = await cobrancas.ObterDetalheAsync(request.Id, cancellationToken);
-        if (detalhe is null || !EscopoCliente.PodeAcessar(currentUser, detalhe.ClienteId))
+        if (detalhe is null
+            || detalhe.StatusNfse == nameof(StatusNfse.Cancelada)
+            || !EscopoCliente.PodeAcessar(currentUser, detalhe.ClienteId))
             return null;
 
         await AcessoCobranca.GarantirPlanoPermiteAsync(

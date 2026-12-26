@@ -26,7 +26,7 @@ public sealed class FakeCobrancaRepository : ICobrancaRepository
         UltimoPago = pago;
         UltimaDataInicio = dataInicio;
         UltimaDataFim = dataFim;
-        IEnumerable<CobrancaListItemDto> filtrados = Listagem;
+        IEnumerable<CobrancaListItemDto> filtrados = Listagem.Where(i => i.StatusNfse != "Cancelada");
         if (clienteId is { } cid)
             filtrados = filtrados.Where(i => i.ClienteId == cid);
         if (imovelId is { } iid)

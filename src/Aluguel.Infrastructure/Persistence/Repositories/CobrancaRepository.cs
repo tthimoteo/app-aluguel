@@ -15,7 +15,8 @@ public class CobrancaRepository(AppDbContext db) : ICobrancaRepository
         bool? pago = null, DateOnly? dataInicio = null, DateOnly? dataFim = null,
         IReadOnlyCollection<Guid>? clientesFiltro = null)
     {
-        var query = db.NotasFiscais.AsNoTracking().AsQueryable();
+        // Cobrança removida com NFS-e emitida fica como Cancelada (registro fiscal) e não aparece na tela.
+        var query = db.NotasFiscais.AsNoTracking().Where(n => n.Status != StatusNfse.Cancelada);
 
         if (clienteId is { } cid)
             query = query.Where(n => n.ClienteId == cid);
