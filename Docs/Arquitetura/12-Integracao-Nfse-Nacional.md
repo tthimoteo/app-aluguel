@@ -76,11 +76,15 @@ Para locação residencial, a NFS-e aplica **uma única regra**, sem escolha do 
    - **≥ 90 dias** (ou sem data fim): redução de **70%** (efetivas **3,12%** e **0,03%**).
    - **&lt; 90 dias**: redução de **40%** (efetivas **6,24%** e **0,06%**).
 3. No XML e no DANFSe constam a alíquota original, a redução e a alíquota efetiva de CBS e de IBS.
-4. O total cobrado (DANFSe **Valor Líquido + IBS/CBS** / `vTotNF`) é **valor líquido + IBS + CBS**. O campo `vTotOper` de `gLocacao` permanece igual a `vServ` quando a copropriedade é 100% — a SEFIN rejeita com **E0433** se forem diferentes.
+4. **Composição do total** (referência: início da competência, `dCompet`):
+   - **Competência até 02/2027** (antes de 01/03/2027): IBS e CBS são **apenas informados** (destacados no XML e no DANFSe) e **não compõem** o valor total da NFS-e nem o valor faturado da cobrança. O DANFSe exibe **Valor Total da NFS-e** = valor líquido, com a nota "IBS/CBS apenas informativos".
+   - **Competência a partir de 03/2027**: o total volta a ser **valor líquido + IBS + CBS** (DANFSe **Valor Líquido + IBS/CBS**).
+   - Regra única em `ComposicaoTotalIbsCbs` (domínio), usada no valor faturado, na sincronização com o XML autorizado, no DANFSe, no Mock e na simulação da tela de cobrança.
+5. O campo `vTotOper` de `gLocacao` permanece igual a `vServ` quando a copropriedade é 100% — a SEFIN rejeita com **E0433** se forem diferentes.
 
 Os percentuais ficam em `Nfse:CbsResidencial` para manutenção quando a legislação mudar. Endpoint de leitura: `GET /api/cobrancas/parametros-cbs-residencial`.
 
-O **valor faturado da cobrança** é o total da NFS-e exibido no DANFSe como **Valor Líquido + IBS/CBS**: valor líquido + CBS + IBS, menos desconto, mais multa e juros. CBS e IBS incidem **somente sobre o aluguel** (após o desconto de R$ 651). Depois da emissão, a cobrança usa os valores de CBS e IBS do XML autorizado, e não o cálculo local, quando a SEFIN devolve alíquotas efetivas diferentes. O `vServ` enviado à SEFIN permanece a base do serviço (aluguel + repasses + taxa) e, na locação `99.03` com 100% de copropriedade, deve coincidir com `vTotOper` (E0433). No ambiente Mock, o XML autorizado discrimina `vBC`, alíquotas originais, redução, alíquotas efetivas, `vCBS` e `vIBS` nos campos `IBSCBS` para o DANFSe refletir esses valores.
+O **valor faturado da cobrança** é o total da NFS-e: valor líquido, menos desconto, mais multa e juros — somando CBS e IBS **somente a partir da competência 03/2027**. Na inicialização da API, a sincronização com os XMLs autorizados reaplica essa regra às cobranças já emitidas. CBS e IBS incidem **somente sobre o aluguel** (após o desconto de R$ 651). Depois da emissão, a cobrança usa os valores de CBS e IBS do XML autorizado, e não o cálculo local, quando a SEFIN devolve alíquotas efetivas diferentes. O `vServ` enviado à SEFIN permanece a base do serviço (aluguel + repasses + taxa) e, na locação `99.03` com 100% de copropriedade, deve coincidir com `vTotOper` (E0433). No ambiente Mock, o XML autorizado discrimina `vBC`, alíquotas originais, redução, alíquotas efetivas, `vCBS` e `vIBS` nos campos `IBSCBS` para o DANFSe refletir esses valores.
 
 Cadastro do cliente (Minha Conta / Admin): `codigoServico` = cTribNac, `codigoIndicadorOperacao` = cIndOp, `classificacaoTributaria` = cClassTrib — cada um com **6 dígitos** (FluentValidation).
 

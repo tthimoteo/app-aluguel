@@ -58,6 +58,8 @@ internal sealed class NfseDanfseModelo
     public required string ValorLiquido { get; init; }
     public required string ValorTotalNf { get; init; }
     public required string TotalIbsCbs { get; init; }
+    /// <summary>IBS/CBS somam ao total (competência a partir de 03/2027); antes, só informativos.</summary>
+    public required bool IbsCbsCompoemTotal { get; init; }
 
     /// <summary>NT 008 v1.03: locação e demais fatos sem ISSQN usam o DANFSe Especial.</summary>
     public required bool DanfseEspecial { get; init; }

@@ -260,7 +260,7 @@ public static class DpsXmlBuilder
         // E0932: cIndOp de imóvel (020101/020201/…) exige grupo imovel.
         // E0433 (locação 99.03): vServ = vTotOper × (pCopropriedade / 100).
         // Com copropriedade 100%, vTotOper deve ser igual a vServ (sem IBS/CBS).
-        // O total cobrado (líquido + IBS + CBS) fica em vTotNF / valor faturado, não em vTotOper.
+        // IBS/CBS não entram em vTotOper; somam ao total da NFS-e só a partir da competência 03/2027.
         if (cInd is not null && cInd.StartsWith("02", StringComparison.Ordinal) && pedido.Imovel is not null)
             ibs.Add(MontarGrupoImovel(pedido.Imovel, pedido.ValorServico));
 

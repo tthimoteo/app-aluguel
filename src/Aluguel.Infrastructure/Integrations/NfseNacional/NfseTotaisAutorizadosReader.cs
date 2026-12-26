@@ -6,7 +6,7 @@ namespace Aluguel.Infrastructure.Integrations.NfseNacional;
 
 /// <summary>
 /// Lê do XML autorizado o líquido e os tributos IBS/CBS.
-/// O DANFSe soma esses três valores em "Valor Líquido + IBS/CBS".
+/// A soma no total depende da competência (<see cref="Aluguel.Domain.Fiscal.ComposicaoTotalIbsCbs"/>).
 /// </summary>
 public sealed class NfseTotaisAutorizadosReader : INfseTotaisAutorizadosReader
 {

@@ -35,9 +35,12 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
     public decimal? AliquotaCbsPercentual { get; private set; }
     /// <summary>Alíquota IBS percentual aplicada.</summary>
     public decimal? AliquotaIbsPercentual { get; private set; }
-    /// <summary>Valor de CBS incluído no total da NFS-e e no valor faturado da cobrança.</summary>
+    /// <summary>
+    /// Valor de CBS destacado na NFS-e. Compõe o total e o valor faturado somente a partir
+    /// da competência 03/2027 (<see cref="ComposicaoTotalIbsCbs"/>).
+    /// </summary>
     public decimal? ValorCbs { get; private set; }
-    /// <summary>Valor de IBS incluído no total da NFS-e e no valor faturado da cobrança.</summary>
+    /// <summary>Valor de IBS destacado na NFS-e. Mesma regra de composição da CBS.</summary>
     public decimal? ValorIbs { get; private set; }
     public DateTimeOffset? DataEmissao { get; private set; }
     public Guid? UsuarioEmissorId { get; private set; }
@@ -95,10 +98,18 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
+    /// <summary>IBS/CBS compõem o total desta NFS-e (competência a partir de 03/2027).</summary>
+    public bool IbsCbsCompoemTotal() => ComposicaoTotalIbsCbs.CompoeTotal(Competencia);
+
+    /// <summary>Valor faturado para um líquido e tributos, aplicando a regra de composição.</summary>
+    public decimal CalcularValorFaturado(decimal valorLiquido, decimal valorCbs, decimal valorIbs) =>
+        valorLiquido - Desconto + Multa + Juros
+        + ComposicaoTotalIbsCbs.TributosNoTotal(IbsCbsCompoemTotal(), valorCbs, valorIbs);
+
     /// <summary>
-    /// Registra IBS/CBS residencial e inclui os tributos no valor faturado.
-    /// Depois da emissão, <see cref="AplicarTotaisDaNfse"/> substitui esses valores
-    /// pelos totais do XML autorizado.
+    /// Registra IBS/CBS residencial. Os tributos entram no valor faturado somente quando
+    /// compõem o total (<see cref="IbsCbsCompoemTotal"/>). Depois da emissão,
+    /// <see cref="AplicarTotaisDaNfse"/> substitui esses valores pelos do XML autorizado.
     /// </summary>
     public void DefinirCalculoCbsResidencial(CbsResidencialResultado calculo)
     {
@@ -109,13 +120,13 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
         AliquotaIbsPercentual = calculo.AliquotaIbsPercentual;
         ValorCbs = calculo.ValorCbs;
         ValorIbs = calculo.ValorIbs;
-        ValorFaturado = ValorServico - Desconto + Multa + Juros + calculo.ValorTributos;
+        ValorFaturado = CalcularValorFaturado(ValorServico, calculo.ValorCbs, calculo.ValorIbs);
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
     /// <summary>
     /// Alinha CBS, IBS e o valor faturado ao total da NFS-e autorizada
-    /// (valor líquido + IBS + CBS).
+    /// (valor líquido, mais IBS e CBS quando compõem o total).
     /// </summary>
     public void AplicarTotaisDaNfse(decimal valorLiquido, decimal valorCbs, decimal valorIbs)
     {
@@ -124,7 +135,7 @@ public class NotaFiscalServico : AggregateRoot, ITenantOwned, IAuditable
 
         ValorCbs = valorCbs;
         ValorIbs = valorIbs;
-        ValorFaturado = valorLiquido - Desconto + Multa + Juros + valorCbs + valorIbs;
+        ValorFaturado = CalcularValorFaturado(valorLiquido, valorCbs, valorIbs);
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 

@@ -113,6 +113,39 @@ export function simularCbsResidencial(
   };
 }
 
+/** A partir desta data (início da competência) IBS/CBS voltam a compor o total da NFS-e. */
+export const INICIO_COMPOSICAO_IBS_CBS = "2027-03-01";
+
+/** Início da competência `MM/AAAA` ou `Sww/AAAA` (segunda-feira da semana ISO), em `AAAA-MM-DD`. */
+export function inicioCompetencia(competencia: string | null | undefined): string | null {
+  const c = (competencia ?? "").trim();
+  const mensal = /^(\d{2})\/(\d{4})$/.exec(c);
+  if (mensal) {
+    const mes = Number(mensal[1]);
+    if (mes < 1 || mes > 12) return null;
+    return `${mensal[2]}-${mensal[1]}-01`;
+  }
+  const semanal = /^S(\d{2})\/(\d{4})$/.exec(c);
+  if (semanal) {
+    const semana = Number(semanal[1]);
+    const ano = Number(semanal[2]);
+    if (semana < 1 || semana > 53) return null;
+    const jan4 = new Date(Date.UTC(ano, 0, 4));
+    const segundaSemana1 = jan4.getTime() - ((jan4.getUTCDay() + 6) % 7) * 86_400_000;
+    return new Date(segundaSemana1 + (semana - 1) * 7 * 86_400_000).toISOString().slice(0, 10);
+  }
+  return null;
+}
+
+/**
+ * IBS/CBS compõem o total da NFS-e somente a partir da competência 03/2027.
+ * Antes disso são apenas informados. Competência inválida segue a regra do backend (compõe).
+ */
+export function ibsCbsCompoemTotal(competencia: string | null | undefined): boolean {
+  const inicio = inicioCompetencia(competencia);
+  return inicio === null || inicio >= INICIO_COMPOSICAO_IBS_CBS;
+}
+
 export function ehLocacaoResidencial(tipo: string | null | undefined, proposito: string | null | undefined): boolean {
   if (proposito === "Residencial") return true;
   if (

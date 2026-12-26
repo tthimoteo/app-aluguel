@@ -20,6 +20,7 @@ import type { OpcaoTributariaCbs } from "@/lib/api/types";
 import {
   CBS_RESIDENCIAL_PADRAO,
   ehLocacaoResidencial,
+  ibsCbsCompoemTotal,
   simularCbsResidencial,
   type CbsResidencialParametros,
 } from "@/lib/cbs-residencial";
@@ -149,7 +150,8 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
           selecionado?.contratoDataFimPrevista,
         )
       : null;
-  const total = subtotal + (simCbs?.valorTributos ?? 0);
+  const tributosCompoemTotal = ibsCbsCompoemTotal(competencia);
+  const total = subtotal + (tributosCompoemTotal ? (simCbs?.valorTributos ?? 0) : 0);
 
   async function onGerar() {
     if (!selecionado) {
@@ -470,11 +472,21 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
                       <Linha rotulo="CBS" valor={formatarMoeda(simCbs.valorCbs)} />
                       <Linha rotulo="IBS" valor={formatarMoeda(simCbs.valorIbs)} />
                       <Linha
-                        rotulo="Total cobrado (líquido + IBS + CBS)"
+                        rotulo={
+                          tributosCompoemTotal
+                            ? "Total cobrado (líquido + IBS + CBS)"
+                            : "Total cobrado (sem IBS/CBS)"
+                        }
                         valor={formatarMoeda(total)}
                         destaque
                       />
                     </dl>
+                  ) : null}
+                  {simCbs && !tributosCompoemTotal ? (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      IBS e CBS são informados na NFS-e, mas não compõem o valor total até 28/02/2027.
+                      A partir da competência 03/2027 voltam a somar ao total.
+                    </p>
                   ) : null}
                 </div>
               ) : null}
@@ -503,8 +515,14 @@ export function GerarCobrancaDialog({ imoveis }: { imoveis: ImovelParaCobranca[]
               />
               {simCbs ? (
                 <>
-                  <Linha rotulo="CBS (só sobre aluguel)" valor={formatarMoeda(simCbs.valorCbs)} />
-                  <Linha rotulo="IBS (só sobre aluguel)" valor={formatarMoeda(simCbs.valorIbs)} />
+                  <Linha
+                    rotulo={tributosCompoemTotal ? "CBS (só sobre aluguel)" : "CBS (informativo)"}
+                    valor={formatarMoeda(simCbs.valorCbs)}
+                  />
+                  <Linha
+                    rotulo={tributosCompoemTotal ? "IBS (só sobre aluguel)" : "IBS (informativo)"}
+                    valor={formatarMoeda(simCbs.valorIbs)}
+                  />
                 </>
               ) : null}
               <Linha rotulo="Total da cobrança" valor={formatarMoeda(total)} destaque />

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
+using Aluguel.Domain.Fiscal;
 
 namespace Aluguel.Infrastructure.Integrations.NfseNacional;
 
@@ -65,9 +66,11 @@ internal static class NfseDanfseXmlParser
         decimal.TryParse(vCbs, NumberStyles.Number, CultureInfo.InvariantCulture, out var cbsDec);
         var totalIbsCbsDec = ibsDec + cbsDec;
         var totalIbsCbs = totalIbsCbsDec.ToString("F2", CultureInfo.InvariantCulture);
-        // SEFIN grava vTotNF = valor do serviço (sem IBS/CBS). O DANFSe (NT 008) exibe
-        // "Valor Líquido + IBS/CBS" = líquido + tributos IBS/CBS destacados.
-        var vTotNf = (liqDec + totalIbsCbsDec).ToString("F2", CultureInfo.InvariantCulture);
+        // IBS/CBS são sempre destacados; só somam ao total a partir da competência 03/2027.
+        var compoeTotal = !DateOnly.TryParse(competenciaIso, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dataCompet)
+                          || ComposicaoTotalIbsCbs.CompoeTotal(dataCompet);
+        var vTotNf = (liqDec + ComposicaoTotalIbsCbs.TributosNoTotal(compoeTotal, cbsDec, ibsDec))
+            .ToString("F2", CultureInfo.InvariantCulture);
 
         var cst = T(ibsDps?.Element(Ns + "valores")?.Element(Ns + "trib"), "CST") ?? "";
         var cClass = T(ibsDps?.Element(Ns + "valores")?.Element(Ns + "trib"), "cClassTrib") ?? "";
@@ -134,6 +137,7 @@ internal static class NfseDanfseXmlParser
             ValorLiquido = FormatMoney(vLiq),
             ValorTotalNf = FormatMoney(vTotNf),
             TotalIbsCbs = FormatMoney(totalIbsCbs),
+            IbsCbsCompoemTotal = compoeTotal,
 
             DanfseEspecial = SemIssqnEspecial(tribIssqn, T(cServ, "cTribNac")),
             ImovelMunicipio = T(imovel, "cMun"),

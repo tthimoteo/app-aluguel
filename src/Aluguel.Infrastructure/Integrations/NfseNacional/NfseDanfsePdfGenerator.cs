@@ -349,8 +349,17 @@ public sealed class NfseDanfsePdfGenerator : INfsePdfGenerator
                 r.RelativeItem().Element(e => CampoBox(e, "Valor Líquido", OuTraco(m.ValorLiquido)));
                 r.RelativeItem().Element(e => CampoBox(e, "Total IBS/CBS", OuTraco(m.TotalIbsCbs)));
                 r.RelativeItem().Background(Colors.Grey.Lighten3)
-                    .Element(e => CampoBox(e, "Valor Líquido + IBS/CBS", OuTraco(m.ValorTotalNf)));
+                    .Element(e => CampoBox(
+                        e,
+                        m.IbsCbsCompoemTotal ? "Valor Líquido + IBS/CBS" : "Valor Total da NFS-e",
+                        OuTraco(m.ValorTotalNf)));
             });
+            if (!m.IbsCbsCompoemTotal)
+            {
+                col.Item().PaddingHorizontal(3).PaddingBottom(2)
+                    .Text("IBS/CBS apenas informativos: não compõem o valor total até 28/02/2027.")
+                    .FontSize(6).Italic();
+            }
         });
     }
 
