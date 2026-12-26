@@ -29,6 +29,10 @@ function qtdImoveis(n: number): string {
   return n === 1 ? "1 imóvel" : `${n} imóveis`;
 }
 
+function plural(n: number, singular: string, plural: string): string {
+  return n === 1 ? singular : plural;
+}
+
 export function GestaoOpcoesImovel({
   clienteId,
   opcoes,
@@ -47,7 +51,7 @@ export function GestaoOpcoesImovel({
       const r = await bff.removerOpcaoImovel(remover.id);
       toast.success(
         r.imoveisAfetados > 0
-          ? `«${remover.nome}» removido. ${qtdImoveis(r.imoveisAfetados)} ficou(aram) com o campo em branco.`
+          ? `«${remover.nome}» removido. ${qtdImoveis(r.imoveisAfetados)} ${plural(r.imoveisAfetados, "ficou", "ficaram")} com o campo em branco.`
           : `«${remover.nome}» removido.`,
       );
       setRemover(null);
@@ -82,7 +86,7 @@ export function GestaoOpcoesImovel({
               Atenção: os imóveis que usam «{remover.nome}» ficarão com o campo {ROTULO[remover.tipo]} em branco
               (sem preenchimento).
               {remover.quantidadeImoveis > 0
-                ? ` Hoje, ${qtdImoveis(remover.quantidadeImoveis)} deste locador usa(m) esse valor.`
+                ? ` Hoje, ${qtdImoveis(remover.quantidadeImoveis)} deste locador ${plural(remover.quantidadeImoveis, "usa", "usam")} esse valor.`
                 : " Nenhum imóvel deste locador usa esse valor hoje."}
             </div>
             <DialogFooter>
@@ -155,7 +159,7 @@ function SecaoOpcoes({
       const atualizado = await bff.atualizarOpcaoImovel(item.id, nome);
       toast.success(
         atualizado.quantidadeImoveis > 0
-          ? `Renomeado para «${atualizado.nome}». ${qtdImoveis(atualizado.quantidadeImoveis)} atualizado(s).`
+          ? `Renomeado para «${atualizado.nome}». ${qtdImoveis(atualizado.quantidadeImoveis)} ${plural(atualizado.quantidadeImoveis, "atualizado", "atualizados")}.`
           : `Renomeado para «${atualizado.nome}».`,
       );
       setEditando(null);
@@ -224,7 +228,8 @@ function SecaoOpcoes({
                 </Button>
                 {item.quantidadeImoveis > 0 ? (
                   <p className="w-full text-xs text-muted-foreground">
-                    {qtdImoveis(item.quantidadeImoveis)} com «{item.nome}» passará(ão) a usar o novo nome.
+                    {qtdImoveis(item.quantidadeImoveis)} com «{item.nome}»{" "}
+                    {plural(item.quantidadeImoveis, "passará", "passarão")} a usar o novo nome.
                   </p>
                 ) : null}
               </>
