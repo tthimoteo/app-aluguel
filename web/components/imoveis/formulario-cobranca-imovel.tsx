@@ -357,7 +357,7 @@ export function FormularioCobrancaImovel({
           {ehLocacaoResidencial(imovel.tipo, imovel.propositoLocacao) ? (
             <CampoDetalhe
               rotulo="IBS/CBS residencial"
-              valor="Desconto de R$ 651 na base + redução de 70% sobre CBS 10,4% e IBS 0,1%"
+              valor="Desconto de R$ 651 na base + redução de 70% (ou 40% em contrato < 90 dias) sobre CBS 10,4% e IBS 0,1%; fora do total até 28/02/2027"
             />
           ) : null}
           <CampoDetalhe
@@ -606,8 +606,9 @@ export function FormularioCobrancaImovel({
             <div className="sm:col-span-2 rounded-[4px] border border-border bg-[#F8F9FA] p-3 text-sm dark:bg-muted/40">
               <p className="font-medium text-[#2C3E50] dark:text-foreground">IBS/CBS da locação residencial</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Regra única na NFS-e: desconto de R$ 651 na base de cálculo; redução de 70% sobre as
-                alíquotas originais CBS 10,4% e IBS 0,1%. O total cobrado é o líquido + IBS + CBS.
+                Regra única na NFS-e: desconto de R$ 651 na base de cálculo; redução de 70% (contrato com
+                90 dias ou mais) ou 40% (menos de 90 dias) sobre as alíquotas originais CBS 10,4% e IBS 0,1%.
+                IBS e CBS são informados na NFS-e, mas só compõem o total a partir da competência 03/2027.
               </p>
             </div>
           ) : null}

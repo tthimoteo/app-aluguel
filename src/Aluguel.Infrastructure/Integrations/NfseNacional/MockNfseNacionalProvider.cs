@@ -20,7 +20,8 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
         if (chave.Length > 50) chave = chave[..50];
         if (chave.Length < 50) chave = chave.PadRight(50, '0');
 
-        var dCompet = CompetenciaCobranca.Inicio(pedido.Competencia).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var dataCompet = CompetenciaCobranca.Inicio(pedido.Competencia);
+        var dCompet = dataCompet.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         var valorServico = pedido.ValorServico;
         var trib = pedido.TributosIbsCbs;
@@ -33,7 +34,10 @@ public sealed class MockNfseNacionalProvider : INfseNacionalProvider
         var pIbsEfet = trib?.AliquotaIbsEfetivaPercentual ?? pIbs;
         var vCbs = trib?.ValorCbs ?? 0m;
         var vIbs = trib?.ValorIbs ?? 0m;
-        var vTotNf = decimal.Round(valorServico + vCbs + vIbs, 2, MidpointRounding.AwayFromZero);
+        var vTotNf = decimal.Round(
+            valorServico + ComposicaoTotalIbsCbs.TributosNoTotal(
+                ComposicaoTotalIbsCbs.CompoeTotal(dataCompet), vCbs, vIbs),
+            2, MidpointRounding.AwayFromZero);
 
         var f = CultureInfo.InvariantCulture;
         string M(decimal v) => v.ToString("F2", f);

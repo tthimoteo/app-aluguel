@@ -3,9 +3,28 @@ import {
   CBS_RESIDENCIAL_PADRAO,
   duracaoContratoEmDias,
   ehContratoCurtoPrazo,
+  ibsCbsCompoemTotal,
+  inicioCompetencia,
   resolverPercentualReducao,
   simularCbsResidencial,
 } from "./cbs-residencial";
+
+describe("composição de IBS/CBS no total da NFS-e", () => {
+  it("calcula o início da competência mensal e semanal", () => {
+    expect(inicioCompetencia("03/2027")).toBe("2027-03-01");
+    expect(inicioCompetencia("S09/2027")).toBe("2027-03-01");
+    expect(inicioCompetencia("S08/2027")).toBe("2027-02-22");
+    expect(inicioCompetencia("13/2027")).toBeNull();
+  });
+
+  it("não soma IBS/CBS antes de 01/03/2027 e volta a somar depois", () => {
+    expect(ibsCbsCompoemTotal("12/2026")).toBe(false);
+    expect(ibsCbsCompoemTotal("02/2027")).toBe(false);
+    expect(ibsCbsCompoemTotal("S08/2027")).toBe(false);
+    expect(ibsCbsCompoemTotal("03/2027")).toBe(true);
+    expect(ibsCbsCompoemTotal("S09/2027")).toBe(true);
+  });
+});
 
 describe("cbs-residencial curto prazo", () => {
   it("calcula duração em dias (fim − início)", () => {

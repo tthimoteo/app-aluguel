@@ -4,11 +4,7 @@ namespace Aluguel.Application.Abstractions;
 public sealed record NfseTotaisAutorizados(
     decimal ValorLiquido,
     decimal ValorCbs,
-    decimal ValorIbs)
-{
-    /// <summary>Total cobrado: líquido + IBS + CBS, o mesmo critério do DANFSe.</summary>
-    public decimal ValorTotal => ValorLiquido + ValorCbs + ValorIbs;
-}
+    decimal ValorIbs);
 
 /// <summary>Lê valor líquido, CBS e IBS do XML autorizado da NFS-e.</summary>
 public interface INfseTotaisAutorizadosReader

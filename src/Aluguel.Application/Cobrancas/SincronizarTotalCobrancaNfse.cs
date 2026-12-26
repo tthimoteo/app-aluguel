@@ -6,7 +6,8 @@ namespace Aluguel.Application.Cobrancas;
 
 /// <summary>
 /// Copia para a cobrança o líquido, a CBS e o IBS do XML autorizado,
-/// para o valor faturado ficar igual ao total da NFS-e.
+/// para o valor faturado ficar igual ao total da NFS-e (IBS/CBS só somam
+/// a partir da competência 03/2027).
 /// </summary>
 public sealed class SincronizarTotalCobrancaNfse(
     ICobrancaRepository cobrancas,
@@ -16,7 +17,7 @@ public sealed class SincronizarTotalCobrancaNfse(
     public bool Aplicar(NotaFiscalServico nfse, byte[] xml)
     {
         var lidos = totais.Ler(xml);
-        var total = lidos.ValorLiquido - nfse.Desconto + nfse.Multa + nfse.Juros + lidos.ValorCbs + lidos.ValorIbs;
+        var total = nfse.CalcularValorFaturado(lidos.ValorLiquido, lidos.ValorCbs, lidos.ValorIbs);
         if (nfse.ValorFaturado == total && nfse.ValorCbs == lidos.ValorCbs && nfse.ValorIbs == lidos.ValorIbs)
             return false;
 

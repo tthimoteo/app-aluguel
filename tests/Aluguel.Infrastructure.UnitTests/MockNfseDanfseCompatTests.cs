@@ -44,17 +44,20 @@ public class MockNfseDanfseCompatTests
         Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf.AsSpan(0, 4)));
     }
 
-    [Fact]
-    public async Task EmitirAsync_discrimina_cbs_e_ibs_no_xml_e_total()
+    [Theory]
+    [InlineData("12/2026", "3015.00", "R$ 3.015,00", false)] // IBS/CBS só informativos
+    [InlineData("03/2027", "3073.24", "R$ 3.073,24", true)]  // 3015 + 57.69 + 0.55
+    public async Task EmitirAsync_discrimina_cbs_e_ibs_no_xml_e_total(
+        string competencia, string vTotNfXml, string totalDanfse, bool compoeTotal)
     {
         // Espelha o caso do DANFSe anexado: aluguel 2500 + condo 400 + IPTU 115 = 3015;
         // CBS 10,4% e IBS 0,1% só sobre o aluguel.
         var provider = new MockNfseNacionalProvider();
         var pedido = new NfseEmissaoPedido(
             Guid.NewGuid(),
-            "12/2026",
+            competencia,
             ValorServico: 3015m,
-            DescricaoServico: "Aluguel competência 12/2026: R$ 2500.00; Condomínio: R$ 400.00; IPTU: R$ 115.00; CBS: R$ 260.00; IBS: R$ 2.50",
+            DescricaoServico: $"Aluguel competência {competencia}: R$ 2500.00; Condomínio: R$ 400.00; IPTU: R$ 115.00",
             Prestador: new NfsePartePrestador(
                 "15809930000168", true, null, "Prestador", null, null,
                 "990301", "020201", "200027", "SimplesNacional", "3550308",
@@ -87,10 +90,10 @@ public class MockNfseDanfseCompatTests
         xml.Should().Contain("<pAliqEfetUF>0.03</pAliqEfetUF>");
         xml.Should().Contain("<vCBS>57.69</vCBS>");
         xml.Should().Contain("<vIBSTot>0.55</vIBSTot>");
-        xml.Should().Contain("<vTotNF>3073.24</vTotNF>"); // 3015 + 57.69 + 0.55
+        xml.Should().Contain($"<vTotNF>{vTotNfXml}</vTotNF>");
         xml.Should().Contain("<vLiq>3015.00</vLiq>");
 
-        var m = NfseDanfseXmlParser.Parse(r.XmlNfse!, r.ChaveAcesso, "12/2026");
+        var m = NfseDanfseXmlParser.Parse(r.XmlNfse!, r.ChaveAcesso, competencia);
         m.ValorCbs.Should().Be("R$ 57,69");
         m.ValorTotalIbs.Should().Be("R$ 0,55");
         m.BaseCalculoIbsCbs.Should().Be("R$ 1.849,00");
@@ -102,6 +105,10 @@ public class MockNfseDanfseCompatTests
         m.AliquotaEfetivaIbsUf.Should().Be("0,03%");
         m.ValorServico.Should().Be("R$ 3.015,00");
         m.TotalIbsCbs.Should().Be("R$ 58,24");
-        m.ValorTotalNf.Should().Be("R$ 3.073,24");
+        m.IbsCbsCompoemTotal.Should().Be(compoeTotal);
+        m.ValorTotalNf.Should().Be(totalDanfse);
+
+        var pdf = new NfseDanfsePdfGenerator().Gerar(r.XmlNfse!, r.ChaveAcesso, competencia);
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf.AsSpan(0, 4)));
     }
 }

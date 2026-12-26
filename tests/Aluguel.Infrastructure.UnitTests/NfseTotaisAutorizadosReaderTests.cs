@@ -36,6 +36,5 @@ public class NfseTotaisAutorizadosReaderTests
         totais.ValorLiquido.Should().Be(2123.65m);
         totais.ValorCbs.Should().Be(67.20m);
         totais.ValorIbs.Should().Be(0.60m);
-        totais.ValorTotal.Should().Be(2191.45m);
     }
 }

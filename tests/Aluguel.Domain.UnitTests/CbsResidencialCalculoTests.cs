@@ -86,29 +86,37 @@ public class CbsResidencialCalculoTests
         r.ValorIbs.Should().Be(7.5m);
     }
 
-    [Fact]
-    public void Nota_inclui_ibs_e_cbs_efetivos_no_valor_faturado()
+    [Theory]
+    [InlineData("02/2027", 2908.00)]   // antes de 01/03/2027: só informativos
+    [InlineData("S08/2027", 2908.00)]  // semana de 22/02/2027
+    [InlineData("03/2027", 2950.49)]   // a partir de 01/03/2027: 2908 + 42.09 + 0.40
+    [InlineData("S09/2027", 2950.49)]  // semana iniciada em 01/03/2027
+    public void Ibs_e_cbs_so_compoem_o_valor_faturado_a_partir_de_marco_2027(
+        string competencia, decimal faturadoEsperado)
     {
         var nfse = new NotaFiscalServico(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "01/2027",
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), competencia,
             valorServico: 2908m, valorAluguel: 2000m, valorIptu: 113m, valorCondominio: 795m);
 
         var calc = CbsResidencialCalculo.Calcular(2000m);
         nfse.DefinirCalculoCbsResidencial(calc);
 
-        // base 1349; CBS 3.12% = 42.09; IBS 0.03% = 0.40
+        // base 1349; CBS 3.12% = 42.09; IBS 0.03% = 0.40 — sempre destacados
         nfse.AliquotaCbsPercentual.Should().Be(10.4m);
         nfse.AliquotaIbsPercentual.Should().Be(0.1m);
         nfse.ValorCbs.Should().Be(42.09m);
         nfse.ValorIbs.Should().Be(0.40m);
-        nfse.ValorFaturado.Should().Be(2950.49m); // 2908 + 42.09 + 0.40
+        nfse.ValorFaturado.Should().Be(faturadoEsperado);
     }
 
-    [Fact]
-    public void Total_faturado_segue_o_liquido_mais_ibs_e_cbs_da_nfse()
+    [Theory]
+    [InlineData("12/2026", 2123.65)]
+    [InlineData("03/2027", 2191.45)]
+    public void Total_faturado_segue_o_xml_com_ibs_e_cbs_conforme_a_competencia(
+        string competencia, decimal faturadoEsperado)
     {
         var nfse = new NotaFiscalServico(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "12/2026",
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), competencia,
             valorServico: 2123.65m, valorAluguel: 2000m, valorIptu: 113.65m, valorCondominio: 0m);
 
         var calc = CbsResidencialCalculo.Calcular(2000m);
@@ -118,7 +126,16 @@ public class CbsResidencialCalculoTests
 
         nfse.ValorCbs.Should().Be(67.20m);
         nfse.ValorIbs.Should().Be(0.60m);
-        nfse.ValorFaturado.Should().Be(2191.45m);
+        nfse.ValorFaturado.Should().Be(faturadoEsperado);
+    }
+
+    [Fact]
+    public void Composicao_comeca_em_1_de_marco_de_2027()
+    {
+        ComposicaoTotalIbsCbs.CompoeTotal(new DateOnly(2027, 2, 28)).Should().BeFalse();
+        ComposicaoTotalIbsCbs.CompoeTotal(new DateOnly(2027, 3, 1)).Should().BeTrue();
+        ComposicaoTotalIbsCbs.CompoeTotal("12/2026").Should().BeFalse();
+        ComposicaoTotalIbsCbs.CompoeTotal("04/2027").Should().BeTrue();
     }
 
     [Fact]

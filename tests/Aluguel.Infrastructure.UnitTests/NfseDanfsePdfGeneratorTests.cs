@@ -41,11 +41,11 @@ public class NfseDanfsePdfGeneratorTests
         m.Tomador!.Nome.Should().Be("Thiago Thimoteo");
         m.ConsultaPublicaUrl.Should().Contain(m.ChaveAcesso);
         m.DescricaoServico.Should().NotBeNullOrWhiteSpace();
-        // Fixture: vLiq=100, vIBS=0.03, vCBS=0.27 → líquido + IBS/CBS = 100.30
-        // (SEFIN vTotNF = 100; DANFSe NT 008 soma líquido + tributos)
+        // Fixture 2026: vLiq=100, vIBS=0.03, vCBS=0.27 → IBS/CBS destacados, sem somar ao total
         m.ValorLiquido.Should().Be("R$ 100,00");
         m.TotalIbsCbs.Should().Be("R$ 0,30");
-        m.ValorTotalNf.Should().Be("R$ 100,30");
+        m.IbsCbsCompoemTotal.Should().BeFalse();
+        m.ValorTotalNf.Should().Be("R$ 100,00");
         m.DanfseEspecial.Should().BeTrue();
         m.ImovelEndereco.Should().Contain("Faria Lobato");
     }
