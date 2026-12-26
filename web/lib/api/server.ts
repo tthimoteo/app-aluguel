@@ -125,9 +125,9 @@ export const api = {
         status: opts?.status,
       })}`,
     ),
-  usuarios: (opts?: { termo?: string; take?: number; clienteId?: string }) =>
+  usuarios: (opts?: { termo?: string; take?: number; clienteId?: string; status?: string }) =>
     apiFetch<Pagina<Usuario>>(
-      `/api/usuarios${qs({ termo: opts?.termo, take: opts?.take ?? 20, clienteId: opts?.clienteId })}`,
+      `/api/usuarios${qs({ termo: opts?.termo, take: opts?.take ?? 20, clienteId: opts?.clienteId, status: opts?.status })}`,
     ),
   usuario: (id: string, clienteId?: string) =>
     apiFetch<Usuario>(`/api/usuarios/${id}${qs({ clienteId })}`),

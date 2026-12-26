@@ -17,6 +17,9 @@ export const OPCOES_STATUS_LOCADOR: OpcaoStatus[] = [
   { valor: TODOS, rotulo: "Todos" },
 ];
 
+/** Status do vínculo do usuário com o locador. */
+export const OPCOES_STATUS_USUARIO: OpcaoStatus[] = OPCOES_STATUS_LOCADOR;
+
 /** Valor do filtro a partir da URL: sem parâmetro (ou inválido) mostra só os ativos. */
 export function statusSelecionado(param: string | null | undefined, opcoes: OpcaoStatus[]): string {
   return opcoes.find((o) => o.valor.toLowerCase() === (param ?? "").toLowerCase())?.valor ?? STATUS_PADRAO;

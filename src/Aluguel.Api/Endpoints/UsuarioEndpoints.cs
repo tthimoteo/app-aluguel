@@ -39,11 +39,12 @@ public static class UsuarioEndpoints
             .WithTags("Usuários")
             .RequireAuthorization(Politicas.GerenciaUsuarios);
 
-        grupo.MapGet("/", async (Guid? clienteId, string? termo, int? skip, int? take,
+        grupo.MapGet("/", async (Guid? clienteId, string? termo, string? status, int? skip, int? take,
             ISender sender, CancellationToken ct) =>
         {
+            StatusUsuario? statusVinculo = Enum.TryParse<StatusUsuario>(status, ignoreCase: true, out var s) ? s : null;
             var pagina = await sender.Send(
-                new ListarUsuariosQuery(clienteId, termo, skip ?? 0, take ?? 20), ct);
+                new ListarUsuariosQuery(clienteId, termo, skip ?? 0, take ?? 20, statusVinculo), ct);
             return Results.Ok(pagina);
         })
         .WithName("ListarUsuarios");

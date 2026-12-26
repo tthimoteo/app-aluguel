@@ -1,5 +1,6 @@
 using Aluguel.Application.Abstractions;
 using Aluguel.Application.Usuarios;
+using Aluguel.Domain.Usuarios;
 
 namespace Aluguel.Application.UnitTests.Fakes;
 
@@ -26,12 +27,14 @@ public sealed class FakeUsuarioService : IUsuarioService
         Task.FromResult(Itens.FirstOrDefault(u => u.Id == id && (clienteId is null || u.ClienteId == clienteId)));
 
     public Task<IReadOnlyList<UsuarioDto>> ListarAsync(Guid clienteId, string? termo,
-        int skip, int take, CancellationToken ct = default) =>
+        int skip, int take, CancellationToken ct = default, StatusUsuario? status = null) =>
         Task.FromResult<IReadOnlyList<UsuarioDto>>(
-            Itens.Where(u => u.ClienteId == clienteId).Skip(skip).Take(take).ToList());
+            Itens.Where(u => u.ClienteId == clienteId && (status == null || u.Status == status.ToString()))
+                .Skip(skip).Take(take).ToList());
 
-    public Task<int> ContarAsync(Guid clienteId, string? termo, CancellationToken ct = default) =>
-        Task.FromResult(Itens.Count(u => u.ClienteId == clienteId));
+    public Task<int> ContarAsync(Guid clienteId, string? termo, CancellationToken ct = default,
+        StatusUsuario? status = null) =>
+        Task.FromResult(Itens.Count(u => u.ClienteId == clienteId && (status == null || u.Status == status.ToString())));
 
     public Task<int> ContarUsuariosAtivosAsync(Guid clienteId, CancellationToken ct = default) =>
         Task.FromResult(Itens.Count(u => u.ClienteId == clienteId

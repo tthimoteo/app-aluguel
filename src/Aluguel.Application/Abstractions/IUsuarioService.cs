@@ -1,4 +1,5 @@
 using Aluguel.Application.Usuarios;
+using Aluguel.Domain.Usuarios;
 
 namespace Aluguel.Application.Abstractions;
 
@@ -10,10 +11,12 @@ public interface IUsuarioService
 {
     Task<UsuarioDto?> ObterPorIdAsync(Guid id, Guid? clienteId, CancellationToken ct = default);
 
+    /// <param name="status">Status do vínculo com o cliente; <c>null</c> lista todos.</param>
     Task<IReadOnlyList<UsuarioDto>> ListarAsync(Guid clienteId, string? termo,
-        int skip, int take, CancellationToken ct = default);
+        int skip, int take, CancellationToken ct = default, StatusUsuario? status = null);
 
-    Task<int> ContarAsync(Guid clienteId, string? termo, CancellationToken ct = default);
+    Task<int> ContarAsync(Guid clienteId, string? termo, CancellationToken ct = default,
+        StatusUsuario? status = null);
 
     /// <summary>Quantidade de vínculos ativos do cliente (limite de plano / CASO 2).</summary>
     Task<int> ContarUsuariosAtivosAsync(Guid clienteId, CancellationToken ct = default);

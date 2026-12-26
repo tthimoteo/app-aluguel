@@ -6,10 +6,12 @@ import { useState, useTransition, useEffect, type ReactNode } from "react";
 import { toast } from "sonner";
 import { CardField, DataList, DesktopTable, MobileCard } from "@/components/data/data-list";
 import { EmptyState } from "@/components/data/empty-state";
+import { FiltroStatus } from "@/components/data/filtro-status";
 import { PageHeader } from "@/components/data/page-header";
 import { SearchForm } from "@/components/data/search-form";
 import { StatusBadge } from "@/components/data/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { OPCOES_STATUS_USUARIO, rotuloStatus, statusParaApi } from "@/lib/filtro-status";
 import {
   Dialog,
   DialogContent,
@@ -45,6 +47,7 @@ export function GestaoUsuarios({
   clienteId,
   clienteNome,
   termo,
+  status,
   podeAlterarSenha = false,
 }: {
   usuarios: Usuario[];
@@ -52,6 +55,7 @@ export function GestaoUsuarios({
   clienteId: string;
   clienteNome?: string;
   termo?: string;
+  status?: string;
   /** Somente Administrador pode redefinir senha de outro usuário. */
   podeAlterarSenha?: boolean;
 }) {
@@ -184,10 +188,23 @@ export function GestaoUsuarios({
           </Button>
         }
       />
-      <SearchForm placeholder="Nome ou e-mail" defaultValue={termo} hidden={{ clienteId }} />
+      <div className="flex flex-wrap items-start gap-4">
+        <SearchForm
+          placeholder="Nome ou e-mail"
+          defaultValue={termo}
+          hidden={status ? { clienteId, status } : { clienteId }}
+        />
+        <FiltroStatus opcoes={OPCOES_STATUS_USUARIO} id="filtro-status-usuarios" className="h-10" />
+      </div>
 
       {usuarios.length === 0 ? (
-        <EmptyState mensagem="Nenhum usuário cadastrado neste locador." />
+        <EmptyState
+          mensagem={
+            statusParaApi(status, OPCOES_STATUS_USUARIO)
+              ? `Nenhum usuário no filtro "${rotuloStatus(status, OPCOES_STATUS_USUARIO)}".`
+              : "Nenhum usuário cadastrado neste locador."
+          }
+        />
       ) : (
         <DataList
           desktop={
