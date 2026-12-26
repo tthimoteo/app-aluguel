@@ -6,6 +6,7 @@ using Aluguel.Application.Imoveis.AtualizarImovel;
 using Aluguel.Application.Imoveis.CriarImovel;
 using Aluguel.Application.Imoveis.DefinirCobrancaImovel;
 using Aluguel.Application.Imoveis.ListarImoveis;
+using Aluguel.Application.Imoveis.ListarOpcoesImovel;
 using Aluguel.Application.Imoveis.ObterImovelPorId;
 using Aluguel.Application.Imoveis.RemoverImovel;
 using Aluguel.Domain.Common;
@@ -21,7 +22,9 @@ public sealed record CriarImovelRequest(
     TipoImovel Tipo,
     string? NumeroIptu,
     string? NumeroMatricula,
-    EnderecoInput? Endereco);
+    EnderecoInput? Endereco,
+    string? Finalidade = null,
+    string? AreaSetor = null);
 
 public sealed record AtualizarImovelRequest(
     string Nome,
@@ -29,7 +32,9 @@ public sealed record AtualizarImovelRequest(
     string? NumeroIptu,
     string? NumeroMatricula,
     StatusAtivoInativo Status,
-    EnderecoInput? Endereco);
+    EnderecoInput? Endereco,
+    string? Finalidade = null,
+    string? AreaSetor = null);
 
 public sealed record DefinirCobrancaImovelRequest(
     string? CompetenciaInicial,
@@ -59,6 +64,10 @@ public static class ImovelEndpoints
         })
         .WithName("ListarImoveis");
 
+        grupo.MapGet("/opcoes", async (Guid? clienteId, ISender sender, CancellationToken ct) =>
+            Results.Ok(await sender.Send(new ListarOpcoesImovelQuery(clienteId), ct)))
+        .WithName("ListarOpcoesImovel");
+
         grupo.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
         {
             var imovel = await sender.Send(new ObterImovelPorIdQuery(id), ct);
@@ -74,7 +83,8 @@ public static class ImovelEndpoints
                 currentUser, req.ClienteId, auth, ct, exigirGestor: true);
 
             var dto = await sender.Send(new CriarImovelCommand(
-                clienteId, req.Nome, req.Tipo, req.NumeroIptu, req.NumeroMatricula, req.Endereco), ct);
+                clienteId, req.Nome, req.Tipo, req.NumeroIptu, req.NumeroMatricula, req.Endereco,
+                req.Finalidade, req.AreaSetor), ct);
             return Results.Created($"/api/imoveis/{dto.Id}", dto);
         })
         .WithName("CriarImovel")
@@ -83,7 +93,8 @@ public static class ImovelEndpoints
         grupo.MapPut("/{id:guid}", async (Guid id, AtualizarImovelRequest req, ISender sender, CancellationToken ct) =>
         {
             var dto = await sender.Send(new AtualizarImovelCommand(
-                id, req.Nome, req.Tipo, req.NumeroIptu, req.NumeroMatricula, req.Status, req.Endereco), ct);
+                id, req.Nome, req.Tipo, req.NumeroIptu, req.NumeroMatricula, req.Status, req.Endereco,
+                req.Finalidade, req.AreaSetor), ct);
             return dto is null ? Results.NotFound() : Results.Ok(dto);
         })
         .WithName("AtualizarImovel")

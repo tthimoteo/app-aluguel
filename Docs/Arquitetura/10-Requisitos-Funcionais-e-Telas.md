@@ -8,7 +8,7 @@ Detalha as telas e regras funcionais (§10–§14) e como mapeiam para endpoints
 
 **Indicadores (cards + Recharts):** faturamento, inadimplência, quantidade de imóveis, quantidade de notas emitidas.
 
-**Botão "Incluir imóvel"** — visível para Gestor conforme quantidade já cadastrada **e** plano contratado (`plano.max_imoveis`). Abre o formulário em `/imoveis/novo` com o **locador do contexto pré-selecionado** em um dropdown editável (é possível trocar para outro locador no qual o usuário seja Gestor) e os demais campos do cadastro (§7): nome, tipo, Nr. IPTU, Nr. Matrícula e endereço completo.
+**Botão "Incluir imóvel"** — visível para Gestor conforme quantidade já cadastrada **e** plano contratado (`plano.max_imoveis`). Abre o formulário em `/imoveis/novo` com o **locador do contexto pré-selecionado** em um dropdown editável (é possível trocar para outro locador no qual o usuário seja Gestor) e os demais campos do cadastro (§7): nome, tipo, Nr. IPTU, Nr. Matrícula e endereço completo. Quando o tipo **não é residencial**, aparecem **Finalidade** e **Área (setor)**, ambos opcionais: lista com os valores iniciais (Finalidade: Loja, Galpão, Estoque, Loja + Estoque; Área: Térreo, Galeria, 1º andar), os tipos já cadastrados pelo locador e a opção **+ Cadastrar nova…**, que grava o novo tipo no catálogo do locador ao salvar o imóvel (`GET /api/imoveis/opcoes?clienteId=`; tabela `opcao_imovel`, único por locador/tipo/nome). Ao mudar o imóvel para residencial, os dois campos são limpos.
 
 **CEP** — no formulário o campo vem **antes** do logradouro. Ao completar 8 dígitos, `GET /api/cep/{cep}` consulta a ViaCEP e preenche logradouro, bairro, cidade e UF (o usuário ainda pode editar).
 

@@ -16,6 +16,11 @@ public class Imovel : AggregateRoot, ITenantOwned, IAuditable, ISoftDeletable
     public string? NumeroMatricula { get; private set; }
     public StatusAtivoInativo Status { get; private set; } = StatusAtivoInativo.Ativo;
 
+    /// <summary>Finalidade do imóvel comercial (ex.: Loja, Galpão). Opcional; nula em residencial.</summary>
+    public string? Finalidade { get; private set; }
+    /// <summary>Área (setor) do imóvel comercial (ex.: Térreo, Galeria). Opcional; nula em residencial.</summary>
+    public string? AreaSetor { get; private set; }
+
     /// <summary>Competência inicial da cobrança no formato MM/AAAA.</summary>
     public string? CompetenciaInicial { get; private set; }
     public PropositoLocacao? PropositoLocacao { get; private set; }
@@ -62,6 +67,25 @@ public class Imovel : AggregateRoot, ITenantOwned, IAuditable, ISoftDeletable
         if (endereco is not null) Endereco = endereco;
         NumeroIptu = numeroIptu;
         NumeroMatricula = numeroMatricula;
+        if (!EhComercial)
+        {
+            Finalidade = null;
+            AreaSetor = null;
+        }
+        Touch();
+    }
+
+    /// <summary>Finalidade e Área (setor) só se aplicam a imóveis não residenciais.</summary>
+    public bool EhComercial => Tipo != TipoImovel.Residencial;
+
+    /// <summary>
+    /// Define Finalidade e Área (setor) do imóvel comercial (ambos opcionais).
+    /// Em imóvel residencial os campos são sempre limpos.
+    /// </summary>
+    public void DefinirClassificacaoComercial(string? finalidade, string? areaSetor)
+    {
+        Finalidade = EhComercial ? OpcoesImovelPadrao.Normalizar(finalidade) : null;
+        AreaSetor = EhComercial ? OpcoesImovelPadrao.Normalizar(areaSetor) : null;
         Touch();
     }
 

@@ -20,6 +20,8 @@ public static class AuditoriaSnapshots
         d.NumeroIptu,
         d.NumeroMatricula,
         d.Status,
+        d.Finalidade,
+        d.AreaSetor,
         d.CompetenciaInicial,
         d.PropositoLocacao,
         d.DiaVencimentoCobranca,

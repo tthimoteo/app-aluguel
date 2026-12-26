@@ -28,6 +28,7 @@ public sealed class ManutencaoDadosService(AppDbContext db) : IManutencaoDadosSe
               app.contrato,
               app.inquilino,
               app.imovel,
+              app.opcao_imovel,
               app.pagamento_plano,
               app.auditoria_assinatura,
               app.assinatura,

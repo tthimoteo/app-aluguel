@@ -182,7 +182,11 @@ O usuário gestor pode cadastrar, editar, inativar e remover um imóvel e respec
 - Endereço completo;
 - Tipo de imóvel: residencial, comercial, galpão, sala etc.;
 - Nr. IPTU; Nr. Matrícula;
+- **Finalidade** (opcional, somente imóvel comercial — tipo diferente de residencial): valores iniciais loja, galpão, estoque, loja + estoque; o usuário pode cadastrar novos tipos;
+- **Área (setor)** (opcional, somente imóvel comercial): valores iniciais térreo, galeria, 1º andar; o usuário pode cadastrar novos tipos;
 - Status: ativo; inativo.
+
+Os tipos novos de Finalidade e Área (setor) ficam disponíveis para todos os imóveis do mesmo locador (não são compartilhados entre locadores).
 
 ## 8. Cadastro do locatário
 

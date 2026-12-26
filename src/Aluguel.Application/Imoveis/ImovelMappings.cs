@@ -14,6 +14,8 @@ internal static class ImovelMappings
         i.NumeroIptu,
         i.NumeroMatricula,
         i.Status.ToString(),
+        i.Finalidade,
+        i.AreaSetor,
         i.CompetenciaInicial,
         i.PropositoLocacao?.ToString(),
         i.DiaVencimentoCobranca,

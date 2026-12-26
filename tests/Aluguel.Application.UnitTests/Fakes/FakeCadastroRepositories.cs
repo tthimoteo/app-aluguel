@@ -130,3 +130,13 @@ public sealed class FakePlanoRepository : IPlanoRepository
     public Task<IReadOnlyList<Plano>> ListarAtivosAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Plano>>(Itens.Where(p => p.Ativo).ToList());
 }
+
+public sealed class FakeOpcaoImovelRepository : IOpcaoImovelRepository
+{
+    public List<OpcaoImovel> Itens { get; } = [];
+
+    public Task<IReadOnlyList<OpcaoImovel>> ListarAsync(Guid clienteId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<OpcaoImovel>>(Itens.Where(o => o.ClienteId == clienteId).ToList());
+
+    public void Adicionar(OpcaoImovel opcao) => Itens.Add(opcao);
+}

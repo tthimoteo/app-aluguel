@@ -1316,6 +1316,11 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("AreaSetor")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("area_setor");
+
                     b.Property<Guid>("ClienteId")
                         .HasColumnType("uuid")
                         .HasColumnName("cliente_id");
@@ -1343,6 +1348,11 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                     b.Property<int?>("DiaVencimentoCobranca")
                         .HasColumnType("integer")
                         .HasColumnName("dia_vencimento_cobranca");
+
+                    b.Property<string>("Finalidade")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("finalidade");
 
                     b.Property<string>("Nome")
                         .IsRequired()
@@ -1401,6 +1411,53 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_imovel_cliente_id");
 
                     b.ToTable("imovel", "app");
+                });
+
+            modelBuilder.Entity("Aluguel.Domain.Imoveis.OpcaoImovel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("nome");
+
+                    b.Property<string>("NomeChave")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("nome_chave");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_opcao_imovel");
+
+                    b.HasIndex("ClienteId", "Tipo", "NomeChave")
+                        .IsUnique()
+                        .HasDatabaseName("ix_opcao_imovel_cliente_id_tipo_nome_chave");
+
+                    b.ToTable("opcao_imovel", "app");
                 });
 
             modelBuilder.Entity("Aluguel.Domain.Inquilinos.Inquilino", b =>
@@ -2267,6 +2324,16 @@ namespace Aluguel.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Endereco")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Aluguel.Domain.Imoveis.OpcaoImovel", b =>
+                {
+                    b.HasOne("Aluguel.Domain.Clientes.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_opcao_imovel_cliente_cliente_id");
                 });
 
             modelBuilder.Entity("Aluguel.Domain.Inquilinos.Inquilino", b =>

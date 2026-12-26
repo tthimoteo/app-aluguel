@@ -12,6 +12,7 @@ import type {
   Imovel,
   Inquilino,
   OpcaoTributariaCbs,
+  OpcoesImovel,
   PagamentoPlanoPix,
   RemoverCobrancaResultado,
   Usuario,
@@ -95,6 +96,8 @@ export type NovoImovelInput = {
   tipo: "Residencial" | "Comercial" | "Galpao" | "Sala" | "Outro";
   numeroIptu?: string | null;
   numeroMatricula?: string | null;
+  finalidade?: string | null;
+  areaSetor?: string | null;
   endereco?: {
     logradouro?: string | null;
     numero?: string | null;
@@ -111,6 +114,8 @@ export type AtualizacaoImovelInput = {
   tipo: NovoImovelInput["tipo"];
   numeroIptu?: string | null;
   numeroMatricula?: string | null;
+  finalidade?: string | null;
+  areaSetor?: string | null;
   status: "Ativo" | "Inativo";
   endereco?: NovoImovelInput["endereco"];
 };
@@ -204,6 +209,8 @@ export const bff = {
       `/api/usuarios/${id}/senha${clienteId ? `?clienteId=${encodeURIComponent(clienteId)}` : ""}`,
       { method: "POST", body: JSON.stringify({ novaSenha }) },
     ),
+  opcoesImovel: (clienteId: string) =>
+    bffFetch<OpcoesImovel>(`/api/imoveis/opcoes?clienteId=${encodeURIComponent(clienteId)}`),
   criarImovel: (dados: NovoImovelInput) =>
     bffFetch<Imovel>("/api/imoveis", { method: "POST", body: JSON.stringify(dados) }),
   atualizarImovel: (id: string, dados: AtualizacaoImovelInput) =>

@@ -16,12 +16,15 @@ public sealed record AtualizarImovelCommand(
     string? NumeroIptu,
     string? NumeroMatricula,
     StatusAtivoInativo Status,
-    EnderecoInput? Endereco) : IRequest<ImovelDto?>;
+    EnderecoInput? Endereco,
+    string? Finalidade = null,
+    string? AreaSetor = null) : IRequest<ImovelDto?>;
 
 public sealed class AtualizarImovelCommandHandler(
     IImovelRepository repositorio,
     ICurrentUser currentUser,
-    IAuditoriaService auditoria)
+    IAuditoriaService auditoria,
+    CatalogoOpcoesImovel catalogo)
     : IRequestHandler<AtualizarImovelCommand, ImovelDto?>
 {
     public async Task<ImovelDto?> Handle(AtualizarImovelCommand request, CancellationToken cancellationToken)
@@ -38,6 +41,13 @@ public sealed class AtualizarImovelCommandHandler(
             request.Endereco?.ParaValueObject(),
             string.IsNullOrWhiteSpace(request.NumeroIptu) ? null : request.NumeroIptu.Trim(),
             string.IsNullOrWhiteSpace(request.NumeroMatricula) ? null : request.NumeroMatricula.Trim());
+
+        if (imovel.EhComercial)
+        {
+            imovel.DefinirClassificacaoComercial(
+                await catalogo.ResolverAsync(imovel.TenantId, imovel.ClienteId, TipoOpcaoImovel.Finalidade, request.Finalidade, cancellationToken),
+                await catalogo.ResolverAsync(imovel.TenantId, imovel.ClienteId, TipoOpcaoImovel.AreaSetor, request.AreaSetor, cancellationToken));
+        }
 
         if (request.Status == StatusAtivoInativo.Ativo && imovel.Status != StatusAtivoInativo.Ativo)
         {
