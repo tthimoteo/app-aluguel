@@ -186,7 +186,7 @@ O usuário gestor pode cadastrar, editar, inativar e remover um imóvel e respec
 - **Área (setor)** (opcional, somente imóvel comercial): valores iniciais térreo, galeria, 1º andar; o usuário pode cadastrar novos tipos;
 - Status: ativo; inativo.
 
-Os tipos novos de Finalidade e Área (setor) ficam disponíveis para todos os imóveis do mesmo locador (não são compartilhados entre locadores).
+Os tipos novos de Finalidade e Área (setor) ficam disponíveis para todos os imóveis do mesmo locador (não são compartilhados entre locadores). Usuários com perfil **Gestor** ou **Administrador** podem **incluir, editar e remover** esses tipos (os valores iniciais são fixos). Ao editar, os imóveis que usavam o nome antigo passam a usar o novo. A remoção não tem validação de uso: o sistema apenas alerta que os imóveis com aquele valor ficarão com o campo em branco.
 
 ## 8. Cadastro do locatário
 

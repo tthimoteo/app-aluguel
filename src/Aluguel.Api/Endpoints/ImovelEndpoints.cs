@@ -5,6 +5,7 @@ using Aluguel.Application.Common.Acesso;
 using Aluguel.Application.Imoveis.AtualizarImovel;
 using Aluguel.Application.Imoveis.CriarImovel;
 using Aluguel.Application.Imoveis.DefinirCobrancaImovel;
+using Aluguel.Application.Imoveis.GestaoOpcoesImovel;
 using Aluguel.Application.Imoveis.ListarImoveis;
 using Aluguel.Application.Imoveis.ListarOpcoesImovel;
 using Aluguel.Application.Imoveis.ObterImovelPorId;
@@ -44,6 +45,10 @@ public sealed record DefinirCobrancaImovelRequest(
     decimal? ValorIptu,
     OpcaoTributariaCbsResidencial? OpcaoTributariaCbs = null);
 
+public sealed record CriarOpcaoImovelRequest(Guid? ClienteId, TipoOpcaoImovel Tipo, string Nome);
+
+public sealed record AtualizarOpcaoImovelRequest(string Nome);
+
 public static class ImovelEndpoints
 {
     public static IEndpointRouteBuilder MapImovelEndpoints(this IEndpointRouteBuilder app)
@@ -67,6 +72,36 @@ public static class ImovelEndpoints
         grupo.MapGet("/opcoes", async (Guid? clienteId, ISender sender, CancellationToken ct) =>
             Results.Ok(await sender.Send(new ListarOpcoesImovelQuery(clienteId), ct)))
         .WithName("ListarOpcoesImovel");
+
+        // Gestão dos tipos cadastrados pelo locador (Administrador/Gestor).
+        grupo.MapGet("/opcoes/gestao", async (Guid? clienteId, ISender sender, CancellationToken ct) =>
+            Results.Ok(await sender.Send(new ListarGestaoOpcoesImovelQuery(clienteId), ct)))
+        .WithName("ListarGestaoOpcoesImovel")
+        .RequireAuthorization(Politicas.GerenciaCadastros);
+
+        grupo.MapPost("/opcoes", async (CriarOpcaoImovelRequest req, ISender sender, CancellationToken ct) =>
+        {
+            var dto = await sender.Send(new CriarOpcaoImovelCommand(req.ClienteId, req.Tipo, req.Nome), ct);
+            return Results.Created($"/api/imoveis/opcoes/{dto.Id}", dto);
+        })
+        .WithName("CriarOpcaoImovel")
+        .RequireAuthorization(Politicas.GerenciaCadastros);
+
+        grupo.MapPut("/opcoes/{id:guid}", async (Guid id, AtualizarOpcaoImovelRequest req, ISender sender, CancellationToken ct) =>
+        {
+            var dto = await sender.Send(new AtualizarOpcaoImovelCommand(id, req.Nome), ct);
+            return dto is null ? Results.NotFound() : Results.Ok(dto);
+        })
+        .WithName("AtualizarOpcaoImovel")
+        .RequireAuthorization(Politicas.GerenciaCadastros);
+
+        grupo.MapDelete("/opcoes/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
+        {
+            var dto = await sender.Send(new RemoverOpcaoImovelCommand(id), ct);
+            return dto is null ? Results.NotFound() : Results.Ok(dto);
+        })
+        .WithName("RemoverOpcaoImovel")
+        .RequireAuthorization(Politicas.GerenciaCadastros);
 
         grupo.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
         {

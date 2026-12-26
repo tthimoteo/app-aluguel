@@ -241,6 +241,17 @@ export function FormularioImovel({
               valor={areaSetor}
               onChange={setAreaSetor}
             />
+            {clienteOpcoes ? (
+              <p className="-mt-2 text-xs text-muted-foreground sm:col-span-2">
+                <Link
+                  href={`/imoveis/opcoes?clienteId=${encodeURIComponent(clienteOpcoes)}`}
+                  className="font-medium text-primary hover:text-primary/80"
+                >
+                  Gerenciar finalidades e áreas
+                </Link>{" "}
+                (incluir, editar ou remover tipos deste locador).
+              </p>
+            ) : null}
           </>
         ) : null}
         {edicao ? (

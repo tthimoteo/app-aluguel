@@ -40,6 +40,14 @@ public class OpcaoImovel : Entity, ITenantOwned
         Nome = limpo;
         NomeChave = OpcoesImovelPadrao.Chave(limpo);
     }
+
+    public void Renomear(string nome)
+    {
+        var limpo = OpcoesImovelPadrao.Normalizar(nome)
+                    ?? throw new ArgumentException("Nome da opção é obrigatório.", nameof(nome));
+        Nome = limpo;
+        NomeChave = OpcoesImovelPadrao.Chave(limpo);
+    }
 }
 
 /// <summary>Valores iniciais de Finalidade e Área (setor), disponíveis para todo locador.</summary>

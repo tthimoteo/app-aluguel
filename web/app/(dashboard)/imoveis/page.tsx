@@ -127,12 +127,20 @@ async function ListaImoveisDoCliente({
         descricao={`Cadastro de imóveis de ${clienteNome} (UC003). Clique no imóvel para ver os dados, o locatário e o contrato.`}
         acao={
           podeIncluir ? (
-            <Link
-              href={`/imoveis/novo?clienteId=${clienteId}`}
-              className={cn(buttonVariants(), "h-9 rounded-[4px] px-4")}
-            >
-              Incluir imóvel
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/imoveis/opcoes?clienteId=${clienteId}`}
+                className={cn(buttonVariants({ variant: "outline" }), "h-9 rounded-[4px] px-4")}
+              >
+                Finalidades e áreas
+              </Link>
+              <Link
+                href={`/imoveis/novo?clienteId=${clienteId}`}
+                className={cn(buttonVariants(), "h-9 rounded-[4px] px-4")}
+              >
+                Incluir imóvel
+              </Link>
+            </div>
           ) : null
         }
       />

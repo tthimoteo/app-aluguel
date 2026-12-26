@@ -1,0 +1,181 @@
+using Aluguel.Application.Abstractions;
+using Aluguel.Application.Imoveis.GestaoOpcoesImovel;
+using Aluguel.Application.UnitTests.Fakes;
+using Aluguel.Domain.Imoveis;
+using FluentAssertions;
+using FluentValidation.TestHelper;
+using Xunit;
+
+namespace Aluguel.Application.UnitTests;
+
+public class GestaoOpcoesImovelTests
+{
+    private static readonly Guid Tenant = Guid.Parse("2e8c8210-56a6-4078-9cde-f61fd6142ae8");
+    private static readonly Guid ClienteA = Guid.Parse("6f9619ff-8b86-d011-b42d-00cf4fc964ff");
+    private static readonly Guid ClienteB = Guid.Parse("11111111-1111-1111-1111-111111111111");
+
+    private static readonly FakeCurrentUser GestorA = new(Guid.NewGuid(), ClienteA, ehAdministrador: false);
+
+    private static Imovel Comercial(Guid cliente, string? finalidade, string? area)
+    {
+        var i = new Imovel(Tenant, cliente, "Loja", TipoImovel.Comercial);
+        i.DefinirClassificacaoComercial(finalidade, area);
+        return i;
+    }
+
+    [Fact]
+    public async Task Incluir_cria_opcao_do_locador()
+    {
+        var repo = new FakeOpcaoImovelRepository();
+        var handler = new CriarOpcaoImovelCommandHandler(repo, GestorA, new FakeCurrentTenant(Tenant), new FakeAuthService());
+
+        var dto = await handler.Handle(new CriarOpcaoImovelCommand(null, TipoOpcaoImovel.AreaSetor, "  Mezanino "), default);
+
+        dto.Nome.Should().Be("Mezanino");
+        dto.Padrao.Should().BeFalse();
+        repo.Itens.Should().ContainSingle(o => o.ClienteId == ClienteA && o.Tipo == TipoOpcaoImovel.AreaSetor);
+        repo.SalvouVezes.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("galeria")]   // valor padrão
+    [InlineData("MEZANINO")]  // já cadastrado
+    public async Task Incluir_nome_repetido_falha(string nome)
+    {
+        var repo = new FakeOpcaoImovelRepository();
+        repo.Itens.Add(new OpcaoImovel(Tenant, ClienteA, TipoOpcaoImovel.AreaSetor, "Mezanino"));
+        var handler = new CriarOpcaoImovelCommandHandler(repo, GestorA, new FakeCurrentTenant(Tenant), new FakeAuthService());
+
+        await handler.Invoking(h => h.Handle(new CriarOpcaoImovelCommand(null, TipoOpcaoImovel.AreaSetor, nome), default))
+            .Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task Incluir_nome_igual_em_outro_tipo_e_permitido()
+    {
+        var repo = new FakeOpcaoImovelRepository();
+        repo.Itens.Add(new OpcaoImovel(Tenant, ClienteA, TipoOpcaoImovel.AreaSetor, "Anexo"));
+        var handler = new CriarOpcaoImovelCommandHandler(repo, GestorA, new FakeCurrentTenant(Tenant), new FakeAuthService());
+
+        var dto = await handler.Handle(new CriarOpcaoImovelCommand(null, TipoOpcaoImovel.Finalidade, "Anexo"), default);
+        dto.Tipo.Should().Be(nameof(TipoOpcaoImovel.Finalidade));
+    }
+
+    [Fact]
+    public async Task Editar_renomeia_e_atualiza_imoveis_do_locador()
+    {
+        var imoveis = new List<Imovel>
+        {
+            Comercial(ClienteA, "Showroom", "Galeria"),
+            Comercial(ClienteA, "Showroom", null),
+            Comercial(ClienteA, "Loja", null),
+        };
+        var repo = new FakeOpcaoImovelRepository(imoveis);
+        var opcao = new OpcaoImovel(Tenant, ClienteA, TipoOpcaoImovel.Finalidade, "Showroom");
+        repo.Itens.Add(opcao);
+        var handler = new AtualizarOpcaoImovelCommandHandler(repo, GestorA, new FakeAuthService());
+
+        var dto = await handler.Handle(new AtualizarOpcaoImovelCommand(opcao.Id, "Show room"), default);
+
+        dto!.Nome.Should().Be("Show room");
+        dto.QuantidadeImoveis.Should().Be(2);
+        imoveis.Select(i => i.Finalidade).Should().Equal("Show room", "Show room", "Loja");
+        imoveis[0].AreaSetor.Should().Be("Galeria");
+    }
+
+    [Fact]
+    public async Task Editar_so_mudando_maiusculas_da_propria_opcao_e_permitido()
+    {
+        var repo = new FakeOpcaoImovelRepository();
+        var opcao = new OpcaoImovel(Tenant, ClienteA, TipoOpcaoImovel.Finalidade, "showroom");
+        repo.Itens.Add(opcao);
+        var handler = new AtualizarOpcaoImovelCommandHandler(repo, GestorA, new FakeAuthService());
+
+        var dto = await handler.Handle(new AtualizarOpcaoImovelCommand(opcao.Id, "Showroom"), default);
+        dto!.Nome.Should().Be("Showroom");
+    }
+
+    [Fact]
+    public async Task Editar_para_nome_padrao_falha()
+    {
+        var repo = new FakeOpcaoImovelRepository();
+        var opcao = new OpcaoImovel(Tenant, ClienteA, TipoOpcaoImovel.Finalidade, "Showroom");
+        repo.Itens.Add(opcao);
+        var handler = new AtualizarOpcaoImovelCommandHandler(repo, GestorA, new FakeAuthService());
+
+        await handler.Invoking(h => h.Handle(new AtualizarOpcaoImovelCommand(opcao.Id, "LOJA"), default))
+            .Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task Remover_deixa_campo_em_branco_nos_imoveis_sem_validar_uso()
+    {
+        var imoveis = new List<Imovel>
+        {
+            Comercial(ClienteA, "Loja", "Mezanino"),
+            Comercial(ClienteA, null, "Mezanino"),
+            Comercial(ClienteB, null, "Mezanino"),
+        };
+        var repo = new FakeOpcaoImovelRepository(imoveis);
+        var opcao = new OpcaoImovel(Tenant, ClienteA, TipoOpcaoImovel.AreaSetor, "Mezanino");
+        repo.Itens.Add(opcao);
+        var handler = new RemoverOpcaoImovelCommandHandler(repo, GestorA, new FakeAuthService());
+
+        var dto = await handler.Handle(new RemoverOpcaoImovelCommand(opcao.Id), default);
+
+        dto!.ImoveisAfetados.Should().Be(2);
+        repo.Itens.Should().BeEmpty();
+        imoveis[0].AreaSetor.Should().BeNull();
+        imoveis[0].Finalidade.Should().Be("Loja");
+        imoveis[1].AreaSetor.Should().BeNull();
+        imoveis[2].AreaSetor.Should().Be("Mezanino"); // outro locador não é afetado
+    }
+
+    [Fact]
+    public async Task Remover_opcao_de_locador_sem_vinculo_falha()
+    {
+        var repo = new FakeOpcaoImovelRepository();
+        var opcao = new OpcaoImovel(Tenant, ClienteB, TipoOpcaoImovel.AreaSetor, "Mezanino");
+        repo.Itens.Add(opcao);
+        var handler = new RemoverOpcaoImovelCommandHandler(repo, GestorA, new FakeAuthService());
+
+        await handler.Invoking(h => h.Handle(new RemoverOpcaoImovelCommand(opcao.Id), default))
+            .Should().ThrowAsync<Exception>();
+        repo.Itens.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Remover_inexistente_retorna_null()
+    {
+        var handler = new RemoverOpcaoImovelCommandHandler(new FakeOpcaoImovelRepository(), GestorA, new FakeAuthService());
+        (await handler.Handle(new RemoverOpcaoImovelCommand(Guid.NewGuid()), default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Listar_traz_padrao_e_cadastradas_com_uso()
+    {
+        var imoveis = new List<Imovel> { Comercial(ClienteA, "Loja", "Mezanino"), Comercial(ClienteA, "Loja", null) };
+        var repo = new FakeOpcaoImovelRepository(imoveis);
+        repo.Itens.Add(new OpcaoImovel(Tenant, ClienteA, TipoOpcaoImovel.AreaSetor, "Mezanino"));
+        var handler = new ListarGestaoOpcoesImovelQueryHandler(repo, GestorA, new FakeAuthService());
+
+        var dto = await handler.Handle(new ListarGestaoOpcoesImovelQuery(null), default);
+
+        dto.Finalidades.Should().HaveCount(4).And.OnlyContain(i => i.Padrao && i.Id == null);
+        dto.Finalidades.Single(i => i.Nome == "Loja").QuantidadeImoveis.Should().Be(2);
+        var mezanino = dto.AreasSetor.Single(i => i.Nome == "Mezanino");
+        mezanino.Padrao.Should().BeFalse();
+        mezanino.Id.Should().NotBeNull();
+        mezanino.QuantidadeImoveis.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Validator_nome_vazio_ou_longo_falha()
+    {
+        var v = new CriarOpcaoImovelCommandValidator();
+        (await v.TestValidateAsync(new CriarOpcaoImovelCommand(ClienteA, TipoOpcaoImovel.Finalidade, " ")))
+            .ShouldHaveValidationErrorFor(x => x.Nome);
+        (await v.TestValidateAsync(new CriarOpcaoImovelCommand(ClienteA, TipoOpcaoImovel.Finalidade, new string('x', 61))))
+            .ShouldHaveValidationErrorFor(x => x.Nome);
+    }
+}

@@ -328,6 +328,22 @@ export type OpcoesImovel = {
   areasSetor: string[];
 };
 
+export type TipoOpcaoImovel = "Finalidade" | "AreaSetor";
+
+/** Item da gestão: padrão (fixo, `id` nulo) ou cadastrado pelo locador. */
+export type OpcaoImovelItem = {
+  id: string | null;
+  tipo: TipoOpcaoImovel;
+  nome: string;
+  padrao: boolean;
+  quantidadeImoveis: number;
+};
+
+export type OpcoesImovelGestao = {
+  finalidades: OpcaoImovelItem[];
+  areasSetor: OpcaoImovelItem[];
+};
+
 export type Inquilino = {
   id: string;
   tenantId: string;
