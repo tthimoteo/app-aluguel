@@ -38,6 +38,7 @@ export default async function HomePage({
   const opcoesStatus = ehAdmin ? OPCOES_STATUS_LOCADOR : OPCOES_STATUS_IMOVEL;
   const statusApi = statusParaApi(status, opcoesStatus);
   const rotulo = rotuloStatus(status, opcoesStatus);
+  const rotuloContador = statusApi ? rotulo : "Total";
 
   const [imoveis, contratos, planos, clientes, resumoCobranca] = await Promise.all([
     api.imoveis({ take: ehAdmin ? 1 : 8, status: ehAdmin ? "Ativo" : statusApi }),
@@ -78,13 +79,13 @@ export default async function HomePage({
           <IndicadorCard
             titulo="Locadores"
             valor={clientes?.total ?? 0}
-            detalhe={`${rotulo} na plataforma`}
+            detalhe={`${rotuloContador} na plataforma`}
           />
         ) : null}
         <IndicadorCard
           titulo="Imóveis"
           valor={imoveis.total}
-          detalhe={ehAdmin ? "Ativos na plataforma" : `${rotulo} no cadastro`}
+          detalhe={ehAdmin ? "Ativos na plataforma" : `${rotuloContador} no cadastro`}
         />
         {ehAdmin ? null : (
           <IndicadorCard
