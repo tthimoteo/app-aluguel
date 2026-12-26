@@ -15,17 +15,18 @@ public sealed record ObterPainelRelatoriosQuery(
 
 public sealed class ObterPainelRelatoriosQueryHandler(
     IRelatorioRepository relatorios,
-    ICurrentUser currentUser) : IRequestHandler<ObterPainelRelatoriosQuery, RelatorioPainelDto>
+    ICurrentUser currentUser,
+    IAuthService auth) : IRequestHandler<ObterPainelRelatoriosQuery, RelatorioPainelDto>
 {
-    public Task<RelatorioPainelDto> Handle(ObterPainelRelatoriosQuery request, CancellationToken cancellationToken)
+    public async Task<RelatorioPainelDto> Handle(ObterPainelRelatoriosQuery request, CancellationToken cancellationToken)
     {
-        var clienteId = EscopoCliente.Resolver(currentUser, request.ClienteId);
+        var clienteId = await EscopoVinculo.ResolverListagemAsync(currentUser, request.ClienteId, auth, cancellationToken);
         if (!currentUser.EhAdministrador && clienteId is null)
             throw new InvalidOperationException("Selecione um cliente no contexto da sessão.");
 
         var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
 
-        return relatorios.ObterPainelAsync(
+        return await relatorios.ObterPainelAsync(
             clienteId,
             request.ImovelId,
             request.Ano,

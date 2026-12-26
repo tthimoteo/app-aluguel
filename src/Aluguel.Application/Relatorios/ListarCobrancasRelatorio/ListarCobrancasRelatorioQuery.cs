@@ -20,32 +20,35 @@ public sealed record ExportarCobrancasRelatorioXlsxQuery(ListarCobrancasRelatori
 
 public sealed class ListarCobrancasRelatorioQueryHandler(
     IRelatorioRepository relatorios,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    IAuthService auth)
     : IRequestHandler<ListarCobrancasRelatorioQuery, RelatorioCobrancasDto>
 {
     public Task<RelatorioCobrancasDto> Handle(ListarCobrancasRelatorioQuery request, CancellationToken ct) =>
-        ConsultaCobrancasRelatorio.ExecutarAsync(relatorios, currentUser, request, ct);
+        ConsultaCobrancasRelatorio.ExecutarAsync(relatorios, currentUser, auth, request, ct);
 }
 
 public sealed class ExportarCobrancasRelatorioXlsxQueryHandler(
     IRelatorioRepository relatorios,
     ICurrentUser currentUser,
+    IAuthService auth,
     IRelatorioCobrancasXlsxGenerator xlsx)
     : IRequestHandler<ExportarCobrancasRelatorioXlsxQuery, byte[]>
 {
     public async Task<byte[]> Handle(ExportarCobrancasRelatorioXlsxQuery request, CancellationToken ct)
     {
-        var relatorio = await ConsultaCobrancasRelatorio.ExecutarAsync(relatorios, currentUser, request.Filtro, ct);
+        var relatorio = await ConsultaCobrancasRelatorio.ExecutarAsync(relatorios, currentUser, auth, request.Filtro, ct);
         return xlsx.Gerar(relatorio, DateTimeOffset.UtcNow);
     }
 }
 
 internal static class ConsultaCobrancasRelatorio
 {
-    public static Task<RelatorioCobrancasDto> ExecutarAsync(
-        IRelatorioRepository relatorios, ICurrentUser currentUser, ListarCobrancasRelatorioQuery q, CancellationToken ct)
+    public static async Task<RelatorioCobrancasDto> ExecutarAsync(
+        IRelatorioRepository relatorios, ICurrentUser currentUser, IAuthService auth,
+        ListarCobrancasRelatorioQuery q, CancellationToken ct)
     {
-        var clienteId = EscopoCliente.Resolver(currentUser, q.ClienteId);
+        var clienteId = await EscopoVinculo.ResolverListagemAsync(currentUser, q.ClienteId, auth, ct);
         if (!currentUser.EhAdministrador && clienteId is null)
             throw new InvalidOperationException("Selecione um locador no contexto da sessão.");
         if (q.DataInicio is { } de && q.DataFim is { } ate && de > ate)
@@ -56,6 +59,6 @@ internal static class ConsultaCobrancasRelatorio
             OpcoesImovelPadrao.Normalizar(q.Finalidade),
             OpcoesImovelPadrao.Normalizar(q.AreaSetor),
             q.Status);
-        return relatorios.ListarCobrancasAsync(filtro, DateOnly.FromDateTime(DateTime.UtcNow), ct);
+        return await relatorios.ListarCobrancasAsync(filtro, DateOnly.FromDateTime(DateTime.UtcNow), ct);
     }
 }

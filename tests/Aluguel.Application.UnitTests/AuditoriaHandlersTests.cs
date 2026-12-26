@@ -1,3 +1,4 @@
+using Aluguel.Application.Abstractions;
 using Aluguel.Application.Imoveis;
 using Aluguel.Application.Auditoria.ListarAuditoria;
 using Aluguel.Application.Imoveis.CriarImovel;
@@ -45,12 +46,32 @@ public class AuditoriaHandlersTests
             null, new { nome = "B" });
 
         var analista = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false, nome: "Ana");
-        var handler = new ListarAuditoriaQueryHandler(auditoria, analista);
+        var handler = new ListarAuditoriaQueryHandler(auditoria, analista, new FakeAuthService());
 
         var pagina = await handler.Handle(new ListarAuditoriaQuery(Take: 50), default);
 
         pagina.Total.Should().Be(1);
         pagina.Itens.Should().ContainSingle(i => i.ClienteId == ClienteA);
+    }
+
+    [Fact]
+    public async Task Listar_nao_admin_ve_outro_locador_so_com_vinculo()
+    {
+        var auditoria = new FakeAuditoriaService();
+        var outro = Guid.NewGuid();
+        await auditoria.RegistrarAsync(AcaoAuditoria.Cadastro, TabelaAuditoria.Imovel, Guid.NewGuid(), ClienteA, null, new { });
+        await auditoria.RegistrarAsync(AcaoAuditoria.Cadastro, TabelaAuditoria.Imovel, Guid.NewGuid(), outro, null, new { });
+        var analista = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false, nome: "Ana");
+
+        var comVinculo = new FakeAuthService();
+        comVinculo.Vinculos.Add(new VinculoClienteDto(outro, "Outro", "Analista", "Ativo"));
+        var pagina = await new ListarAuditoriaQueryHandler(auditoria, analista, comVinculo)
+            .Handle(new ListarAuditoriaQuery(ClienteId: outro), default);
+        pagina.Itens.Should().ContainSingle(i => i.ClienteId == outro);
+
+        await new ListarAuditoriaQueryHandler(auditoria, analista, new FakeAuthService())
+            .Invoking(h => h.Handle(new ListarAuditoriaQuery(ClienteId: outro), default))
+            .Should().ThrowAsync<InvalidOperationException>();
     }
 
     [Fact]
@@ -62,7 +83,7 @@ public class AuditoriaHandlersTests
         await auditoria.RegistrarAsync(AcaoAuditoria.Alteracao, TabelaAuditoria.Usuario, Guid.NewGuid(), outro, null, new { });
 
         var admin = new FakeCurrentUser(Guid.NewGuid(), null, ehAdministrador: true, nome: "Admin");
-        var handler = new ListarAuditoriaQueryHandler(auditoria, admin);
+        var handler = new ListarAuditoriaQueryHandler(auditoria, admin, new FakeAuthService());
 
         var todos = await handler.Handle(new ListarAuditoriaQuery(), default);
         todos.Total.Should().Be(2);
