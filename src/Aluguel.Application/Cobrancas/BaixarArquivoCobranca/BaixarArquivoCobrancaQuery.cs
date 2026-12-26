@@ -12,7 +12,8 @@ public sealed class BaixarArquivoCobrancaQueryHandler(
     IClienteRepository clientes,
     IPlanoRepository planos,
     IFileStorage storage,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    IAuthService auth)
     : IRequestHandler<BaixarArquivoCobrancaQuery, ArquivoCobrancaDto?>
 {
     public const string BucketNfseXml = "nfse-xml";
@@ -23,7 +24,7 @@ public sealed class BaixarArquivoCobrancaQueryHandler(
     public async Task<ArquivoCobrancaDto?> Handle(BaixarArquivoCobrancaQuery request, CancellationToken cancellationToken)
     {
         var nfse = await cobrancas.ObterNfseAsync(request.Id, cancellationToken);
-        if (nfse is null || !EscopoCliente.PodeAcessar(currentUser, nfse.ClienteId))
+        if (nfse is null || !await EscopoVinculo.PodeAcessarAsync(currentUser, nfse.ClienteId, auth, cancellationToken))
             return null;
 
         await AcessoCobranca.GarantirPlanoPermiteAsync(

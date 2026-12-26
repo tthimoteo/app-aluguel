@@ -10,19 +10,22 @@ public sealed class ObterResumoCobrancasQueryHandler(
     ICobrancaRepository cobrancas,
     IClienteRepository clientes,
     IPlanoRepository planos,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    IAuthService auth)
     : IRequestHandler<ObterResumoCobrancasQuery, CobrancaResumoDto>
 {
     public async Task<CobrancaResumoDto> Handle(
         ObterResumoCobrancasQuery request, CancellationToken cancellationToken)
     {
-        var clienteEscopo = EscopoCliente.Resolver(currentUser, request.ClienteId);
+        var clienteEscopo = currentUser.EhAdministrador
+            ? request.ClienteId
+            : request.ClienteId ?? currentUser.ClienteId;
         if (!currentUser.EhAdministrador && clienteEscopo is null)
             return new CobrancaResumoDto(0, 0);
 
         if (clienteEscopo is { } cid)
         {
-            if (!EscopoCliente.PodeAcessar(currentUser, cid))
+            if (!await EscopoVinculo.PodeAcessarAsync(currentUser, cid, auth, cancellationToken))
                 return new CobrancaResumoDto(0, 0);
 
             await AcessoCobranca.GarantirPlanoPermiteAsync(

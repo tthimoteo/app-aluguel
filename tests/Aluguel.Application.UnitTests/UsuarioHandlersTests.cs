@@ -217,6 +217,24 @@ public class UsuarioHandlersTests
     }
 
     [Fact]
+    public async Task Listar_filtra_pelo_status_do_vinculo()
+    {
+        var service = new FakeUsuarioService();
+        service.Itens.Add(Usuario(Guid.NewGuid(), ClienteA));
+        service.Itens.Add(Usuario(Guid.NewGuid(), ClienteA, "Inativo"));
+
+        var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
+        var handler = new ListarUsuariosQueryHandler(service, gestor, Auth());
+
+        var ativos = await handler.Handle(new ListarUsuariosQuery(Status: StatusUsuario.Ativo), default);
+        var todos = await handler.Handle(new ListarUsuariosQuery(), default);
+
+        ativos.Total.Should().Be(1);
+        ativos.Itens.Should().OnlyContain(u => u.Status == "Ativo");
+        todos.Total.Should().Be(2);
+    }
+
+    [Fact]
     public async Task Listar_como_gestor_sem_vinculo_lanca()
     {
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);

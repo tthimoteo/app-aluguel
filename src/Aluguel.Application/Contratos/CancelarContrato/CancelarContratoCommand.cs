@@ -10,13 +10,14 @@ public sealed record CancelarContratoCommand(Guid Id) : IRequest<ContratoDto?>;
 public sealed class CancelarContratoCommandHandler(
     IContratoRepository repositorio,
     IImovelRepository imoveis,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    IAuthService auth)
     : IRequestHandler<CancelarContratoCommand, ContratoDto?>
 {
     public async Task<ContratoDto?> Handle(CancelarContratoCommand request, CancellationToken cancellationToken)
     {
         var contrato = await repositorio.ObterPorIdAsync(request.Id, cancellationToken);
-        if (contrato is null || !EscopoCliente.PodeAcessar(currentUser, contrato.ClienteId))
+        if (contrato is null || !await EscopoVinculo.PodeAcessarAsync(currentUser, contrato.ClienteId, auth, cancellationToken, exigirGestor: true))
             return null;
 
         contrato.Cancelar();

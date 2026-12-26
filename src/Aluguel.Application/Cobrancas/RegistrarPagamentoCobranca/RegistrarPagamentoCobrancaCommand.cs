@@ -21,6 +21,7 @@ public sealed class RegistrarPagamentoCobrancaCommandHandler(
     IFileStorage storage,
     IReciboPagamentoPdfGenerator reciboPdf,
     ICurrentUser currentUser,
+    IAuthService auth,
     IAuditoriaService auditoria)
     : IRequestHandler<RegistrarPagamentoCobrancaCommand, CobrancaDetalheDto>
 {
@@ -35,7 +36,7 @@ public sealed class RegistrarPagamentoCobrancaCommandHandler(
         if (nfse.Status == StatusNfse.Cancelada)
             throw new InvalidOperationException("Esta cobrança foi removida e não pode receber pagamento.");
 
-        if (!EscopoCliente.PodeAcessar(currentUser, nfse.ClienteId))
+        if (!await EscopoVinculo.PodeAcessarAsync(currentUser, nfse.ClienteId, auth, cancellationToken))
             throw new InvalidOperationException("Sem permissão para marcar pagamento desta cobrança.");
 
         await AcessoCobranca.GarantirPlanoPermiteAsync(

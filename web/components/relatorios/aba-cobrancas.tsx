@@ -62,7 +62,7 @@ export function AbaCobrancasRelatorio({
   const [filtros, setFiltros] = useState<Filtros>({
     dataInicio: periodoInicial.dataInicio ?? "",
     dataFim: periodoInicial.dataFim ?? "",
-    clienteId: ehAdmin ? (clienteInicial ?? "") : "",
+    clienteId: clienteInicial ?? "",
     tipo: "",
     finalidade: "",
     areaSetor: "",
@@ -130,11 +130,11 @@ export function AbaCobrancasRelatorio({
           <Input id="cob-dataFim" type="date" value={filtros.dataFim}
             onChange={(e) => set("dataFim")(e.target.value)} className="h-9 rounded-[4px]" />
         </Campo>
-        {ehAdmin ? (
+        {ehAdmin || clientes.length > 1 ? (
           <Campo rotulo="Locador" htmlFor="cob-clienteId">
             <select id="cob-clienteId" value={filtros.clienteId}
               onChange={(e) => set("clienteId")(e.target.value)} className={selectClass}>
-              <option value="">Todos</option>
+              {ehAdmin ? <option value="">Todos</option> : null}
               {clientes.map((c) => (
                 <option key={c.id} value={c.id}>{c.nome}</option>
               ))}

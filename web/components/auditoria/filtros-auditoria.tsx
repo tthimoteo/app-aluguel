@@ -30,12 +30,15 @@ export function FiltrosAuditoria({
   clienteId,
   clientes,
   mostrarCliente,
+  permitirTodos = true,
 }: {
   tabela?: string;
   acao?: string;
   clienteId?: string;
   clientes?: OpcaoFiltro[];
   mostrarCliente?: boolean;
+  /** Opção "Todos" (somente Administrador); os demais escolhem entre os locadores vinculados. */
+  permitirTodos?: boolean;
 }) {
   return (
     <form
@@ -68,7 +71,7 @@ export function FiltrosAuditoria({
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="clienteId">Locador</Label>
           <select id="clienteId" name="clienteId" defaultValue={clienteId ?? ""} className={selectClass}>
-            <option value="">Todos</option>
+            {permitirTodos ? <option value="">Todos</option> : null}
             {(clientes ?? []).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nome}

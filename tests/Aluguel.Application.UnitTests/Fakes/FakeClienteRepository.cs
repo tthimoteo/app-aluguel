@@ -13,11 +13,13 @@ public sealed class FakeClienteRepository : IClienteRepository
         Task.FromResult(Itens.FirstOrDefault(c => c.Id == id));
 
     public Task<IReadOnlyList<Cliente>> ListarAsync(string? termo, TipoPessoa? tipoPessoa,
-        int skip, int take, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<Cliente>>(Itens.Skip(skip).Take(take).ToList());
+        int skip, int take, CancellationToken ct = default, StatusCliente? status = null) =>
+        Task.FromResult<IReadOnlyList<Cliente>>(
+            Itens.Where(c => status == null || c.Status == status).Skip(skip).Take(take).ToList());
 
-    public Task<int> ContarAsync(string? termo, TipoPessoa? tipoPessoa, CancellationToken ct = default) =>
-        Task.FromResult(Itens.Count);
+    public Task<int> ContarAsync(string? termo, TipoPessoa? tipoPessoa, CancellationToken ct = default,
+        StatusCliente? status = null) =>
+        Task.FromResult(Itens.Count(c => status == null || c.Status == status));
 
     public Task<bool> CpfEmUsoAsync(string cpf, Guid? ignorarId, CancellationToken ct = default) =>
         Task.FromResult(Itens.Any(c => c.Cpf == cpf && c.Id != ignorarId));

@@ -33,6 +33,7 @@ public sealed class CriarContratoCommandHandler(
     IInquilinoRepository inquilinos,
     ICurrentTenant tenant,
     ICurrentUser currentUser,
+    IAuthService auth,
     IAuditoriaService auditoria)
     : IRequestHandler<CriarContratoCommand, ContratoDto>
 {
@@ -42,11 +43,11 @@ public sealed class CriarContratoCommandHandler(
             ?? throw new InvalidOperationException("Tenant não resolvido no token da requisição.");
 
         var imovel = await imoveis.ObterPorIdAsync(request.ImovelId, cancellationToken);
-        if (imovel is null || !EscopoCliente.PodeAcessar(currentUser, imovel.ClienteId))
+        if (imovel is null || !await EscopoVinculo.PodeAcessarAsync(currentUser, imovel.ClienteId, auth, cancellationToken, exigirGestor: true))
             throw new InvalidOperationException("Imóvel não encontrado.");
 
         var inquilino = await inquilinos.ObterPorIdAsync(request.InquilinoId, cancellationToken);
-        if (inquilino is null || !EscopoCliente.PodeAcessar(currentUser, inquilino.ClienteId))
+        if (inquilino is null || !await EscopoVinculo.PodeAcessarAsync(currentUser, inquilino.ClienteId, auth, cancellationToken, exigirGestor: true))
             throw new InvalidOperationException("Inquilino não encontrado.");
 
         if (inquilino.ClienteId != imovel.ClienteId)

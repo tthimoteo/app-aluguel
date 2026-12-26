@@ -11,7 +11,8 @@ public sealed class ObterCobrancaQueryHandler(
     ICobrancaRepository cobrancas,
     IClienteRepository clientes,
     IPlanoRepository planos,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    IAuthService auth)
     : IRequestHandler<ObterCobrancaQuery, CobrancaDetalheDto?>
 {
     public async Task<CobrancaDetalheDto?> Handle(ObterCobrancaQuery request, CancellationToken cancellationToken)
@@ -19,7 +20,7 @@ public sealed class ObterCobrancaQueryHandler(
         var detalhe = await cobrancas.ObterDetalheAsync(request.Id, cancellationToken);
         if (detalhe is null
             || detalhe.StatusNfse == nameof(StatusNfse.Cancelada)
-            || !EscopoCliente.PodeAcessar(currentUser, detalhe.ClienteId))
+            || !await EscopoVinculo.PodeAcessarAsync(currentUser, detalhe.ClienteId, auth, cancellationToken))
             return null;
 
         await AcessoCobranca.GarantirPlanoPermiteAsync(

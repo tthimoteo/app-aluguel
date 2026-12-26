@@ -23,6 +23,7 @@ public sealed record AtualizarImovelCommand(
 public sealed class AtualizarImovelCommandHandler(
     IImovelRepository repositorio,
     ICurrentUser currentUser,
+    IAuthService auth,
     IAuditoriaService auditoria,
     CatalogoOpcoesImovel catalogo)
     : IRequestHandler<AtualizarImovelCommand, ImovelDto?>
@@ -30,7 +31,7 @@ public sealed class AtualizarImovelCommandHandler(
     public async Task<ImovelDto?> Handle(AtualizarImovelCommand request, CancellationToken cancellationToken)
     {
         var imovel = await repositorio.ObterPorIdAsync(request.Id, cancellationToken);
-        if (imovel is null || !EscopoCliente.PodeAcessar(currentUser, imovel.ClienteId))
+        if (imovel is null || !await EscopoVinculo.PodeAcessarAsync(currentUser, imovel.ClienteId, auth, cancellationToken, exigirGestor: true))
             return null;
 
         if (request.Status == StatusAtivoInativo.Ativo

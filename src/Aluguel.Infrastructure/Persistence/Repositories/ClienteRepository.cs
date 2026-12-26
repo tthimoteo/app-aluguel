@@ -14,16 +14,17 @@ public class ClienteRepository(AppDbContext db) : IClienteRepository
         db.Clientes.FirstOrDefaultAsync(c => c.Id == id, ct);
 
     public async Task<IReadOnlyList<Cliente>> ListarAsync(string? termo, TipoPessoa? tipoPessoa,
-        int skip, int take, CancellationToken ct = default) =>
-        await Filtrar(termo, tipoPessoa)
+        int skip, int take, CancellationToken ct = default, StatusCliente? status = null) =>
+        await Filtrar(termo, tipoPessoa, status)
             .AsNoTracking()
             .OrderByDescending(c => c.CreatedAt)
             .Skip(skip)
             .Take(take)
             .ToListAsync(ct);
 
-    public Task<int> ContarAsync(string? termo, TipoPessoa? tipoPessoa, CancellationToken ct = default) =>
-        Filtrar(termo, tipoPessoa).CountAsync(ct);
+    public Task<int> ContarAsync(string? termo, TipoPessoa? tipoPessoa, CancellationToken ct = default,
+        StatusCliente? status = null) =>
+        Filtrar(termo, tipoPessoa, status).CountAsync(ct);
 
     public Task<bool> CpfEmUsoAsync(string cpf, Guid? ignorarId, CancellationToken ct = default) =>
         db.Clientes.AnyAsync(c => c.Cpf == cpf && (ignorarId == null || c.Id != ignorarId), ct);
@@ -35,9 +36,12 @@ public class ClienteRepository(AppDbContext db) : IClienteRepository
 
     public Task<int> SalvarAlteracoesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 
-    private IQueryable<Cliente> Filtrar(string? termo, TipoPessoa? tipoPessoa)
+    private IQueryable<Cliente> Filtrar(string? termo, TipoPessoa? tipoPessoa, StatusCliente? status = null)
     {
         var query = db.Clientes.AsQueryable();
+
+        if (status is { } st)
+            query = query.Where(c => c.Status == st);
 
         if (tipoPessoa is { } tp)
             query = query.Where(c => c.TipoPessoa == tp);

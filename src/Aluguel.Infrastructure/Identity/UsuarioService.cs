@@ -35,13 +35,31 @@ public class UsuarioService(UserManager<AppUser> userManager, AppDbContext db, I
     }
 
     public async Task<IReadOnlyList<UsuarioDto>> ListarAsync(Guid clienteId, string? termo,
-        int skip, int take, CancellationToken ct = default)
+        int skip, int take, CancellationToken ct = default, StatusUsuario? status = null)
+    {
+        var pares = await ConsultaListagem(clienteId, termo, status)
+            .OrderBy(x => x.User.Nome)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(ct);
+
+        return pares.Select(p => p.User.ParaDto(p.Vinculo)).ToList();
+    }
+
+    public Task<int> ContarAsync(Guid clienteId, string? termo, CancellationToken ct = default,
+        StatusUsuario? status = null) =>
+        ConsultaListagem(clienteId, termo, status).CountAsync(ct);
+
+    private IQueryable<UsuarioVinculo> ConsultaListagem(Guid clienteId, string? termo, StatusUsuario? status)
     {
         var query =
             from v in ConsultaVinculos().AsNoTracking()
             join u in ConsultaUsuarios().AsNoTracking() on v.UsuarioId equals u.Id
             where v.ClienteId == clienteId
-            select new { User = u, Vinculo = v };
+            select new UsuarioVinculo { User = u, Vinculo = v };
+
+        if (status is { } st)
+            query = query.Where(x => x.Vinculo.Status == st);
 
         if (!string.IsNullOrWhiteSpace(termo))
         {
@@ -51,36 +69,7 @@ public class UsuarioService(UserManager<AppUser> userManager, AppDbContext db, I
                 (x.User.Email != null && EF.Functions.ILike(x.User.Email, padrao)));
         }
 
-        var pares = await query
-            .OrderBy(x => x.User.Nome)
-            .Skip(skip)
-            .Take(take)
-            .ToListAsync(ct);
-
-        return pares.Select(p => p.User.ParaDto(p.Vinculo)).ToList();
-    }
-
-    public async Task<int> ContarAsync(Guid clienteId, string? termo, CancellationToken ct = default)
-    {
-        var query =
-            from v in ConsultaVinculos()
-            join u in ConsultaUsuarios() on v.UsuarioId equals u.Id
-            where v.ClienteId == clienteId
-            select u.Id;
-
-        if (!string.IsNullOrWhiteSpace(termo))
-        {
-            var padrao = $"%{termo.Trim()}%";
-            query =
-                from v in ConsultaVinculos()
-                join u in ConsultaUsuarios() on v.UsuarioId equals u.Id
-                where v.ClienteId == clienteId
-                      && (EF.Functions.ILike(u.Nome, padrao)
-                          || (u.Email != null && EF.Functions.ILike(u.Email, padrao)))
-                select u.Id;
-        }
-
-        return await query.CountAsync(ct);
+        return query;
     }
 
     public Task<bool> EmailEmUsoAsync(string email, Guid? ignorarId, CancellationToken ct = default)
@@ -292,6 +281,12 @@ public class UsuarioService(UserManager<AppUser> userManager, AppDbContext db, I
             return;
         user.Status = desejado;
         await userManager.UpdateAsync(user);
+    }
+
+    private sealed class UsuarioVinculo
+    {
+        public required AppUser User { get; init; }
+        public required UsuarioCliente Vinculo { get; init; }
     }
 
     private IQueryable<AppUser> ConsultaUsuarios() =>

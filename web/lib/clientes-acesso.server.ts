@@ -5,10 +5,12 @@ import { requireSession, temPerfil } from "@/lib/auth/session";
 export async function listarClientesAcessiveis(opts?: {
   termo?: string;
   somenteGestor?: boolean;
+  /** Só para o Administrador (lista de locadores da plataforma); indefinido = todos. */
+  status?: string;
 }): Promise<ClienteOpcao[]> {
   const usuario = await requireSession();
   if (temPerfil(usuario, "Administrador")) {
-    const pagina = await api.clientes({ termo: opts?.termo, take: 50 });
+    const pagina = await api.clientes({ termo: opts?.termo, take: 50, status: opts?.status });
     return pagina.itens.map((c) => ({
       id: c.id,
       nome: c.nomeExibicao,

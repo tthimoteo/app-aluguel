@@ -83,10 +83,10 @@ public class RelatoriosCobrancasTributosTests
     {
         var repo = new FakeRelatorioRepository();
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new ListarCobrancasRelatorioQueryHandler(repo, gestor);
+        var handler = new ListarCobrancasRelatorioQueryHandler(repo, gestor, new FakeAuthService());
 
         await handler.Handle(new ListarCobrancasRelatorioQuery(
-            ClienteId: Guid.NewGuid(), Tipo: TipoImovel.Comercial, Finalidade: "  loja ", AreaSetor: " ",
+            Tipo: TipoImovel.Comercial, Finalidade: "  loja ", AreaSetor: " ",
             Status: StatusCobrancaRelatorio.Atrasado), default);
 
         repo.Filtro!.ClienteId.Should().Be(ClienteA);
@@ -97,10 +97,28 @@ public class RelatoriosCobrancasTributosTests
     }
 
     [Fact]
+    public async Task Consulta_de_gestor_em_outro_locador_exige_vinculo()
+    {
+        var repo = new FakeRelatorioRepository();
+        var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
+        var outro = Guid.NewGuid();
+        var auth = new FakeAuthService();
+        auth.Vinculos.Add(new VinculoClienteDto(outro, "Outro", "Analista", "Ativo"));
+
+        await new ListarCobrancasRelatorioQueryHandler(repo, gestor, auth)
+            .Handle(new ListarCobrancasRelatorioQuery(ClienteId: outro), default);
+        repo.Filtro!.ClienteId.Should().Be(outro);
+
+        await new ListarCobrancasRelatorioQueryHandler(repo, gestor, new FakeAuthService())
+            .Invoking(h => h.Handle(new ListarCobrancasRelatorioQuery(ClienteId: Guid.NewGuid()), default))
+            .Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
     public async Task Consulta_com_periodo_invertido_falha()
     {
         var admin = new FakeCurrentUser(Guid.NewGuid(), null, ehAdministrador: true);
-        var handler = new ListarCobrancasRelatorioQueryHandler(new FakeRelatorioRepository(), admin);
+        var handler = new ListarCobrancasRelatorioQueryHandler(new FakeRelatorioRepository(), admin, new FakeAuthService());
 
         await handler.Invoking(h => h.Handle(new ListarCobrancasRelatorioQuery(
                 DataInicio: new DateOnly(2027, 2, 1), DataFim: new DateOnly(2027, 1, 1)), default))

@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/data/page-header";
 import { PainelRelatorios } from "@/components/relatorios/painel-relatorios";
 import { ApiError, api } from "@/lib/api/server";
 import { requireSession, temPerfil } from "@/lib/auth/session";
+import { listarClientesAcessiveis } from "@/lib/clientes-acesso.server";
 import { nomeCliente } from "@/lib/format";
 import { redirect } from "next/navigation";
 
@@ -29,6 +30,7 @@ export default async function RelatoriosPage({
   let painel;
   let imoveisPagina: Awaited<ReturnType<typeof api.imoveis>>;
   let clientesPagina: Awaited<ReturnType<typeof api.clientes>> | null;
+  let locadoresVinculados: { id: string; nome: string }[] = [];
   try {
     [painel, imoveisPagina, clientesPagina] = await Promise.all([
       api.relatorioPainel({
@@ -43,6 +45,7 @@ export default async function RelatoriosPage({
       api.imoveis({ take: 100, clienteId: clienteId ?? undefined }),
       ehAdmin ? api.clientes({ take: 100 }) : Promise.resolve(null),
     ]);
+    locadoresVinculados = ehAdmin ? [] : await listarClientesAcessiveis();
   } catch (e) {
     if (e instanceof ApiError) {
       return (
@@ -62,8 +65,12 @@ export default async function RelatoriosPage({
   }
 
   const imoveis = imoveisPagina.itens.map((i) => ({ id: i.id, nome: i.nome }));
-  const clientes =
-    clientesPagina?.itens.map((c) => ({ id: c.id, nome: nomeCliente(c) })) ?? [];
+  // Gestor/Analista com mais de um locador escolhe entre os seus; o Administrador, entre todos.
+  const clientes = ehAdmin
+    ? (clientesPagina?.itens.map((c) => ({ id: c.id, nome: nomeCliente(c) })) ?? [])
+    : locadoresVinculados.length > 1
+      ? locadoresVinculados.map((c) => ({ id: c.id, nome: c.nome }))
+      : [];
 
   return (
     <div>

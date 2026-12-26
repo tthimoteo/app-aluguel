@@ -26,7 +26,7 @@ export default async function ImovelPage({
   }
 
   const [contratos, vinculadosPagina, inquilinosCliente] = await Promise.all([
-    api.contratos({ imovelId: id, take: 100 }),
+    api.contratos({ clienteId: imovel.clienteId, imovelId: id, take: 100 }),
     api.inquilinos({ clienteId: imovel.clienteId, imovelId: id, take: 50 }),
     api.inquilinos({ clienteId: imovel.clienteId, take: 100 }),
   ]);

@@ -20,6 +20,7 @@ public sealed class RemoverCobrancaCommandHandler(
     ISecretProtector protector,
     INfseNacionalProvider nfseProvider,
     ICurrentUser currentUser,
+    IAuthService auth,
     TimeProvider timeProvider,
     IAuditoriaService auditoria)
     : IRequestHandler<RemoverCobrancaCommand, RemoverCobrancaResultado?>
@@ -31,7 +32,7 @@ public sealed class RemoverCobrancaCommandHandler(
         if (nfse is null)
             return null;
 
-        if (!EscopoCliente.PodeAcessar(currentUser, nfse.ClienteId))
+        if (!await EscopoVinculo.PodeAcessarAsync(currentUser, nfse.ClienteId, auth, cancellationToken))
             throw new InvalidOperationException("Sem permissão para remover esta cobrança.");
 
         await AcessoCobranca.GarantirPlanoPermiteAsync(

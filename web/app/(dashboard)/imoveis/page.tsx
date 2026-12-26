@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CardField, DataList, DesktopTable, MobileCard } from "@/components/data/data-list";
 import { EmptyState } from "@/components/data/empty-state";
+import { FiltroStatus } from "@/components/data/filtro-status";
 import { PageHeader } from "@/components/data/page-header";
 import { SearchForm } from "@/components/data/search-form";
 import { StatusBadge } from "@/components/data/status-badge";
@@ -12,27 +13,33 @@ import { listarClientesAcessiveis, podeGerenciarCadastrosDoLocador } from "@/lib
 import { requireSession, temPerfil } from "@/lib/auth/session";
 import { formatarEndereco } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { OPCOES_STATUS_IMOVEL, OPCOES_STATUS_LOCADOR, rotuloStatus, statusParaApi } from "@/lib/filtro-status";
 
 export default async function ImoveisPage({
   searchParams,
 }: {
-  searchParams: Promise<{ termo?: string; clienteId?: string }>;
+  searchParams: Promise<{ termo?: string; clienteId?: string; status?: string }>;
 }) {
   const usuario = await requireSession();
   const ehAdmin = temPerfil(usuario, "Administrador");
-  const { termo, clienteId } = await searchParams;
-  const clientes = await listarClientesAcessiveis({ termo: clienteId ? undefined : termo });
+  const { termo, clienteId, status } = await searchParams;
+  // Sem locador escolhido, `status` filtra a lista de locadores (Administrador); com locador, os imóveis dele.
+  const clientes = await listarClientesAcessiveis({
+    termo: clienteId ? undefined : termo,
+    status: ehAdmin && !clienteId ? statusParaApi(status, OPCOES_STATUS_LOCADOR) : undefined,
+  });
   // Sem locador escolhido: "Incluir imóvel" só se for Gestor em algum locador (a tela de inclusão lista só esses).
   const podeIncluir =
     ehAdmin || (temPerfil(usuario, "Gestor") && clientes.some((c) => c.perfil === "Gestor"));
 
   if (!clienteId) {
-    if (clientes.length === 1 && !termo) {
+    if (clientes.length === 1 && !termo && !status) {
       return (
         <ListaImoveisDoCliente
           clienteId={clientes[0]!.id}
           clienteNome={clientes[0]!.nome}
           termo={termo}
+          status={status}
           mostrarVoltar={false}
           podeIncluir={await podeGerenciarCadastrosDoLocador(clientes[0]!.id)}
         />
@@ -52,8 +59,19 @@ export default async function ImoveisPage({
             ) : null
           }
         />
-        <SearchForm placeholder="Buscar locador" defaultValue={termo} />
-        <SeletorCliente clientes={clientes} hrefBase="/imoveis" vazio="Nenhum locador disponível." />
+        <div className="flex flex-wrap items-start gap-4">
+          <SearchForm placeholder="Buscar locador" defaultValue={termo} hidden={status ? { status } : undefined} />
+          {ehAdmin ? <FiltroStatus opcoes={OPCOES_STATUS_LOCADOR} id="filtro-status-locadores" className="h-10" /> : null}
+        </div>
+        <SeletorCliente
+          clientes={clientes}
+          hrefBase="/imoveis"
+          vazio={
+            ehAdmin && statusParaApi(status, OPCOES_STATUS_LOCADOR)
+              ? `Nenhum locador no filtro "${rotuloStatus(status, OPCOES_STATUS_LOCADOR)}".`
+              : "Nenhum locador disponível."
+          }
+        />
       </div>
     );
   }
@@ -75,6 +93,7 @@ export default async function ImoveisPage({
       clienteId={clienteId}
       clienteNome={clienteNome}
       termo={termo}
+      status={status}
       mostrarVoltar={clientes.length > 1}
       podeIncluir={await podeGerenciarCadastrosDoLocador(clienteId)}
     />
@@ -85,18 +104,20 @@ async function ListaImoveisDoCliente({
   clienteId,
   clienteNome,
   termo,
+  status,
   mostrarVoltar,
   podeIncluir,
 }: {
   clienteId: string;
   clienteNome: string;
   termo?: string;
+  status?: string;
   mostrarVoltar: boolean;
   podeIncluir: boolean;
 }) {
   let pagina;
   try {
-    pagina = await api.imoveis({ termo, take: 50, clienteId });
+    pagina = await api.imoveis({ termo, take: 50, clienteId, status: statusParaApi(status, OPCOES_STATUS_IMOVEL) });
   } catch (e) {
     if (e instanceof ApiError) {
       return (
@@ -146,9 +167,22 @@ async function ListaImoveisDoCliente({
           ) : null
         }
       />
-      <SearchForm placeholder="Nome, matrícula ou cidade" defaultValue={termo} hidden={{ clienteId }} />
+      <div className="flex flex-wrap items-start gap-4">
+        <SearchForm
+          placeholder="Nome, matrícula ou cidade"
+          defaultValue={termo}
+          hidden={status ? { clienteId, status } : { clienteId }}
+        />
+        <FiltroStatus opcoes={OPCOES_STATUS_IMOVEL} id="filtro-status-imoveis" className="h-10" />
+      </div>
       {pagina.itens.length === 0 ? (
-        <EmptyState />
+        <EmptyState
+          mensagem={
+            statusParaApi(status, OPCOES_STATUS_IMOVEL)
+              ? `Nenhum imóvel no filtro "${rotuloStatus(status, OPCOES_STATUS_IMOVEL)}".`
+              : undefined
+          }
+        />
       ) : (
         <DataList
           desktop={

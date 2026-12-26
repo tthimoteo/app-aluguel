@@ -2,6 +2,7 @@ using Aluguel.Application.Abstractions;
 using Aluguel.Application.Clientes;
 using Aluguel.Application.Common.Acesso;
 using Aluguel.Application.Usuarios;
+using Aluguel.Domain.Usuarios;
 using MediatR;
 
 namespace Aluguel.Application.Usuarios.ListarUsuarios;
@@ -14,7 +15,8 @@ public sealed record ListarUsuariosQuery(
     Guid? ClienteId = null,
     string? Termo = null,
     int Skip = 0,
-    int Take = 20) : IRequest<PaginaDto<UsuarioDto>>;
+    int Take = 20,
+    StatusUsuario? Status = null) : IRequest<PaginaDto<UsuarioDto>>;
 
 public sealed class ListarUsuariosQueryHandler(
     IUsuarioService usuarios,
@@ -30,8 +32,8 @@ public sealed class ListarUsuariosQueryHandler(
         var skip = Math.Max(0, request.Skip);
         var take = Math.Clamp(request.Take, 1, 100);
 
-        var total = await usuarios.ContarAsync(clienteId, request.Termo, cancellationToken);
-        var itens = await usuarios.ListarAsync(clienteId, request.Termo, skip, take, cancellationToken);
+        var total = await usuarios.ContarAsync(clienteId, request.Termo, cancellationToken, request.Status);
+        var itens = await usuarios.ListarAsync(clienteId, request.Termo, skip, take, cancellationToken, request.Status);
 
         return new PaginaDto<UsuarioDto>(itens, total, skip, take);
     }

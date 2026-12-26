@@ -7,7 +7,7 @@ namespace Aluguel.Application.Auditoria.ListarAuditoria;
 
 /// <summary>
 /// Lista logs de auditoria do tenant. Administrador pode filtrar por cliente;
-/// Gestor/Analista veem apenas o cliente do contexto.
+/// Gestor/Analista veem o cliente informado (com vínculo ativo) ou, sem filtro, o da sessão.
 /// </summary>
 public sealed record ListarAuditoriaQuery(
     Guid? ClienteId = null,
@@ -20,7 +20,8 @@ public sealed record ListarAuditoriaQuery(
 
 public sealed class ListarAuditoriaQueryHandler(
     IAuditoriaService auditoria,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    IAuthService auth)
     : IRequestHandler<ListarAuditoriaQuery, PaginaDto<AuditoriaDto>>
 {
     public async Task<PaginaDto<AuditoriaDto>> Handle(
@@ -33,11 +34,9 @@ public sealed class ListarAuditoriaQueryHandler(
         }
         else
         {
-            var escopo = EscopoCliente.Resolver(currentUser, request.ClienteId)
+            clienteFiltro = await EscopoVinculo.ResolverListagemAsync(
+                    currentUser, request.ClienteId, auth, cancellationToken)
                 ?? throw new InvalidOperationException("Cliente do contexto não resolvido.");
-            if (!EscopoCliente.PodeAcessar(currentUser, escopo))
-                throw new InvalidOperationException("Sem permissão para consultar auditoria deste cliente.");
-            clienteFiltro = escopo;
         }
 
         var skip = Math.Max(0, request.Skip);

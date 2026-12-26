@@ -23,13 +23,14 @@ public sealed class DefinirCobrancaImovelCommandHandler(
     IImovelRepository repositorio,
     IContratoRepository contratos,
     ICurrentUser currentUser,
+    IAuthService auth,
     IAuditoriaService auditoria)
     : IRequestHandler<DefinirCobrancaImovelCommand, ImovelDto?>
 {
     public async Task<ImovelDto?> Handle(DefinirCobrancaImovelCommand request, CancellationToken cancellationToken)
     {
         var imovel = await repositorio.ObterPorIdAsync(request.Id, cancellationToken);
-        if (imovel is null || !EscopoCliente.PodeAcessar(currentUser, imovel.ClienteId))
+        if (imovel is null || !await EscopoVinculo.PodeAcessarAsync(currentUser, imovel.ClienteId, auth, cancellationToken, exigirGestor: true))
             return null;
 
         var antes = AuditoriaSnapshots.DeCobrancaImovelEntidade(imovel);

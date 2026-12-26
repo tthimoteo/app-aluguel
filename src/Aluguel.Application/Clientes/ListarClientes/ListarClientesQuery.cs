@@ -9,7 +9,8 @@ public sealed record ListarClientesQuery(
     string? Termo = null,
     TipoPessoa? TipoPessoa = null,
     int Skip = 0,
-    int Take = 20) : IRequest<PaginaDto<ClienteDto>>;
+    int Take = 20,
+    StatusCliente? Status = null) : IRequest<PaginaDto<ClienteDto>>;
 
 public sealed class ListarClientesQueryHandler(IClienteRepository repositorio)
     : IRequestHandler<ListarClientesQuery, PaginaDto<ClienteDto>>
@@ -19,8 +20,8 @@ public sealed class ListarClientesQueryHandler(IClienteRepository repositorio)
         var skip = Math.Max(0, request.Skip);
         var take = Math.Clamp(request.Take, 1, 100);
 
-        var total = await repositorio.ContarAsync(request.Termo, request.TipoPessoa, cancellationToken);
-        var clientes = await repositorio.ListarAsync(request.Termo, request.TipoPessoa, skip, take, cancellationToken);
+        var total = await repositorio.ContarAsync(request.Termo, request.TipoPessoa, cancellationToken, request.Status);
+        var clientes = await repositorio.ListarAsync(request.Termo, request.TipoPessoa, skip, take, cancellationToken, request.Status);
 
         return new PaginaDto<ClienteDto>(clientes.Select(c => c.ParaDto()).ToList(), total, skip, take);
     }

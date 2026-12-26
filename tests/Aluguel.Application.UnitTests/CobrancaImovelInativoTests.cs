@@ -77,7 +77,7 @@ public class CobrancaImovelInativoTests
     {
         var c = new Cenario();
         var admin = new FakeCurrentUser(Guid.NewGuid(), clienteId: null, ehAdministrador: true);
-        var handler = new GerarCobrancaCommandHandler(c.Imoveis, c.Contratos, c.Clientes, c.Planos, c.Geracao, admin);
+        var handler = new GerarCobrancaCommandHandler(c.Imoveis, c.Contratos, c.Clientes, c.Planos, c.Geracao, admin, new FakeAuthService());
 
         await handler.Invoking(h => h.Handle(new GerarCobrancaCommand(c.Inativo.Id, "S52/2026", 2000m, false, null, false, null, false, null, 10, false), default))
             .Should().ThrowAsync<InvalidOperationException>().WithMessage("*Somente imóveis ativos*");

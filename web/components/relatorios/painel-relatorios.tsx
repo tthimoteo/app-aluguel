@@ -68,7 +68,10 @@ export function PainelRelatorios({
   const [mes, setMes] = useState(search.get("mes") ?? "");
   const [dataInicio, setDataInicio] = useState(search.get("dataInicio") ?? "");
   const [dataFim, setDataFim] = useState(search.get("dataFim") ?? "");
-  const [clienteId, setClienteId] = useState(search.get("clienteId") ?? "");
+  const [clienteId, setClienteId] = useState(
+    search.get("clienteId") ?? (ehAdmin ? "" : (painel.filtroAplicado.clienteId ?? "")),
+  );
+  const mostrarLocador = ehAdmin || clientes.length > 1;
   const [imovelId, setImovelId] = useState(search.get("imovelId") ?? "");
   const [diasAtraso, setDiasAtraso] = useState(search.get("diasAtrasoMinimos") ?? "1");
 
@@ -139,15 +142,18 @@ export function PainelRelatorios({
               className="h-9 rounded-[4px]"
             />
           </Campo>
-          {ehAdmin ? (
+          {mostrarLocador ? (
             <Campo rotulo="Proprietário" htmlFor="clienteId">
               <select
                 id="clienteId"
                 value={clienteId}
-                onChange={(e) => setClienteId(e.target.value)}
+                onChange={(e) => {
+                  setClienteId(e.target.value);
+                  setImovelId("");
+                }}
                 className={selectClass}
               >
-                <option value="">Todos</option>
+                {ehAdmin ? <option value="">Todos</option> : null}
                 {clientes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nome}

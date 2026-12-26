@@ -5,25 +5,33 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { Cliente, Plano } from "@/lib/api/types";
 import { documentoCliente, nomeCliente, nomeDoPlano } from "@/lib/format";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 export function ListaClientesHome({
   clientes,
   planos,
+  filtro,
+  vazio = "Nenhum locador cadastrado.",
 }: {
   clientes: { itens: Cliente[]; total: number };
   planos: Plano[];
+  filtro?: ReactNode;
+  vazio?: string;
 }) {
   return (
     <section>
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-semibold">Locadores</h3>
-        <Link href="/clientes" className="text-sm font-medium text-primary hover:text-primary/80">
-          Ver todos
-        </Link>
+        <div className="flex items-center gap-4">
+          {filtro}
+          <Link href="/clientes" className="text-sm font-medium text-primary hover:text-primary/80">
+            Ver todos
+          </Link>
+        </div>
       </div>
 
       {clientes.itens.length === 0 ? (
-        <EmptyState mensagem="Nenhum locador cadastrado." />
+        <EmptyState mensagem={vazio} />
       ) : (
         <DataList
           desktop={

@@ -16,14 +16,15 @@ public sealed record AnexoContratoArquivo(
 public sealed class BaixarAnexoContratoQueryHandler(
     IContratoRepository contratos,
     IFileStorage storage,
-    ICurrentUser currentUser) : IRequestHandler<BaixarAnexoContratoQuery, AnexoContratoArquivo?>
+    ICurrentUser currentUser,
+    IAuthService auth) : IRequestHandler<BaixarAnexoContratoQuery, AnexoContratoArquivo?>
 {
     public const string Bucket = "contracts";
 
     public async Task<AnexoContratoArquivo?> Handle(BaixarAnexoContratoQuery request, CancellationToken cancellationToken)
     {
         var contrato = await contratos.ObterPorIdAsync(request.ContratoId, cancellationToken);
-        if (contrato is null || !EscopoCliente.PodeAcessar(currentUser, contrato.ClienteId))
+        if (contrato is null || !await EscopoVinculo.PodeAcessarAsync(currentUser, contrato.ClienteId, auth, cancellationToken))
             return null;
 
         if (string.IsNullOrWhiteSpace(contrato.AnexoPath))

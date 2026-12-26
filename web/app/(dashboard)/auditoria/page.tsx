@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/data/empty-state";
 import { PageHeader } from "@/components/data/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError, api } from "@/lib/api/server";
+import { listarClientesAcessiveis } from "@/lib/clientes-acesso.server";
 import { requireSession, temPerfil } from "@/lib/auth/session";
 
 const ROTULO_TABELA: Record<string, string> = {
@@ -46,14 +47,16 @@ export default async function AuditoriaPage({
 }) {
   const usuario = await requireSession();
   const ehAdmin = temPerfil(usuario, "Administrador");
-  const { tabela, acao, clienteId } = await searchParams;
+  const { tabela, acao, clienteId: clienteParam } = await searchParams;
+  const vinculados = ehAdmin ? [] : await listarClientesAcessiveis();
+  const clienteId = ehAdmin ? clienteParam : (clienteParam ?? usuario.clienteId ?? undefined);
 
   let pagina;
   try {
     pagina = await api.auditoria({
       tabela,
       acao,
-      clienteId: ehAdmin ? clienteId : undefined,
+      clienteId,
       take: 50,
     });
   } catch (e) {
@@ -85,8 +88,13 @@ export default async function AuditoriaPage({
         tabela={tabela}
         acao={acao}
         clienteId={clienteId}
-        mostrarCliente={ehAdmin}
-        clientes={clientesPagina.itens.map((c) => ({ id: c.id, nome: c.nomeExibicao }))}
+        mostrarCliente={ehAdmin || vinculados.length > 1}
+        permitirTodos={ehAdmin}
+        clientes={
+          ehAdmin
+            ? clientesPagina.itens.map((c) => ({ id: c.id, nome: c.nomeExibicao }))
+            : vinculados.map((c) => ({ id: c.id, nome: c.nome }))
+        }
       />
       {pagina.itens.length === 0 ? (
         <EmptyState mensagem="Nenhum evento encontrado. Ajuste os filtros ou realize alterações cadastrais." />
