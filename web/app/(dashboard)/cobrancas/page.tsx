@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CardField, DataList, DesktopTable, MobileCard } from "@/components/data/data-list";
@@ -155,7 +156,7 @@ export default async function CobrancasPage({
                     <TableHead className="text-white">Imóvel</TableHead>
                     <TableHead className="text-white">Locatário</TableHead>
                     <TableHead className="text-white">Pagamento</TableHead>
-                    <TableHead className="text-white">Valor total</TableHead>
+                    <TableHead className="text-right text-white">Valor total</TableHead>
                     <TableHead className="text-white">Recebimento</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -163,43 +164,43 @@ export default async function CobrancasPage({
                   {pagina.itens.map((c) => {
                     const pendente = !c.temPagamento;
                     return (
-                      <TableRow key={c.id} className="align-top">
-                        <TableCell colSpan={6} className="p-0">
-                          <div className="bg-muted/60 px-3 py-2 text-sm font-semibold text-foreground">
+                      <Fragment key={c.id}>
+                        <TableRow className="hover:bg-transparent">
+                          <TableCell
+                            colSpan={6}
+                            className="bg-muted/60 py-2 font-semibold whitespace-normal text-foreground"
+                          >
                             {c.imovelNome} — {c.inquilinoNome ?? "Sem locatário"}
-                          </div>
-                          <div className="grid grid-cols-6 items-center gap-2 px-3 py-2 text-sm">
-                            <div>
-                              {pendente ? (
-                                <Link href={`/cobrancas/${c.id}`} className="font-medium text-primary hover:underline">
-                                  {c.competencia}
-                                </Link>
-                              ) : (
-                                <Link href={`/cobrancas/${c.id}`} className="text-foreground hover:underline">
-                                  {c.competencia}
-                                </Link>
-                              )}
-                            </div>
-                            <div>{c.imovelNome}</div>
-                            <div>{c.inquilinoNome ?? "—"}</div>
-                            <div>
-                              <StatusBadge status={c.temPagamento ? "Pago" : "Pendente"} />
-                            </div>
-                            <div>{formatarMoeda(c.valorFaturado)}</div>
-                            <div>
-                              {pendente && podeGerar ? (
-                                <RecebimentoCobranca
-                                  cobrancaId={c.id}
-                                  competencia={c.competencia}
-                                  valorFaturado={c.valorFaturado}
-                                />
-                              ) : (
-                                "—"
-                              )}
-                            </div>
-                          </div>
-                        </TableCell>
-                      </TableRow>
+                          </TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell>
+                            <Link
+                              href={`/cobrancas/${c.id}`}
+                              className={pendente ? "font-medium text-primary hover:underline" : "text-foreground hover:underline"}
+                            >
+                              {c.competencia}
+                            </Link>
+                          </TableCell>
+                          <TableCell className="whitespace-normal">{c.imovelNome}</TableCell>
+                          <TableCell className="whitespace-normal">{c.inquilinoNome ?? "—"}</TableCell>
+                          <TableCell>
+                            <StatusBadge status={c.temPagamento ? "Pago" : "Pendente"} />
+                          </TableCell>
+                          <TableCell className="text-right">{formatarMoeda(c.valorFaturado)}</TableCell>
+                          <TableCell>
+                            {pendente && podeGerar ? (
+                              <RecebimentoCobranca
+                                cobrancaId={c.id}
+                                competencia={c.competencia}
+                                valorFaturado={c.valorFaturado}
+                              />
+                            ) : (
+                              "—"
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      </Fragment>
                     );
                   })}
                 </TableBody>
