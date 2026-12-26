@@ -28,3 +28,19 @@ export function filtrarClientesAcessiveis(
       (c.detalhe?.toLowerCase().includes(busca) ?? false),
   );
 }
+
+/**
+ * Cadastros (imóvel, locatário, contrato, finalidades e áreas) exigem perfil Gestor no locador
+ * exibido — não basta ser Gestor no locador do login. Espelha a API: o token precisa ter o papel
+ * Gestor e o vínculo com o locador alvo também precisa ser de Gestor.
+ */
+export function podeGerenciarCadastros(
+  usuario: { roles: string[]; clienteId: string | null },
+  vinculos: readonly { clienteId: string; perfil: string; status: string }[],
+  clienteId: string | null | undefined,
+): boolean {
+  if (usuario.roles.includes("Administrador")) return true;
+  if (!usuario.roles.includes("Gestor") || !clienteId) return false;
+  if (clienteId === usuario.clienteId) return true;
+  return vinculos.some((v) => v.clienteId === clienteId && v.status === "Ativo" && v.perfil === "Gestor");
+}

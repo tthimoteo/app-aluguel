@@ -8,7 +8,7 @@ import { SeletorCliente } from "@/components/clientes/seletor-cliente";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError, api } from "@/lib/api/server";
-import { listarClientesAcessiveis } from "@/lib/clientes-acesso.server";
+import { listarClientesAcessiveis, podeGerenciarCadastrosDoLocador } from "@/lib/clientes-acesso.server";
 import { requireSession, temPerfil } from "@/lib/auth/session";
 import { formatarEndereco } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -20,9 +20,11 @@ export default async function ImoveisPage({
 }) {
   const usuario = await requireSession();
   const ehAdmin = temPerfil(usuario, "Administrador");
-  const podeIncluir = temPerfil(usuario, "Administrador", "Gestor");
   const { termo, clienteId } = await searchParams;
   const clientes = await listarClientesAcessiveis({ termo: clienteId ? undefined : termo });
+  // Sem locador escolhido: "Incluir imóvel" só se for Gestor em algum locador (a tela de inclusão lista só esses).
+  const podeIncluir =
+    ehAdmin || (temPerfil(usuario, "Gestor") && clientes.some((c) => c.perfil === "Gestor"));
 
   if (!clienteId) {
     if (clientes.length === 1 && !termo) {
@@ -32,7 +34,7 @@ export default async function ImoveisPage({
           clienteNome={clientes[0]!.nome}
           termo={termo}
           mostrarVoltar={false}
-          podeIncluir={podeIncluir}
+          podeIncluir={await podeGerenciarCadastrosDoLocador(clientes[0]!.id)}
         />
       );
     }
@@ -74,7 +76,7 @@ export default async function ImoveisPage({
       clienteNome={clienteNome}
       termo={termo}
       mostrarVoltar={clientes.length > 1}
-      podeIncluir={podeIncluir}
+      podeIncluir={await podeGerenciarCadastrosDoLocador(clienteId)}
     />
   );
 }

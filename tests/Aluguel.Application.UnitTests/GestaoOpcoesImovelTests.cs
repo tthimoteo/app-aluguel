@@ -146,6 +146,31 @@ public class GestaoOpcoesImovelTests
     }
 
     [Fact]
+    public async Task Gestor_de_um_locador_que_e_Analista_em_outro_nao_gerencia_o_outro()
+    {
+        var repo = new FakeOpcaoImovelRepository();
+        var opcaoDeB = new OpcaoImovel(Tenant, ClienteB, TipoOpcaoImovel.Finalidade, "Showroom");
+        repo.Itens.Add(opcaoDeB);
+        var auth = new FakeAuthService();
+        auth.Vinculos.Add(new VinculoClienteDto(ClienteA, "Cliente A", "Gestor", "Ativo"));
+        auth.Vinculos.Add(new VinculoClienteDto(ClienteB, "Cliente B", "Analista", "Ativo"));
+
+        await new ListarGestaoOpcoesImovelQueryHandler(repo, GestorA, auth)
+            .Invoking(h => h.Handle(new ListarGestaoOpcoesImovelQuery(ClienteB), default))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*Gestor*");
+        await new CriarOpcaoImovelCommandHandler(repo, GestorA, new FakeCurrentTenant(Tenant), auth)
+            .Invoking(h => h.Handle(new CriarOpcaoImovelCommand(ClienteB, TipoOpcaoImovel.Finalidade, "Nova"), default))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*Gestor*");
+        await new AtualizarOpcaoImovelCommandHandler(repo, GestorA, auth)
+            .Invoking(h => h.Handle(new AtualizarOpcaoImovelCommand(opcaoDeB.Id, "Outro"), default))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*Gestor*");
+        await new RemoverOpcaoImovelCommandHandler(repo, GestorA, auth)
+            .Invoking(h => h.Handle(new RemoverOpcaoImovelCommand(opcaoDeB.Id), default))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*Gestor*");
+        repo.Itens.Should().ContainSingle(o => o.Nome == "Showroom");
+    }
+
+    [Fact]
     public async Task Remover_inexistente_retorna_null()
     {
         var handler = new RemoverOpcaoImovelCommandHandler(new FakeOpcaoImovelRepository(), GestorA, new FakeAuthService());

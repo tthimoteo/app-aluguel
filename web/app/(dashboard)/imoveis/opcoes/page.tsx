@@ -42,7 +42,7 @@ export default async function OpcoesImovelPage({
   const daLista = clientes.find((c) => c.id === clienteId);
   const clienteAdmin = !daLista && ehAdmin ? await api.cliente(clienteId).catch(() => null) : null;
   const clienteNome = daLista?.nome ?? clienteAdmin?.nomeExibicao;
-  if (!clienteNome) redirect("/imoveis/opcoes");
+  if (!clienteNome) redirect(solicitado ? `/imoveis?clienteId=${encodeURIComponent(solicitado)}` : "/imoveis/opcoes");
 
   let opcoes;
   try {
