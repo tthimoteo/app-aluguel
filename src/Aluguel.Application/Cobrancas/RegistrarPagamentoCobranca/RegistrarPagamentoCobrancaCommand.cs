@@ -32,6 +32,9 @@ public sealed class RegistrarPagamentoCobrancaCommandHandler(
         var nfse = await cobrancas.ObterNfseAsync(request.Id, cancellationToken)
             ?? throw new InvalidOperationException("Cobrança não encontrada.");
 
+        if (nfse.Status == StatusNfse.Cancelada)
+            throw new InvalidOperationException("Esta cobrança foi removida e não pode receber pagamento.");
+
         if (!EscopoCliente.PodeAcessar(currentUser, nfse.ClienteId))
             throw new InvalidOperationException("Sem permissão para marcar pagamento desta cobrança.");
 

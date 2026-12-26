@@ -187,6 +187,26 @@ public class CobrancaPagamentoRemocaoTests
         c.NfseProvider.Cancelamentos.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("2026-10-28T10:00:00Z")] // cancelada na SEFIN (menos de 24h)
+    [InlineData("2026-10-20T10:00:00Z")] // cancelamento manual pendente (mais de 24h)
+    public async Task Cobranca_removida_com_nfse_nao_aparece_nem_recebe_pagamento(string emitidaEm)
+    {
+        var c = Montar(emitidaEm: DateTimeOffset.Parse(emitidaEm));
+        await Handler(c).Handle(new RemoverCobrancaCommand(c.Nfse.Id), default);
+        c.Nfse.Status.Should().Be(StatusNfse.Cancelada);
+
+        var detalhe = await new Aluguel.Application.Cobrancas.ObterCobranca.ObterCobrancaQueryHandler(
+                c.Cobrancas, c.Clientes, c.Planos, c.User)
+            .Handle(new Aluguel.Application.Cobrancas.ObterCobranca.ObterCobrancaQuery(c.Nfse.Id), default);
+        detalhe.Should().BeNull();
+
+        await HandlerPagamento(c).Invoking(h => h.Handle(new RegistrarPagamentoCobrancaCommand(c.Nfse.Id), default))
+            .Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*removida*");
+        c.Cobrancas.Pagamentos.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Remover_cobranca_paga_bloqueia()
     {
