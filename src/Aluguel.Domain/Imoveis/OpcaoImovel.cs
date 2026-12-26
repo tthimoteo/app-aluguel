@@ -10,8 +10,9 @@ public enum TipoOpcaoImovel
 }
 
 /// <summary>
-/// Valor cadastrado pelo usuário para Finalidade ou Área (setor) do imóvel comercial.
-/// Escopo por locador (cliente); os valores iniciais ficam em <see cref="OpcoesImovelPadrao"/>.
+/// Valor de Finalidade ou Área (setor) do imóvel comercial, por locador (cliente).
+/// Todo locador começa com os valores de <see cref="OpcoesImovelPadrao"/>, que podem ser
+/// editados ou removidos como qualquer outro.
 /// </summary>
 public class OpcaoImovel : Entity, ITenantOwned
 {
@@ -50,7 +51,7 @@ public class OpcaoImovel : Entity, ITenantOwned
     }
 }
 
-/// <summary>Valores iniciais de Finalidade e Área (setor), disponíveis para todo locador.</summary>
+/// <summary>Valores iniciais de Finalidade e Área (setor), copiados para cada locador novo.</summary>
 public static class OpcoesImovelPadrao
 {
     public static readonly IReadOnlyList<string> Finalidades = ["Loja", "Galpão", "Estoque", "Loja + Estoque"];
@@ -59,6 +60,11 @@ public static class OpcoesImovelPadrao
 
     public static IReadOnlyList<string> De(TipoOpcaoImovel tipo) =>
         tipo == TipoOpcaoImovel.Finalidade ? Finalidades : AreasSetor;
+
+    /// <summary>Cópias dos valores iniciais para um locador recém-criado.</summary>
+    public static IEnumerable<OpcaoImovel> CriarPara(Guid tenantId, Guid clienteId) =>
+        Finalidades.Select(n => new OpcaoImovel(tenantId, clienteId, TipoOpcaoImovel.Finalidade, n))
+            .Concat(AreasSetor.Select(n => new OpcaoImovel(tenantId, clienteId, TipoOpcaoImovel.AreaSetor, n)));
 
     /// <summary>Remove espaços extras; vazio vira <c>null</c>.</summary>
     public static string? Normalizar(string? valor)

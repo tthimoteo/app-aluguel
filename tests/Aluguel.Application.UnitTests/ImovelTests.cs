@@ -233,6 +233,7 @@ public class ImovelTests
     {
         var repo = new FakeImovelRepository();
         var opcoes = new FakeOpcaoImovelRepository();
+        opcoes.Itens.AddRange(OpcoesImovelPadrao.CriarPara(Tenant, ClienteA));
         var handler = new CriarImovelCommandHandler(
             repo, new FakeCurrentTenant(Tenant), new FakeAuditoriaService(), new CatalogoOpcoesImovel(opcoes));
 
@@ -243,7 +244,7 @@ public class ImovelTests
 
         dto.Finalidade.Should().Be("Loja + Estoque");
         dto.AreaSetor.Should().Be("Térreo");
-        opcoes.Itens.Should().BeEmpty();
+        opcoes.Itens.Should().HaveCount(7);
     }
 
     [Fact]
@@ -251,6 +252,7 @@ public class ImovelTests
     {
         var repo = new FakeImovelRepository();
         var opcoes = new FakeOpcaoImovelRepository();
+        opcoes.Itens.AddRange(OpcoesImovelPadrao.CriarPara(Tenant, ClienteA));
         var catalogo = new CatalogoOpcoesImovel(opcoes);
         var handler = new CriarImovelCommandHandler(
             repo, new FakeCurrentTenant(Tenant), new FakeAuditoriaService(), catalogo);
@@ -262,12 +264,12 @@ public class ImovelTests
 
         segundo.Finalidade.Should().Be("Showroom");
         segundo.AreaSetor.Should().BeNull();
-        opcoes.Itens.Should().HaveCount(2);
+        opcoes.Itens.Should().HaveCount(9);
         opcoes.Itens.Should().OnlyContain(o => o.ClienteId == ClienteA && o.TenantId == Tenant);
 
         var doLocador = await catalogo.ListarAsync(ClienteA);
-        doLocador.Finalidades.Should().Equal("Loja", "Galpão", "Estoque", "Loja + Estoque", "Showroom");
-        doLocador.AreasSetor.Should().Equal("Térreo", "Galeria", "1º andar", "Mezanino");
+        doLocador.Finalidades.Should().Equal("Estoque", "Galpão", "Loja", "Loja + Estoque", "Showroom");
+        doLocador.AreasSetor.Should().Equal("1º andar", "Galeria", "Mezanino", "Térreo");
 
         var outroLocador = await catalogo.ListarAsync(ClienteB);
         outroLocador.Finalidades.Should().NotContain("Showroom");

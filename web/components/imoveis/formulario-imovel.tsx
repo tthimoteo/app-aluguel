@@ -31,11 +31,7 @@ const TIPOS: { valor: NovoImovelInput["tipo"]; rotulo: string }[] = [
   { valor: "Outro", rotulo: "Outro" },
 ];
 
-/** Valores iniciais de Finalidade e Área (setor); o locador pode cadastrar outros. */
-export const OPCOES_IMOVEL_PADRAO: OpcoesImovel = {
-  finalidades: ["Loja", "Galpão", "Estoque", "Loja + Estoque"],
-  areasSetor: ["Térreo", "Galeria", "1º andar"],
-};
+const SEM_OPCOES: OpcoesImovel = { finalidades: [], areasSetor: [] };
 
 export function FormularioImovel({
   clientes = [],
@@ -59,7 +55,7 @@ export function FormularioImovel({
   const [tipo, setTipo] = useState<string>(imovel?.tipo ?? "Residencial");
   const [finalidade, setFinalidade] = useState(imovel?.finalidade ?? "");
   const [areaSetor, setAreaSetor] = useState(imovel?.areaSetor ?? "");
-  const [opcoes, setOpcoes] = useState<OpcoesImovel>(OPCOES_IMOVEL_PADRAO);
+  const [opcoes, setOpcoes] = useState<OpcoesImovel>(SEM_OPCOES);
   const comercial = tipo !== "Residencial";
   const clienteOpcoes = imovel?.clienteId ?? clienteId;
 
@@ -72,7 +68,7 @@ export function FormularioImovel({
         if (!cancelado) setOpcoes(o);
       })
       .catch(() => {
-        if (!cancelado) setOpcoes(OPCOES_IMOVEL_PADRAO);
+        if (!cancelado) setOpcoes(SEM_OPCOES);
       });
     return () => {
       cancelado = true;

@@ -6,8 +6,8 @@ using MediatR;
 
 namespace Aluguel.Application.Imoveis.GestaoOpcoesImovel;
 
-/// <summary>Item da gestão: valores padrão (fixos) e cadastrados pelo locador (editáveis).</summary>
-public sealed record OpcaoImovelItemDto(Guid? Id, string Tipo, string Nome, bool Padrao, int QuantidadeImoveis);
+/// <summary>Item da gestão; todos os valores do locador são editáveis e removíveis.</summary>
+public sealed record OpcaoImovelItemDto(Guid Id, string Tipo, string Nome, int QuantidadeImoveis);
 
 public sealed record OpcoesImovelGestaoDto(
     IReadOnlyList<OpcaoImovelItemDto> Finalidades,
@@ -42,13 +42,9 @@ public sealed class ListarGestaoOpcoesImovelQueryHandler(
         IReadOnlyDictionary<(TipoOpcaoImovel Tipo, string Nome), int> uso)
     {
         int Qtd(string nome) => uso.TryGetValue((tipo, nome), out var q) ? q : 0;
-        var padrao = OpcoesImovelPadrao.De(tipo)
-            .Select(n => new OpcaoImovelItemDto(null, tipo.ToString(), n, true, Qtd(n)));
-        var proprias = cadastradas
-            .Where(o => o.Tipo == tipo)
-            .OrderBy(o => o.Nome, StringComparer.CurrentCultureIgnoreCase)
-            .Select(o => new OpcaoImovelItemDto(o.Id, tipo.ToString(), o.Nome, false, Qtd(o.Nome)));
-        return [.. padrao, .. proprias];
+        return CatalogoOpcoesImovel.Ordenar(cadastradas.Where(o => o.Tipo == tipo))
+            .Select(o => new OpcaoImovelItemDto(o.Id, tipo.ToString(), o.Nome, Qtd(o.Nome)))
+            .ToList();
     }
 }
 
@@ -88,7 +84,7 @@ public sealed class CriarOpcaoImovelCommandHandler(
 
         repositorio.Adicionar(nova);
         await repositorio.SalvarAlteracoesAsync(ct);
-        return new OpcaoImovelItemDto(nova.Id, nova.Tipo.ToString(), nova.Nome, false, 0);
+        return new OpcaoImovelItemDto(nova.Id, nova.Tipo.ToString(), nova.Nome, 0);
     }
 }
 
@@ -126,7 +122,7 @@ public sealed class AtualizarOpcaoImovelCommandHandler(
         await RegrasOpcaoImovel.GarantirNomeLivreAsync(repositorio, opcao.ClienteId, opcao.Tipo, chave, opcao.Id, ct);
 
         var afetados = await repositorio.RenomearAsync(opcao, request.Nome, ct);
-        return new OpcaoImovelItemDto(opcao.Id, opcao.Tipo.ToString(), opcao.Nome, false, afetados);
+        return new OpcaoImovelItemDto(opcao.Id, opcao.Tipo.ToString(), opcao.Nome, afetados);
     }
 }
 
@@ -158,8 +154,6 @@ internal static class RegrasOpcaoImovel
         IOpcaoImovelRepository repositorio, Guid clienteId, TipoOpcaoImovel tipo, string chave, Guid? ignorarId,
         CancellationToken ct)
     {
-        if (OpcoesImovelPadrao.De(tipo).Any(p => OpcoesImovelPadrao.Chave(p) == chave))
-            throw new InvalidOperationException("Esse nome já existe entre os valores padrão.");
         var cadastradas = await repositorio.ListarAsync(clienteId, ct);
         if (cadastradas.Any(o => o.Tipo == tipo && o.NomeChave == chave && o.Id != ignorarId))
             throw new InvalidOperationException("Já existe uma opção com esse nome para este locador.");

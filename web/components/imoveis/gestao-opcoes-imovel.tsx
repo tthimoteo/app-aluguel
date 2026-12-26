@@ -41,7 +41,7 @@ export function GestaoOpcoesImovel({
   const router = useRouter();
 
   async function confirmarRemocao() {
-    if (!remover?.id) return;
+    if (!remover) return;
     setPending(true);
     try {
       const r = await bff.removerOpcaoImovel(remover.id);
@@ -149,7 +149,7 @@ function SecaoOpcoes({
 
   async function salvarEdicao(item: OpcaoImovelItem) {
     const nome = nomeEdicao.trim();
-    if (!item.id || !nome) return;
+    if (!nome) return;
     setPending(true);
     try {
       const atualizado = await bff.atualizarOpcaoImovel(item.id, nome);
@@ -171,7 +171,7 @@ function SecaoOpcoes({
     <section className="rounded-lg bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.1)] ring-1 ring-border">
       <h2 className="text-base font-semibold text-[#2C3E50] dark:text-foreground">{rotulo}</h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        Os valores padrão são fixos. Os incluídos aqui ficam disponíveis para todos os imóveis comerciais deste locador.
+        Todos os valores podem ser editados ou removidos e valem para os imóveis comerciais deste locador.
       </p>
 
       <form onSubmit={(ev) => void incluir(ev)} className="mt-4 flex gap-2">
@@ -191,8 +191,8 @@ function SecaoOpcoes({
 
       <ul className="mt-4 divide-y divide-border rounded-[4px] border border-border">
         {itens.map((item) => (
-          <li key={item.id ?? `padrao-${item.nome}`} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
-            {item.id !== null && editando === item.id ? (
+          <li key={item.id} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
+            {editando === item.id ? (
               <>
                 <Input
                   aria-label={`Novo nome para ${item.nome}`}
@@ -232,32 +232,24 @@ function SecaoOpcoes({
               <>
                 <span className="flex-1 font-medium">{item.nome}</span>
                 <span className="text-xs text-muted-foreground">{qtdImoveis(item.quantidadeImoveis)}</span>
-                {item.padrao ? (
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    Padrão
-                  </span>
-                ) : (
-                  <>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="h-7 rounded-[4px] px-2 text-xs"
-                      onClick={() => {
-                        setEditando(item.id);
-                        setNomeEdicao(item.nome);
-                      }}
-                    >
-                      Editar
-                    </Button>
-                    <Button
-                      type="button"
-                      className="h-7 rounded-[4px] bg-[#E74C3C] px-2 text-xs text-white hover:bg-[#C0392B]"
-                      onClick={() => onRemover(item)}
-                    >
-                      Remover
-                    </Button>
-                  </>
-                )}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-7 rounded-[4px] px-2 text-xs"
+                  onClick={() => {
+                    setEditando(item.id);
+                    setNomeEdicao(item.nome);
+                  }}
+                >
+                  Editar
+                </Button>
+                <Button
+                  type="button"
+                  className="h-7 rounded-[4px] bg-[#E74C3C] px-2 text-xs text-white hover:bg-[#C0392B]"
+                  onClick={() => onRemover(item)}
+                >
+                  Remover
+                </Button>
               </>
             )}
           </li>

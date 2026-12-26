@@ -322,7 +322,7 @@ export type Imovel = {
   updatedAt?: string;
 };
 
-/** Valores de Finalidade e Área (setor) do imóvel comercial: padrão + cadastrados pelo locador. */
+/** Valores de Finalidade e Área (setor) do imóvel comercial cadastrados para o locador. */
 export type OpcoesImovel = {
   finalidades: string[];
   areasSetor: string[];
@@ -330,12 +330,11 @@ export type OpcoesImovel = {
 
 export type TipoOpcaoImovel = "Finalidade" | "AreaSetor";
 
-/** Item da gestão: padrão (fixo, `id` nulo) ou cadastrado pelo locador. */
+/** Opção de Finalidade ou Área (setor) do locador; todas são editáveis e removíveis. */
 export type OpcaoImovelItem = {
-  id: string | null;
+  id: string;
   tipo: TipoOpcaoImovel;
   nome: string;
-  padrao: boolean;
   quantidadeImoveis: number;
 };
 

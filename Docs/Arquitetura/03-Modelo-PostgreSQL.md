@@ -232,7 +232,8 @@ CREATE TABLE app.imovel (
 );
 CREATE INDEX ix_imovel_cliente ON app.imovel(cliente_id);
 
--- Tipos de Finalidade / Área (setor) cadastrados pelo locador (além dos valores padrão fixos no código).
+-- Tipos de Finalidade / Área (setor) do locador. Os valores iniciais são copiados ao criar o locador
+-- (AppDbContext) e, para locadores existentes, pela migration OpcoesImovelIniciaisPorLocador; todos são editáveis.
 CREATE TABLE app.opcao_imovel (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL REFERENCES app.tenant(id),

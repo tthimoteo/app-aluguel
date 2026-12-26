@@ -32,17 +32,17 @@ public class GestaoOpcoesImovelTests
         var dto = await handler.Handle(new CriarOpcaoImovelCommand(null, TipoOpcaoImovel.AreaSetor, "  Mezanino "), default);
 
         dto.Nome.Should().Be("Mezanino");
-        dto.Padrao.Should().BeFalse();
         repo.Itens.Should().ContainSingle(o => o.ClienteId == ClienteA && o.Tipo == TipoOpcaoImovel.AreaSetor);
         repo.SalvouVezes.Should().Be(1);
     }
 
     [Theory]
-    [InlineData("galeria")]   // valor padrão
+    [InlineData("galeria")]   // valor inicial
     [InlineData("MEZANINO")]  // já cadastrado
     public async Task Incluir_nome_repetido_falha(string nome)
     {
         var repo = new FakeOpcaoImovelRepository();
+        repo.Itens.AddRange(OpcoesImovelPadrao.CriarPara(Tenant, ClienteA));
         repo.Itens.Add(new OpcaoImovel(Tenant, ClienteA, TipoOpcaoImovel.AreaSetor, "Mezanino"));
         var handler = new CriarOpcaoImovelCommandHandler(repo, GestorA, new FakeCurrentTenant(Tenant), new FakeAuthService());
 
@@ -96,9 +96,10 @@ public class GestaoOpcoesImovelTests
     }
 
     [Fact]
-    public async Task Editar_para_nome_padrao_falha()
+    public async Task Editar_para_nome_ja_existente_falha()
     {
         var repo = new FakeOpcaoImovelRepository();
+        repo.Itens.AddRange(OpcoesImovelPadrao.CriarPara(Tenant, ClienteA));
         var opcao = new OpcaoImovel(Tenant, ClienteA, TipoOpcaoImovel.Finalidade, "Showroom");
         repo.Itens.Add(opcao);
         var handler = new AtualizarOpcaoImovelCommandHandler(repo, GestorA, new FakeAuthService());
@@ -152,21 +153,52 @@ public class GestaoOpcoesImovelTests
     }
 
     [Fact]
-    public async Task Listar_traz_padrao_e_cadastradas_com_uso()
+    public async Task Listar_traz_valores_iniciais_e_cadastrados_todos_editaveis_com_uso()
     {
         var imoveis = new List<Imovel> { Comercial(ClienteA, "Loja", "Mezanino"), Comercial(ClienteA, "Loja", null) };
         var repo = new FakeOpcaoImovelRepository(imoveis);
+        repo.Itens.AddRange(OpcoesImovelPadrao.CriarPara(Tenant, ClienteA));
         repo.Itens.Add(new OpcaoImovel(Tenant, ClienteA, TipoOpcaoImovel.AreaSetor, "Mezanino"));
         var handler = new ListarGestaoOpcoesImovelQueryHandler(repo, GestorA, new FakeAuthService());
 
         var dto = await handler.Handle(new ListarGestaoOpcoesImovelQuery(null), default);
 
-        dto.Finalidades.Should().HaveCount(4).And.OnlyContain(i => i.Padrao && i.Id == null);
+        dto.Finalidades.Select(i => i.Nome).Should().Equal("Estoque", "Galpão", "Loja", "Loja + Estoque");
+        dto.Finalidades.Should().OnlyContain(i => i.Id != Guid.Empty);
         dto.Finalidades.Single(i => i.Nome == "Loja").QuantidadeImoveis.Should().Be(2);
-        var mezanino = dto.AreasSetor.Single(i => i.Nome == "Mezanino");
-        mezanino.Padrao.Should().BeFalse();
-        mezanino.Id.Should().NotBeNull();
-        mezanino.QuantidadeImoveis.Should().Be(1);
+        dto.AreasSetor.Select(i => i.Nome).Should().Equal("1º andar", "Galeria", "Mezanino", "Térreo");
+        dto.AreasSetor.Single(i => i.Nome == "Mezanino").QuantidadeImoveis.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Editar_valor_inicial_renomeia_nos_imoveis()
+    {
+        var imoveis = new List<Imovel> { Comercial(ClienteA, "Loja", "Térreo") };
+        var repo = new FakeOpcaoImovelRepository(imoveis);
+        repo.Itens.AddRange(OpcoesImovelPadrao.CriarPara(Tenant, ClienteA));
+        var loja = repo.Itens.Single(o => o.Nome == "Loja");
+        var handler = new AtualizarOpcaoImovelCommandHandler(repo, GestorA, new FakeAuthService());
+
+        var dto = await handler.Handle(new AtualizarOpcaoImovelCommand(loja.Id, "Loja de rua"), default);
+
+        dto!.Nome.Should().Be("Loja de rua");
+        imoveis[0].Finalidade.Should().Be("Loja de rua");
+    }
+
+    [Fact]
+    public async Task Remover_valor_inicial_deixa_campo_em_branco()
+    {
+        var imoveis = new List<Imovel> { Comercial(ClienteA, "Loja", "Galeria") };
+        var repo = new FakeOpcaoImovelRepository(imoveis);
+        repo.Itens.AddRange(OpcoesImovelPadrao.CriarPara(Tenant, ClienteA));
+        var galeria = repo.Itens.Single(o => o.Nome == "Galeria");
+        var handler = new RemoverOpcaoImovelCommandHandler(repo, GestorA, new FakeAuthService());
+
+        var dto = await handler.Handle(new RemoverOpcaoImovelCommand(galeria.Id), default);
+
+        dto!.ImoveisAfetados.Should().Be(1);
+        imoveis[0].AreaSetor.Should().BeNull();
+        repo.Itens.Should().NotContain(o => o.Nome == "Galeria");
     }
 
     [Fact]

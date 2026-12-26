@@ -46,6 +46,32 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentTenant
     public DbSet<Identity.RefreshToken> RefreshTokens => Set<Identity.RefreshToken>();
     public DbSet<UsuarioCliente> UsuariosClientes => Set<UsuarioCliente>();
 
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        IncluirOpcoesIniciaisDeLocadoresNovos();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        IncluirOpcoesIniciaisDeLocadoresNovos();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>
+    /// Todo locador nasce com as Finalidades e Áreas (setor) iniciais, editáveis por ele.
+    /// Feito aqui para valer em qualquer caminho de criação (admin, cadastro público, seed).
+    /// </summary>
+    private void IncluirOpcoesIniciaisDeLocadoresNovos()
+    {
+        var novos = ChangeTracker.Entries<Cliente>()
+            .Where(e => e.State == EntityState.Added)
+            .Select(e => e.Entity)
+            .ToList();
+        foreach (var cliente in novos)
+            OpcoesImovel.AddRange(OpcoesImovelPadrao.CriarPara(cliente.TenantId, cliente.Id));
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
