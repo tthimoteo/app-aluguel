@@ -113,7 +113,7 @@ public class InquilinoTests
         repo.InquilinosComContratoAtivo.Add(inquilino.Id);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new RemoverInquilinoCommandHandler(repo, gestor);
+        var handler = new RemoverInquilinoCommandHandler(repo, gestor, new FakeAuthService());
 
         await handler.Invoking(h => h.Handle(new RemoverInquilinoCommand(inquilino.Id), default))
             .Should().ThrowAsync<InvalidOperationException>();
@@ -127,7 +127,7 @@ public class InquilinoTests
         repo.Itens.Add(inquilino);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new RemoverInquilinoCommandHandler(repo, gestor);
+        var handler = new RemoverInquilinoCommandHandler(repo, gestor, new FakeAuthService());
 
         (await handler.Handle(new RemoverInquilinoCommand(inquilino.Id), default)).Should().BeTrue();
     }

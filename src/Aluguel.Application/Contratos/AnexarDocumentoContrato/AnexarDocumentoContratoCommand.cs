@@ -17,7 +17,8 @@ public sealed record AnexarDocumentoContratoCommand(
 public sealed class AnexarDocumentoContratoCommandHandler(
     IContratoRepository contratos,
     IFileStorage storage,
-    ICurrentUser currentUser) : IRequestHandler<AnexarDocumentoContratoCommand, ContratoDto?>
+    ICurrentUser currentUser,
+    IAuthService auth) : IRequestHandler<AnexarDocumentoContratoCommand, ContratoDto?>
 {
     public const string Bucket = "contracts";
     public const long TamanhoMaximoBytes = 10 * 1024 * 1024; // 10 MB
@@ -25,7 +26,7 @@ public sealed class AnexarDocumentoContratoCommandHandler(
     public async Task<ContratoDto?> Handle(AnexarDocumentoContratoCommand request, CancellationToken cancellationToken)
     {
         var contrato = await contratos.ObterPorIdAsync(request.ContratoId, cancellationToken);
-        if (contrato is null || !EscopoCliente.PodeAcessar(currentUser, contrato.ClienteId))
+        if (contrato is null || !await EscopoVinculo.PodeAcessarAsync(currentUser, contrato.ClienteId, auth, cancellationToken, exigirGestor: true))
             return null;
 
         ValidarArquivo(request.NomeArquivo, request.ContentType, request.Conteudo);

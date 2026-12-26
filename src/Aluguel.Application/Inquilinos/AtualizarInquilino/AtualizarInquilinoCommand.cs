@@ -21,13 +21,14 @@ public sealed record AtualizarInquilinoCommand(
 public sealed class AtualizarInquilinoCommandHandler(
     IInquilinoRepository repositorio,
     ICurrentUser currentUser,
+    IAuthService auth,
     IAuditoriaService auditoria)
     : IRequestHandler<AtualizarInquilinoCommand, InquilinoDto?>
 {
     public async Task<InquilinoDto?> Handle(AtualizarInquilinoCommand request, CancellationToken cancellationToken)
     {
         var inquilino = await repositorio.ObterPorIdAsync(request.Id, cancellationToken);
-        if (inquilino is null || !EscopoCliente.PodeAcessar(currentUser, inquilino.ClienteId))
+        if (inquilino is null || !await EscopoVinculo.PodeAcessarAsync(currentUser, inquilino.ClienteId, auth, cancellationToken, exigirGestor: true))
             return null;
 
         var antes = AuditoriaSnapshots.DeInquilino(inquilino.ParaDto());

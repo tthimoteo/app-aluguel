@@ -29,7 +29,8 @@ public sealed class GerarCobrancaCommandHandler(
     IClienteRepository clientes,
     IPlanoRepository planos,
     ICobrancaGeracaoService geracao,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    IAuthService auth)
     : IRequestHandler<GerarCobrancaCommand, CobrancaDetalheDto>
 {
     public async Task<CobrancaDetalheDto> Handle(GerarCobrancaCommand request, CancellationToken cancellationToken)
@@ -37,7 +38,7 @@ public sealed class GerarCobrancaCommandHandler(
         var imovel = await imoveis.ObterPorIdAsync(request.ImovelId, cancellationToken)
             ?? throw new InvalidOperationException("Imóvel não encontrado.");
 
-        if (!EscopoCliente.PodeAcessar(currentUser, imovel.ClienteId))
+        if (!await EscopoVinculo.PodeAcessarAsync(currentUser, imovel.ClienteId, auth, cancellationToken))
             throw new InvalidOperationException("Sem permissão para gerar cobrança deste imóvel.");
 
         await AcessoCobranca.GarantirPlanoPermiteAsync(

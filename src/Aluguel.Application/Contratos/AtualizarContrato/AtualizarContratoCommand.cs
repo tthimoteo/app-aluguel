@@ -27,13 +27,14 @@ public sealed record AtualizarContratoCommand(
 public sealed class AtualizarContratoCommandHandler(
     IContratoRepository repositorio,
     ICurrentUser currentUser,
+    IAuthService auth,
     IAuditoriaService auditoria)
     : IRequestHandler<AtualizarContratoCommand, ContratoDto?>
 {
     public async Task<ContratoDto?> Handle(AtualizarContratoCommand request, CancellationToken cancellationToken)
     {
         var contrato = await repositorio.ObterPorIdAsync(request.Id, cancellationToken);
-        if (contrato is null || !EscopoCliente.PodeAcessar(currentUser, contrato.ClienteId))
+        if (contrato is null || !await EscopoVinculo.PodeAcessarAsync(currentUser, contrato.ClienteId, auth, cancellationToken, exigirGestor: true))
             return null;
 
         var antes = AuditoriaSnapshots.DeContrato(contrato.ParaDto());

@@ -41,7 +41,7 @@ public class ContratoHandlersTests
             ? new FakeCurrentUser(Guid.NewGuid(), null, ehAdministrador: true)
             : new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
 
-        var handler = new CriarContratoCommandHandler(contratos, imoveis, inquilinos, new FakeCurrentTenant(Tenant), atual, new FakeAuditoriaService());
+        var handler = new CriarContratoCommandHandler(contratos, imoveis, inquilinos, new FakeCurrentTenant(Tenant), atual, new FakeAuthService(), new FakeAuditoriaService());
         return new Cenario(contratos, imoveis, inquilinos, imovel, inquilino, handler);
     }
 
@@ -108,7 +108,7 @@ public class ContratoHandlersTests
         contratos.Itens.Add(contrato);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new EncerrarContratoCommandHandler(contratos, new FakeImovelRepository(), gestor);
+        var handler = new EncerrarContratoCommandHandler(contratos, new FakeImovelRepository(), gestor, new FakeAuthService());
 
         var dto = await handler.Handle(new EncerrarContratoCommand(contrato.Id), default);
 
@@ -130,7 +130,7 @@ public class ContratoHandlersTests
         imoveis.Itens.Add(imovel);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new EncerrarContratoCommandHandler(contratos, imoveis, gestor);
+        var handler = new EncerrarContratoCommandHandler(contratos, imoveis, gestor, new FakeAuthService());
 
         await handler.Handle(new EncerrarContratoCommand(contrato.Id), default);
 
@@ -147,7 +147,7 @@ public class ContratoHandlersTests
         contratos.Itens.Add(contrato);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new CancelarContratoCommandHandler(contratos, new FakeImovelRepository(), gestor);
+        var handler = new CancelarContratoCommandHandler(contratos, new FakeImovelRepository(), gestor, new FakeAuthService());
 
         (await handler.Handle(new CancelarContratoCommand(contrato.Id), default)).Should().BeNull();
     }

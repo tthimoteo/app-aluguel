@@ -91,10 +91,10 @@ public class CobrancaPagamentoRemocaoTests
 
     private static RemoverCobrancaCommandHandler Handler(Cenario c) =>
         new(c.Cobrancas, c.Clientes, c.Planos, c.Certificados, c.Storage, c.Protector,
-            c.NfseProvider, c.User, c.Relogio, new FakeAuditoriaService());
+            c.NfseProvider, c.User, new FakeAuthService(), c.Relogio, new FakeAuditoriaService());
 
     private static RegistrarPagamentoCobrancaCommandHandler HandlerPagamento(Cenario c) =>
-        new(c.Cobrancas, c.Clientes, c.Imoveis, new FakeInquilinoRepository(), c.Planos, c.Storage, c.ReciboPdf, c.User, new FakeAuditoriaService());
+        new(c.Cobrancas, c.Clientes, c.Imoveis, new FakeInquilinoRepository(), c.Planos, c.Storage, c.ReciboPdf, c.User, new FakeAuthService(), new FakeAuditoriaService());
 
     [Fact]
     public async Task Registrar_pagamento_cria_pagamento_marca_boleto_e_gera_recibo_com_nfse()
@@ -197,7 +197,7 @@ public class CobrancaPagamentoRemocaoTests
         c.Nfse.Status.Should().Be(StatusNfse.Cancelada);
 
         var detalhe = await new Aluguel.Application.Cobrancas.ObterCobranca.ObterCobrancaQueryHandler(
-                c.Cobrancas, c.Clientes, c.Planos, c.User)
+                c.Cobrancas, c.Clientes, c.Planos, c.User, new FakeAuthService())
             .Handle(new Aluguel.Application.Cobrancas.ObterCobranca.ObterCobrancaQuery(c.Nfse.Id), default);
         detalhe.Should().BeNull();
 

@@ -85,7 +85,7 @@ Tela mostra, **mês a mês**, o histórico de faturamento (XML e PDF para baixar
 | **Tema** | Todos | Claro/escuro. |
 | **Sair** | Todos | Logout (revoga refresh token). |
 
-Quem tiver vinculação em mais de um locador escolhe o locador nas telas de **Imóveis** e **Usuários** (lista para selecionar). O menu do usuário mostra identidade e **Sair**, sem troca de contexto — isso evitava conflito com o seletor da tela. O JWT da sessão permanece o da vinculação do login (`POST /api/auth/contexto` segue na API).
+Quem tiver vinculação em mais de um locador escolhe o locador nas telas de **Imóveis** e **Usuários** (lista para selecionar). O menu do usuário mostra identidade e **Sair**, sem troca de contexto — isso evitava conflito com o seletor da tela. O JWT da sessão permanece o da vinculação do login (`POST /api/auth/contexto` segue na API). Por isso, abrir, alterar ou remover um registro (imóvel, locatário, contrato, cobrança) de **outro locador vinculado** é validado pelo vínculo ativo do usuário com esse locador (`EscopoVinculo.PodeAcessarAsync`), e não só pelo locador do JWT; as alterações de cadastro exigem perfil **Gestor** nesse vínculo, e as operações de cobrança aceitam Gestor ou Analista.
 
 ### Dados para Contabilidade (§13)
 

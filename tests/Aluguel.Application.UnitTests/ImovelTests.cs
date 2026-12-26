@@ -78,7 +78,7 @@ public class ImovelTests
         repo.ImoveisComContratoAtivo.Add(imovel.Id);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new RemoverImovelCommandHandler(repo, gestor);
+        var handler = new RemoverImovelCommandHandler(repo, gestor, new FakeAuthService());
 
         await handler.Invoking(h => h.Handle(new RemoverImovelCommand(imovel.Id), default))
             .Should().ThrowAsync<InvalidOperationException>();
@@ -92,9 +92,49 @@ public class ImovelTests
         repo.Itens.Add(imovel);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new RemoverImovelCommandHandler(repo, gestor);
+        var handler = new RemoverImovelCommandHandler(repo, gestor, new FakeAuthService());
 
         (await handler.Handle(new RemoverImovelCommand(imovel.Id), default)).Should().BeFalse();
+    }
+
+    private static FakeAuthService AuthComVinculo(Guid clienteId, string perfil)
+    {
+        var auth = new FakeAuthService();
+        auth.Vinculos.Add(new VinculoClienteDto(clienteId, "Locador B", perfil, "Ativo"));
+        return auth;
+    }
+
+    [Fact]
+    public async Task Obter_imovel_de_outro_locador_vinculado_funciona_e_sem_vinculo_retorna_null()
+    {
+        var repo = new FakeImovelRepository();
+        var imovel = new Imovel(Tenant, ClienteB, "Apto B", TipoImovel.Residencial);
+        repo.Itens.Add(imovel);
+        var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
+
+        var comVinculo = await new Aluguel.Application.Imoveis.ObterImovelPorId.ObterImovelPorIdQueryHandler(
+                repo, gestor, AuthComVinculo(ClienteB, "Analista"))
+            .Handle(new Aluguel.Application.Imoveis.ObterImovelPorId.ObterImovelPorIdQuery(imovel.Id), default);
+        var semVinculo = await new Aluguel.Application.Imoveis.ObterImovelPorId.ObterImovelPorIdQueryHandler(
+                repo, gestor, new FakeAuthService())
+            .Handle(new Aluguel.Application.Imoveis.ObterImovelPorId.ObterImovelPorIdQuery(imovel.Id), default);
+
+        comVinculo!.Nome.Should().Be("Apto B");
+        semVinculo.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Remover_imovel_de_outro_locador_exige_perfil_gestor_nesse_vinculo()
+    {
+        var repo = new FakeImovelRepository();
+        var imovel = new Imovel(Tenant, ClienteB, "Apto B", TipoImovel.Residencial);
+        repo.Itens.Add(imovel);
+        var gestorEmA = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
+
+        (await new RemoverImovelCommandHandler(repo, gestorEmA, AuthComVinculo(ClienteB, "Analista"))
+            .Handle(new RemoverImovelCommand(imovel.Id), default)).Should().BeFalse();
+        (await new RemoverImovelCommandHandler(repo, gestorEmA, AuthComVinculo(ClienteB, "Gestor"))
+            .Handle(new RemoverImovelCommand(imovel.Id), default)).Should().BeTrue();
     }
 
     [Fact]
@@ -105,7 +145,7 @@ public class ImovelTests
         repo.Itens.Add(imovel);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new RemoverImovelCommandHandler(repo, gestor);
+        var handler = new RemoverImovelCommandHandler(repo, gestor, new FakeAuthService());
 
         (await handler.Handle(new RemoverImovelCommand(imovel.Id), default)).Should().BeTrue();
     }
@@ -138,7 +178,7 @@ public class ImovelTests
         repo.Itens.Add(imovel);
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new AtualizarImovelCommandHandler(repo, gestor, new FakeAuditoriaService(), new CatalogoOpcoesImovel(new FakeOpcaoImovelRepository()));
+        var handler = new AtualizarImovelCommandHandler(repo, gestor, new FakeAuthService(), new FakeAuditoriaService(), new CatalogoOpcoesImovel(new FakeOpcaoImovelRepository()));
 
         await handler.Invoking(h => h.Handle(
                 new AtualizarImovelCommand(imovel.Id, "Apto", TipoImovel.Residencial, null, null, StatusAtivoInativo.Ativo, null), default))
@@ -172,7 +212,7 @@ public class ImovelTests
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
         var handler = new DefinirCobrancaImovelCommandHandler(
-            repo, new FakeContratoRepository(), gestor, new FakeAuditoriaService());
+            repo, new FakeContratoRepository(), gestor, new FakeAuthService(), new FakeAuditoriaService());
 
         var dto = await handler.Handle(
             new DefinirCobrancaImovelCommand(
@@ -197,7 +237,7 @@ public class ImovelTests
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
         var handler = new DefinirCobrancaImovelCommandHandler(
-            repo, new FakeContratoRepository(), gestor, new FakeAuditoriaService());
+            repo, new FakeContratoRepository(), gestor, new FakeAuthService(), new FakeAuditoriaService());
 
         var dto = await handler.Handle(
             new DefinirCobrancaImovelCommand(imovel.Id, "01/2026", PropositoLocacao.Comercial, 10, null, null),
@@ -216,7 +256,7 @@ public class ImovelTests
 
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
         var handler = new DefinirCobrancaImovelCommandHandler(
-            repo, new FakeContratoRepository(), gestor, new FakeAuditoriaService());
+            repo, new FakeContratoRepository(), gestor, new FakeAuthService(), new FakeAuditoriaService());
 
         var dto = await handler.Handle(
             new DefinirCobrancaImovelCommand(
@@ -300,7 +340,7 @@ public class ImovelTests
         repo.Itens.Add(imovel);
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
         var handler = new AtualizarImovelCommandHandler(
-            repo, gestor, new FakeAuditoriaService(), new CatalogoOpcoesImovel(new FakeOpcaoImovelRepository()));
+            repo, gestor, new FakeAuthService(), new FakeAuditoriaService(), new CatalogoOpcoesImovel(new FakeOpcaoImovelRepository()));
 
         var dto = await handler.Handle(new AtualizarImovelCommand(
             imovel.Id, "Loja", TipoImovel.Residencial, null, null, StatusAtivoInativo.Ativo, null,
@@ -340,7 +380,7 @@ public class ImovelTests
         imovel.Inativar();
         repo.Itens.Add(imovel);
         var gestor = new FakeCurrentUser(Guid.NewGuid(), ClienteA, ehAdministrador: false);
-        var handler = new AtualizarImovelCommandHandler(repo, gestor, new FakeAuditoriaService(),
+        var handler = new AtualizarImovelCommandHandler(repo, gestor, new FakeAuthService(), new FakeAuditoriaService(),
             new CatalogoOpcoesImovel(new FakeOpcaoImovelRepository()));
 
         await handler.Invoking(h => h.Handle(

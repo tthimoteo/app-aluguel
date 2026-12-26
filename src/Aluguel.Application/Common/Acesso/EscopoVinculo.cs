@@ -58,6 +58,29 @@ public static class EscopoVinculo
         return alvo;
     }
 
+    /// <summary>
+    /// Indica se o usuário pode acessar um registro do cliente informado: Administrador, o cliente da sessão
+    /// (cujo perfil já é validado pela política do endpoint) ou outro cliente com vínculo ativo — exigindo o
+    /// perfil Gestor nesse vínculo quando <paramref name="exigirGestor"/>.
+    /// </summary>
+    public static async Task<bool> PodeAcessarAsync(
+        ICurrentUser atual,
+        Guid clienteId,
+        IAuthService auth,
+        CancellationToken ct,
+        bool exigirGestor = false)
+    {
+        if (atual.EhAdministrador || atual.ClienteId == clienteId)
+            return true;
+
+        if (atual.UserId is not { } uid)
+            return false;
+
+        var vinculo = (await auth.ListarVinculosAsync(uid, ct)).FirstOrDefault(v => v.ClienteId == clienteId);
+        return vinculo is not null
+            && (!exigirGestor || string.Equals(vinculo.Perfil, "Gestor", StringComparison.OrdinalIgnoreCase));
+    }
+
     private static async Task GarantirVinculoAsync(
         ICurrentUser atual,
         Guid clienteId,
