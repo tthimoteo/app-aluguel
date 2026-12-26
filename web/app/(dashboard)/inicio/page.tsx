@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/data/page-header";
 import { ListaClientesHome } from "@/components/home/lista-clientes-home";
 import { ListaImoveisHome } from "@/components/home/lista-imoveis-home";
 import { api } from "@/lib/api/server";
-import type { Cliente, CobrancaResumo, Pagina } from "@/lib/api/types";
+import type { Cliente, CobrancaResumo, Imovel, Pagina } from "@/lib/api/types";
 import { requireSession, temPerfil } from "@/lib/auth/session";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
@@ -27,12 +27,16 @@ export default async function HomePage({
   const podeIncluirImovel = temPerfil(usuario, "Gestor");
   const me = await api.me();
 
-  const permiteCobranca =
-    ehAdmin ||
-    Boolean(
-      (me.clienteId ? me.clientes?.find((c) => c.clienteId === me.clienteId) : undefined)?.permiteCobranca ??
-        me.clientes?.[0]?.permiteCobranca,
-    );
+  // Gestor/Analista com mais de um locador: os indicadores somam todos os vínculos ativos, não só o da sessão.
+  const vinculos = ehAdmin ? [] : (me.clientes ?? []).filter((v) => v.status === "Ativo" && !v.acessoRestrito);
+  const locadores = vinculos.length > 0 ? vinculos.map((v) => v.clienteId) : [me.clienteId ?? undefined];
+  const locadoresComCobranca =
+    vinculos.length > 0
+      ? vinculos.filter((v) => v.permiteCobranca).map((v) => v.clienteId)
+      : me.clientes?.[0]?.permiteCobranca
+        ? [me.clienteId ?? undefined]
+        : [];
+  const permiteCobranca = ehAdmin || locadoresComCobranca.length > 0;
 
   // Admin: o filtro vale para a lista de locadores; demais perfis: para a lista de imóveis.
   const opcoesStatus = ehAdmin ? OPCOES_STATUS_LOCADOR : OPCOES_STATUS_IMOVEL;
@@ -41,16 +45,35 @@ export default async function HomePage({
   const rotuloContador = statusApi ? rotulo : "Total";
 
   const [imoveis, contratos, planos, clientes, resumoCobranca] = await Promise.all([
-    api.imoveis({ take: ehAdmin ? 1 : 8, status: ehAdmin ? "Ativo" : statusApi }),
-    ehAdmin ? Promise.resolve(null) : api.contratos({ take: 1, status: "Ativo" }),
+    ehAdmin
+      ? api.imoveis({ take: 1, status: "Ativo" })
+      : Promise.all(
+          locadores.map((clienteId) =>
+            api.imoveis({ take: 8, clienteId, status: statusApi }).catch(() => PAGINA_VAZIA),
+          ),
+        ).then(juntarImoveis),
+    ehAdmin
+      ? Promise.resolve(null)
+      : Promise.all(
+          locadores.map((clienteId) =>
+            api.contratos({ take: 1, status: "Ativo", clienteId }).then((p) => p.total).catch(() => 0),
+          ),
+        ).then((totais) => ({ total: totais.reduce((a, b) => a + b, 0) })),
     ehAdmin ? api.planos() : Promise.resolve([]),
     ehAdmin ? api.clientes({ take: 20, status: statusApi }) : Promise.resolve<Pagina<Cliente> | null>(null),
-    permiteCobranca
-      ? api.cobrancaResumo({ clienteId: ehAdmin ? undefined : me.clienteId ?? undefined }).catch(
-          (): CobrancaResumo => ({ emAberto: 0, atrasadas: 0 }),
-        )
-      : Promise.resolve<CobrancaResumo | null>(null),
+    !permiteCobranca
+      ? Promise.resolve<CobrancaResumo | null>(null)
+      : Promise.all(
+          (ehAdmin ? [undefined] : locadoresComCobranca).map((clienteId) =>
+            api.cobrancaResumo({ clienteId }).catch((): CobrancaResumo => ({ emAberto: 0, atrasadas: 0 })),
+          ),
+        ).then((resumos) => ({
+          emAberto: resumos.reduce((a, r) => a + r.emAberto, 0),
+          atrasadas: resumos.reduce((a, r) => a + r.atrasadas, 0),
+        })),
   ]);
+  const nomeLocador =
+    vinculos.length > 1 ? Object.fromEntries(vinculos.map((v) => [v.clienteId, v.nome])) : undefined;
 
   return (
     <div>
@@ -59,7 +82,9 @@ export default async function HomePage({
         descricao={
           ehAdmin
             ? "Visão administrativa dos locadores da plataforma."
-            : "Indicadores operacionais do cadastro atual."
+            : vinculos.length > 1
+              ? `Indicadores operacionais dos seus ${vinculos.length} locadores.`
+              : "Indicadores operacionais do cadastro atual."
         }
         acao={
           ehAdmin ? (
@@ -136,8 +161,19 @@ export default async function HomePage({
           filtro={<FiltroStatus opcoes={opcoesStatus} id="filtro-status-imoveis" />}
           verTodosHref={statusApi === "Ativo" ? "/imoveis" : `/imoveis?status=${status}`}
           vazio={statusApi ? `Nenhum imóvel no filtro "${rotulo}".` : undefined}
+          nomeLocador={nomeLocador}
         />
       )}
     </div>
   );
+}
+
+const PAGINA_VAZIA: Pagina<Imovel> = { itens: [], total: 0, skip: 0, take: 0 };
+
+function juntarImoveis(paginas: Pagina<Imovel>[]): Pagina<Imovel> {
+  const itens = paginas
+    .flatMap((p) => p.itens)
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+    .slice(0, 8);
+  return { itens, total: paginas.reduce((a, p) => a + p.total, 0), skip: 0, take: itens.length };
 }

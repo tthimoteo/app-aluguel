@@ -11,11 +11,14 @@ export function ListaImoveisHome({
   filtro,
   verTodosHref = "/imoveis",
   vazio = "Nenhum imóvel cadastrado. Inclua o primeiro imóvel para começar.",
+  nomeLocador,
 }: {
   imoveis: { itens: Imovel[]; total: number };
   filtro?: ReactNode;
   verTodosHref?: string;
   vazio?: string;
+  /** Informado quando a lista reúne mais de um locador, para identificar cada imóvel. */
+  nomeLocador?: Record<string, string>;
 }) {
   return (
     <section>
@@ -46,7 +49,10 @@ export function ListaImoveisHome({
                   <div>
                     <p className="font-semibold text-primary">{imovel.nome}</p>
                     <p className="text-sm text-muted-foreground">{formatarEndereco(imovel.endereco)}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{imovel.tipo}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {imovel.tipo}
+                      {nomeLocador?.[imovel.clienteId] ? ` · ${nomeLocador[imovel.clienteId]}` : null}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
