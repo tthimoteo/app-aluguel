@@ -12,6 +12,7 @@ import {
   GraficoGeradoRecebido,
   GraficoBarrasSimples,
 } from "@/components/relatorios/graficos";
+import { AbaCobrancasRelatorio } from "@/components/relatorios/aba-cobrancas";
 import { SecaoRelatorio, TabelaSimples } from "@/components/relatorios/tabela-simples";
 import type { RelatorioPainel } from "@/lib/api/relatorios";
 import { formatarData } from "@/lib/format";
@@ -23,6 +24,7 @@ const ABAS = [
   { id: "imoveis", rotulo: "Imóveis" },
   { id: "contratos", rotulo: "Contratos" },
   { id: "fiscal", rotulo: "Fiscal" },
+  { id: "cobrancas", rotulo: "Cobranças" },
 ] as const;
 
 type AbaId = (typeof ABAS)[number]["id"];
@@ -60,6 +62,7 @@ export function PainelRelatorios({
   const search = useSearchParams();
   const [pending, startTransition] = useTransition();
   const [aba, setAba] = useState<AbaId>("dashboard");
+  const [cobrancasAberta, setCobrancasAberta] = useState(false);
 
   const [ano, setAno] = useState(search.get("ano") ?? String(anoPadrao));
   const [mes, setMes] = useState(search.get("mes") ?? "");
@@ -90,7 +93,8 @@ export function PainelRelatorios({
     if (aba === "financeiro") return <AbaFinanceiro painel={painel} />;
     if (aba === "imoveis") return <AbaImoveis painel={painel} />;
     if (aba === "contratos") return <AbaContratos painel={painel} />;
-    return <AbaFiscal painel={painel} ehAdmin={ehAdmin} />;
+    if (aba === "fiscal") return <AbaFiscal painel={painel} ehAdmin={ehAdmin} />;
+    return null;
   }, [aba, painel, ehAdmin]);
 
   return (
@@ -214,7 +218,10 @@ export function PainelRelatorios({
           <button
             key={a.id}
             type="button"
-            onClick={() => setAba(a.id)}
+            onClick={() => {
+              setAba(a.id);
+              if (a.id === "cobrancas") setCobrancasAberta(true);
+            }}
             className={cn(
               "rounded-t-[4px] px-3 py-2 text-sm font-medium transition-colors",
               aba === a.id
@@ -228,6 +235,19 @@ export function PainelRelatorios({
       </div>
 
       <div className="space-y-4">{conteudo}</div>
+      {cobrancasAberta ? (
+        <div hidden={aba !== "cobrancas"}>
+          <AbaCobrancasRelatorio
+            periodoInicial={{
+              dataInicio: painel.filtroAplicado.dataInicio,
+              dataFim: painel.filtroAplicado.dataFim,
+            }}
+            clienteInicial={painel.filtroAplicado.clienteId}
+            clientes={clientes}
+            ehAdmin={ehAdmin}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -298,6 +318,7 @@ function AbaFinanceiro({ painel }: { painel: RelatorioPainel }) {
   const r = painel.rendimento;
   const c = painel.cobrancas;
   const dre = painel.dre;
+  const trib = painel.tributos;
   return (
     <>
       <SecaoRelatorio titulo="1 · Rendimento no período" descricao="Composição da receita faturada.">
@@ -365,8 +386,26 @@ function AbaFinanceiro({ painel }: { painel: RelatorioPainel }) {
             { item: "IPTU repassado", valor: moeda(dre.iptuRepassado) },
             { item: "Condomínio repassado", valor: moeda(dre.condominioRepassado) },
             { item: "Total movimentado", valor: moeda(dre.totalMovimentado) },
+            { item: "CBS destacada nas NFS-e (gerada)", valor: moeda(trib.cbsGerado) },
+            { item: "IBS destacado nas NFS-e (gerado)", valor: moeda(trib.ibsGerado) },
+            { item: "IBS/CBS recebidos nas cobranças pagas", valor: moeda(trib.totalRecebido) },
+            { item: "IBS/CBS a receber", valor: moeda(trib.totalAReceber) },
           ]}
           chave={(l, i) => `${String(l.item)}-${i}`}
+        />
+      </SecaoRelatorio>
+
+      <SecaoRelatorio
+        titulo="12 · IBS/CBS gerados × recebidos"
+        descricao="Tributos destacados nas NFS-e emitidas no período e a parte já recebida (proporcional ao valor pago de cada cobrança)."
+      >
+        <IndicadoresGrid
+          itens={[
+            { titulo: "CBS gerada", valor: moeda(trib.cbsGerado) },
+            { titulo: "IBS gerado", valor: moeda(trib.ibsGerado) },
+            { titulo: "IBS/CBS recebidos", valor: moeda(trib.totalRecebido), destaque: "ok" },
+            { titulo: "IBS/CBS a receber", valor: moeda(trib.totalAReceber), destaque: trib.totalAReceber > 0 ? "danger" : "muted" },
+          ]}
         />
       </SecaoRelatorio>
 
@@ -550,8 +589,45 @@ function AbaContratos({ painel }: { painel: RelatorioPainel }) {
 
 function AbaFiscal({ painel, ehAdmin }: { painel: RelatorioPainel; ehAdmin: boolean }) {
   const f = painel.fiscal;
+  const trib = painel.tributos;
   return (
     <>
+      <SecaoRelatorio
+        titulo="Segregação fiscal · IBS/CBS"
+        descricao="Base de cálculo e tributos destacados nas NFS-e emitidas (gerados) e a parte recebida nas cobranças pagas, por competência."
+      >
+        <IndicadoresGrid
+          className="mb-4"
+          itens={[
+            { titulo: "Base de cálculo", valor: moeda(trib.baseCalculo) },
+            { titulo: "CBS gerada", valor: moeda(trib.cbsGerado) },
+            { titulo: "IBS gerado", valor: moeda(trib.ibsGerado) },
+            { titulo: "Total IBS/CBS gerado", valor: moeda(trib.totalGerado) },
+            { titulo: "CBS recebida", valor: moeda(trib.cbsRecebido), destaque: "ok" },
+            { titulo: "IBS recebido", valor: moeda(trib.ibsRecebido), destaque: "ok" },
+            { titulo: "IBS/CBS a receber", valor: moeda(trib.totalAReceber), destaque: trib.totalAReceber > 0 ? "danger" : "muted" },
+          ]}
+        />
+        <TabelaSimples
+          colunas={[
+            { chave: "comp", rotulo: "Competência" },
+            { chave: "base", rotulo: "Base de cálculo", alinhar: "right" },
+            { chave: "cbsG", rotulo: "CBS gerada", alinhar: "right" },
+            { chave: "ibsG", rotulo: "IBS gerado", alinhar: "right" },
+            { chave: "cbsR", rotulo: "CBS recebida", alinhar: "right" },
+            { chave: "ibsR", rotulo: "IBS recebido", alinhar: "right" },
+          ]}
+          linhas={trib.porCompetencia.map((c) => ({
+            comp: c.rotulo,
+            base: moeda(c.baseCalculo),
+            cbsG: moeda(c.cbsGerado),
+            ibsG: moeda(c.ibsGerado),
+            cbsR: moeda(c.cbsRecebido),
+            ibsR: moeda(c.ibsRecebido),
+          }))}
+          chave={(l, i) => `${String(l.comp)}-${i}`}
+        />
+      </SecaoRelatorio>
       <SecaoRelatorio titulo="9 · Emissão de NFS-e" descricao="Painel fiscal do período filtrado.">
         <IndicadoresGrid
           className="mb-4"
