@@ -69,11 +69,9 @@ public class OpcaoImovelRepository(AppDbContext db) : IOpcaoImovelRepository
 
     public Task<int> SalvarAlteracoesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 
-    // Inclui imóveis removidos logicamente para não deixar o valor antigo órfão.
     private Task<int> AtualizarImoveisAsync(OpcaoImovel opcao, string de, string? para, CancellationToken ct)
     {
-        var imoveis = db.Imoveis.IgnoreQueryFilters()
-            .Where(i => i.TenantId == opcao.TenantId && i.ClienteId == opcao.ClienteId);
+        var imoveis = db.Imoveis.Where(i => i.ClienteId == opcao.ClienteId);
         var agora = DateTimeOffset.UtcNow;
         return opcao.Tipo == TipoOpcaoImovel.Finalidade
             ? imoveis.Where(i => i.Finalidade == de)

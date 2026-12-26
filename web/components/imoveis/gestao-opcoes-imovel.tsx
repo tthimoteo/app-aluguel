@@ -192,7 +192,7 @@ function SecaoOpcoes({
       <ul className="mt-4 divide-y divide-border rounded-[4px] border border-border">
         {itens.map((item) => (
           <li key={item.id ?? `padrao-${item.nome}`} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
-            {editando === item.id ? (
+            {item.id !== null && editando === item.id ? (
               <>
                 <Input
                   aria-label={`Novo nome para ${item.nome}`}
